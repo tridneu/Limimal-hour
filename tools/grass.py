@@ -2,7 +2,7 @@
 import numpy as np,math,random
 from PIL import Image,ImageDraw,ImageFilter
 import os
-OUT=os.path.join(os.path.dirname(__file__),'..','assets','tex');S=512;K=3
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','tex');S=1024;K=2
 def lerp(a,b,t):return tuple(a[i]+(b[i]-a[i])*t for i in range(3))
 def card(name,fn,seed):
     random.seed(seed);W=S*K;im=Image.new('RGBA',(W,W),(90,96,50,0));h=Image.new('L',(W,W),128);d=ImageDraw.Draw(im);dh=ImageDraw.Draw(h);fn(d,dh,W);a=im.split()[3]
@@ -32,7 +32,10 @@ def ear(d,dh,W,M,awn=1):
         for s in(-1,1):
             q=a+s*.5;gx=px+math.cos(a+s*1.57)*W*.0085;gy=py+math.sin(a+s*1.57)*W*.0085;r=W*.0125*(1-.35*t);c=random.uniform(.85,1.12);col=tuple(int(v*c) for v in(196,154,82))+(255,)
             P=[(gx+math.cos(q)*r*1.7*math.cos(u)-math.sin(q)*r*.75*math.sin(u),gy+math.sin(q)*r*1.7*math.cos(u)+math.cos(q)*r*.75*math.sin(u)) for u in np.linspace(0,6.28,14)];d.polygon(P,fill=col,outline=(120,86,40,255));dh.polygon(P,fill=128+s*60)
-            if awn:d.line([(gx,gy),(gx+math.cos(a+s*.26)*W*.12,gy+math.sin(a+s*.26)*W*.12)],fill=(214,184,120,255),width=int(W*.0022))
+            # a few long bristles, each on its own way, tapering to nothing
+            if awn and i in(1,4,7,10):
+                v=a+s*random.uniform(.10,.42);l=W*random.uniform(.09,.15);bx=random.uniform(-.12,.12);pt=[(gx+math.cos(v+bx*u)*l*u,gy+math.sin(v+bx*u)*l*u) for u in np.linspace(0,1,9)]
+                for u in range(8):d.line([pt[u],pt[u+1]],fill=(212,182,118,255),width=max(2,int(W*.0036*(1-u/9))))
 def wheat(d,dh,W):
     for k in range(10):blade(d,dh,W,W*random.uniform(.2,.8),random.uniform(.3,.6),random.uniform(.012,.02),random.uniform(-.4,.4),random.uniform(-.6,.6),(96,74,34),(186,150,84))
     for k in range(11):
@@ -53,4 +56,6 @@ def flower(d,dh,W):
                     ex=math.cos(u)*R*.56*f;ey=math.sin(u)*R*.3*f;P.append((px+ex*math.cos(a)-ey*math.sin(a),py+(ex*math.sin(a)+ey*math.cos(a))*sq))
                 d.polygon(P,fill=tuple(int(min(255,v*j)) for v in c)+(255,),outline=(150,30,54,255));dh.polygon(P,fill=100+int(80*random.random()))
         d.ellipse([x-R*.24,y-R*.24*sq,x+R*.24,y+R*.24*sq],fill=(236,190,70,255))
-for n,f,s in[('lf_grass',grass,4),('lf_wheat',wheat,7),('lf_reed',reed,3),('lf_flower',flower,12)]:card(n,f,s)
+import sys
+for n,f,s in[('lf_grass',grass,4),('lf_wheat',wheat,7),('lf_reed',reed,3),('lf_flower',flower,12)]:
+    if len(sys.argv)<2 or n in sys.argv[1:]:card(n,f,s)

@@ -178,6 +178,10 @@ vec3 t=normalize(cross(N,vec3(.31,.9,.29)));N=normalize(N+t*dn.x+cross(N,t)*dn.y
 #else
   vec2 u=vUv2/uS;vec4 c=texture2D(tC,u);vec3 nm=texture2D(tN,u).rgb;
 #endif
+#ifdef LEAF
+  // a stalk right in front of the eyes is left out instead of filling the view
+  if(length(cameraPosition-vP)<.42)discard;
+#endif
 #ifdef CUT
   {vec2 gx=max(abs(dFdx(u)),abs(dFdy(u)));if(c.a*(1.+.3*max(0.,log2(max(gx.x,gx.y)*512.)))<.42)discard;}
 #endif
