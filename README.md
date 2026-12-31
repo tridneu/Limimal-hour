@@ -41,7 +41,8 @@ No browser game can be made impossible to cheat. Someone can change the game run
 | Part | File |
 |---|---|
 | Levels, stories, hidden tasks | `src/levels.js`, `src/stories.js`, `src/quest.js` |
-| Generators, props, baked 3D lighting | `src/generators.js`, `src/level.js`, `src/props.js`, `src/lightvolume.js`, `src/materials.js` |
+| Generators, baked 3D lighting, surfaces | `src/generators.js`, `src/level.js`, `src/lightvolume.js`, `src/materials.js` |
+| What makes each level look like itself | `src/detail.js` (one recipe per level), `src/kit.js` (fittings and small scenes), `src/props.js`, `src/props2.js`, `src/scans.js`, `src/fx.js` (weather, dust, flames) |
 | Break room, computer, lift | `src/hub.js` |
 | Owner panel | `src/owner.js`, `server/owner.js` |
 | Movement and collision | `src/locomotion.js`, `src/world.js` |

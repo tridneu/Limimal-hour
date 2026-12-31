@@ -1,0 +1,1123 @@
+{
+"armchair": {
+"a": "ArmChair_01",
+"t": 1500
+},
+"barberchair": {
+"a": "BarberShopChair_01",
+"t": 2200,
+"px": 768
+},
+"diningchair": {
+"a": "dining_chair_02",
+"t": 1100
+},
+"greenchair": {
+"a": "GreenChair_01",
+"t": 1500
+},
+"lounge": {
+"a": "mid_century_lounge_chair",
+"t": 1500
+},
+"officearm": {
+"a": "modern_arm_chair_01",
+"t": 1100
+},
+"oldchair": {
+"a": "painted_wooden_chair_01",
+"t": 900
+},
+"monobloc": {
+"a": "plastic_monobloc_chair_01",
+"t": 1000
+},
+"rocker": {
+"a": "Rockingchair_01",
+"t": 1400
+},
+"schoolchair": {
+"a": "SchoolChair_01",
+"t": 900
+},
+"throne": {
+"a": "WoodenChair_01",
+"t": 1500
+},
+"ottoman": {
+"a": "Ottoman_01",
+"t": 500
+},
+"metalstool": {
+"a": "metal_stool_02",
+"t": 900
+},
+"woodstool": {
+"a": "wooden_stool_01",
+"t": 700
+},
+"sofaold": {
+"a": "Sofa_01",
+"t": 1500
+},
+"sofachester": {
+"a": "sofa_02",
+"t": 2000,
+"px": 768
+},
+"sofafloral": {
+"a": "sofa_03",
+"t": 1600,
+"px": 768
+},
+"daybed": {
+"a": "vintage_day_bed",
+"t": 1700,
+"px": 768
+},
+"parkbench": {
+"a": "painted_wooden_bench",
+"t": 700
+},
+"coffeetable": {
+"a": "CoffeeTable_01",
+"t": 1000
+},
+"roundwood": {
+"a": "round_wooden_table_01",
+"t": 900
+},
+"sidetable": {
+"a": "side_table_tall_01",
+"t": 900
+},
+"woodtable": {
+"a": "WoodenTable_01",
+"t": 700
+},
+"steeldesk": {
+"a": "metal_office_desk",
+"t": 1100
+},
+"schooldesk": {
+"a": "SchoolDesk_01",
+"t": 900
+},
+"picnic": {
+"a": "wooden_picnic_table",
+"t": 700
+},
+"gardenset": {
+"a": "outdoor_table_chair_set_01",
+"t": 1500
+},
+"gothicbed": {
+"a": "GothicBed_01",
+"t": 2500,
+"px": 768
+},
+"ironbed": {
+"a": "old_bed_frame",
+"t": 1800
+},
+"gothiccabinet": {
+"a": "GothicCabinet_01",
+"t": 1400
+},
+"commode": {
+"a": "GothicCommode_01",
+"t": 1200
+},
+"nightstand1": {
+"a": "ClassicNightstand_01",
+"t": 1200
+},
+"cabinetold": {
+"a": "vintage_cabinet_01",
+"t": 2200,
+"px": 768
+},
+"paintcabinet": {
+"a": "painted_wooden_cabinet",
+"t": 1100
+},
+"drawers": {
+"a": "drawer_cabinet",
+"t": 1100
+},
+"carddrawers": {
+"a": "vintage_wooden_drawer_01",
+"t": 800
+},
+"shelfwhite": {
+"a": "Shelf_01",
+"t": 500
+},
+"steelshelf": {
+"a": "steel_frame_shelves_01",
+"t": 900,
+"s": 0.095
+},
+"steelshelf3": {
+"a": "steel_frame_shelves_03",
+"t": 1200
+},
+"bookcase": {
+"a": "wooden_bookshelf_worn",
+"t": 600
+},
+"displayshelf": {
+"a": "wooden_display_shelves_01",
+"t": 600,
+"ry": 90
+},
+"metalrack": {
+"a": "worn_metal_rack",
+"t": 700
+},
+"chandelier1": {
+"o": "hang",
+"a": "Chandelier_02",
+"t": 2600
+},
+"chandelier2": {
+"o": "hang",
+"a": "Chandelier_03",
+"t": 3000
+},
+"factorylamp": {
+"o": "hang",
+"a": "hanging_industrial_lamp",
+"t": 1000
+},
+"globelamp": {
+"o": "hang",
+"a": "modern_ceiling_lamp_01",
+"t": 500
+},
+"ceilfan": {
+"o": "hang",
+"a": "ceiling_fan",
+"t": 900
+},
+"desklamp": {
+"a": "desk_lamp_arm_01",
+"t": 1100
+},
+"lantern1": {
+"a": "Lantern_01",
+"t": 1600
+},
+"lantern2": {
+"a": "wooden_lantern_01",
+"t": 1000
+},
+"oillamp": {
+"a": "vintage_oil_lamp",
+"t": 1200
+},
+"streetlamp1": {
+"a": "street_lamp_01",
+"t": 1600
+},
+"walllamp": {
+"o": "wall",
+"a": "industrial_wall_lamp",
+"t": 900
+},
+"frame1": {
+"o": "wall",
+"a": "fancy_picture_frame_01",
+"t": 500
+},
+"frame2": {
+"o": "wall",
+"a": "fancy_picture_frame_02",
+"t": 700
+},
+"frame3": {
+"o": "wall",
+"a": "hanging_picture_frame_02",
+"t": 300
+},
+"frame4": {
+"o": "wall",
+"a": "hanging_picture_frame_03",
+"t": 500
+},
+"mirror": {
+"o": "wall",
+"a": "ornate_mirror_01",
+"t": 900
+},
+"wallclock": {
+"o": "wall",
+"a": "wall_clock",
+"t": 500
+},
+"redphone": {
+"o": "wall",
+"a": "vintage_telephone_wall_clock",
+"t": 900
+},
+"firealarm": {
+"o": "wall",
+"a": "fire_alarm",
+"t": 300
+},
+"powerbox": {
+"o": "wall",
+"a": "power_box_01",
+"t": 1350
+},
+"seccam": {
+"o": "wall",
+"a": "security_camera_01",
+"t": 900
+},
+"dartboard": {
+"o": "wall",
+"t": 400
+},
+"hose": {
+"o": "wall",
+"a": "garden_hose_wall_mounted_01",
+"t": 1800
+},
+"payphone": {
+"o": "wall",
+"a": "korean_public_payphone_01",
+"t": 1350
+},
+"shield": {
+"o": "wall",
+"a": "kite_shield",
+"t": 700
+},
+"brassvase": {
+"a": "brass_vase_01",
+"t": 600
+},
+"ceramicvase": {
+"a": "antique_ceramic_vase_01",
+"t": 500
+},
+"catstatue": {
+"a": "concrete_cat_statue",
+"t": 1200
+},
+"gnome": {
+"a": "garden_gnome",
+"t": 1200
+},
+"gothicstatue": {
+"a": "gothic_statue",
+"t": 2500
+},
+"horsestatue": {
+"a": "horse_statue_01",
+"t": 2200
+},
+"lionhead": {
+"a": "lion_head",
+"t": 1600
+},
+"bust": {
+"a": "marble_bust_01",
+"t": 1800
+},
+"bullhead": {
+"a": "bull_head",
+"t": 1400
+},
+"whalestatue": {
+"a": "bronze_whale_statue",
+"t": 1400
+},
+"photoframe": {
+"a": "standing_picture_frame_01",
+"t": 300
+},
+"grandclock": {
+"a": "vintage_grandfather_clock_01",
+"t": 1500
+},
+"mantelclock": {
+"a": "mantel_clock_01",
+"t": 900
+},
+"alarmclock": {
+"a": "alarm_clock_01",
+"t": 900
+},
+"ammobox": {
+"a": "ammo_box",
+"t": 600
+},
+"barrelred": {
+"a": "Barrel_01",
+"t": 600
+},
+"barrelblue": {
+"a": "Barrel_02",
+"t": 600
+},
+"barrelold": {
+"a": "barrel_stove",
+"t": 1350
+},
+"winebarrel": {
+"a": "wine_barrel_01",
+"t": 1350
+},
+"binder": {
+"a": "binder_notebook",
+"t": 750
+},
+"encyclopedia": {
+"a": "book_encyclopedia_set_01",
+"t": 900
+},
+"boombox": {
+"t": 1100
+},
+"cardbox": {
+"a": "cardboard_box_01",
+"t": 400
+},
+"register": {
+"a": "CashRegister_01",
+"t": 2400
+},
+"cassette": {
+"a": "cassette_player",
+"t": 500
+},
+"cement": {
+"a": "cement_bag",
+"t": 500
+},
+"cheesebox": {
+"a": "CheeseBox_01",
+"t": 500
+},
+"chemistry": {
+"a": "chemistry_set",
+"t": 4500
+},
+"chess": {
+"a": "chess_set",
+"t": 2600
+},
+"laptop": {
+"a": "classic_laptop",
+"t": 1350
+},
+"stove": {
+"a": "electric_stove",
+"t": 1350
+},
+"projector8": {
+"a": "filmstrip_projector_8mm",
+"t": 2250
+},
+"oldball": {
+"a": "dirty_football",
+"t": 400
+},
+"lifejacket": {
+"a": "life_jacket",
+"t": 900
+},
+"megaphone": {
+"a": "Megaphone_01",
+"t": 800
+},
+"jerrycan": {
+"a": "metal_jerrycan",
+"t": 700
+},
+"notepads": {
+"a": "office_notepads",
+"t": 200
+},
+"planterbox": {
+"a": "planter_box_01",
+"t": 500
+},
+"milkcrate": {
+"a": "plastic_crate_01",
+"t": 1000
+},
+"propane": {
+"a": "propane_tank",
+"t": 800
+},
+"screen": {
+"a": "projector_screen",
+"t": 600
+},
+"duck": {
+"a": "rubber_duck_toy",
+"t": 500
+},
+"spraycans": {
+"a": "spray_paint_bottles",
+"t": 700
+},
+"chalkboard": {
+"a": "standing_chalkboard_01",
+"t": 300
+},
+"tv1": {
+"a": "Television_01",
+"t": 800
+},
+"tv2": {
+"a": "television_02",
+"t": 800
+},
+"trashbag": {
+"t": 700
+},
+"chest": {
+"a": "treasure_chest",
+"t": 2400
+},
+"ukulele": {
+"a": "Ukulele_01",
+"t": 900
+},
+"microscope": {
+"a": "vintage_microscope",
+"t": 2100
+},
+"microwave": {
+"a": "vintage_microwave",
+"t": 600
+},
+"armyradio": {
+"a": "vintage_radio_transceiver",
+"t": 3300,
+"px": 768
+},
+"filmcam": {
+"a": "vintage_video_camera",
+"t": 1650
+},
+"wheelchair": {
+"a": "wheelchair_01",
+"t": 2200,
+"px": 768
+},
+"bucket": {
+"a": "wooden_bucket_01",
+"t": 700
+},
+"woodcrate": {
+"a": "wooden_crate_01",
+"t": 700
+},
+"woodcrate2": {
+"a": "wooden_crate_02",
+"t": 700
+},
+"rat": {
+"a": "street_rat",
+"t": 1200,
+"s": 2.2
+},
+"rubberboots": {
+"a": "rubber_boots",
+"t": 900
+},
+"stationery": {
+"a": "stationery_supplies",
+"t": 900
+},
+"crutches": {
+"a": "vintage_crutches_01",
+"t": 500
+},
+"teaset": {
+"a": "tea_set_01",
+"t": 2000
+},
+"pan": {
+"a": "brass_pan_01",
+"t": 500
+},
+"wine": {
+"a": "wine_bottles_01",
+"t": 900
+},
+"thermos": {
+"a": "plastic_thermos",
+"t": 500
+},
+"handtruck": {
+"a": "hand_truck",
+"t": 900
+},
+"storagecart": {
+"a": "industrial_storage_cart",
+"t": 1100
+},
+"toolcart": {
+"a": "tool_cart",
+"t": 1100
+},
+"coffeecart": {
+"a": "CoffeeCart_01",
+"t": 2600,
+"px": 768
+},
+"toolchest": {
+"a": "metal_tool_chest",
+"t": 1350
+},
+"toolbox": {
+"a": "metal_toolbox",
+"t": 700
+},
+"compressor": {
+"a": "old_military_compressor",
+"t": 3300,
+"px": 768
+},
+"weldcart": {
+"a": "portable_welding_cart",
+"t": 1700
+},
+"plunger": {
+"t": 300
+},
+"broom": {
+"a": "wooden_broom",
+"t": 500
+},
+"drillpress": {
+"a": "old_drill_press",
+"t": 1700
+},
+"cannon": {
+"a": "cannon_01",
+"t": 1700,
+"px": 768
+},
+"spinwheel": {
+"a": "spinning_wheel_01",
+"t": 1800
+},
+"ladderwood": {
+"a": "wooden_ladder",
+"t": 500
+},
+"spade": {
+"a": "rusted_spade_01",
+"t": 400
+},
+"pickaxe": {
+"a": "picke_dirty_01",
+"t": 300
+},
+"roadbarrier": {
+"a": "concrete_road_barrier",
+"t": 500
+},
+"roadbarrier2": {
+"a": "concrete_road_barrier_02",
+"t": 600
+},
+"extinguisher": {
+"a": "korean_fire_extinguisher_01",
+"t": 900
+},
+"castledoor": {
+"a": "large_castle_door",
+"t": 2250
+},
+"irongate": {
+"a": "large_iron_gate",
+"t": 2600
+},
+"gen1": {
+"a": "portable_generator",
+"t": 3000
+},
+"firepit": {
+"a": "stone_fire_pit",
+"t": 900
+},
+"utilbox": {
+"a": "utility_box_01",
+"t": 700
+},
+"utilbox2": {
+"a": "utility_box_02",
+"t": 700
+},
+"manhole": {
+"a": "water_manhole_cover",
+"t": 300
+},
+"wetsign": {
+"a": "WetFloorSign_01",
+"t": 200
+},
+"tyre": {
+"a": "old_tyre",
+"t": 900
+},
+"wheelrim": {
+"a": "rusted_wheel_rim_01",
+"t": 900
+},
+"lifebuoy": {
+"t": 600
+},
+"buoy": {
+"a": "ocean_buoy",
+"t": 1100
+},
+"coveredcar": {
+"a": "covered_car",
+"t": 2500,
+"px": 768
+},
+"boulder1": {
+"px": 768,
+"a": "boulder_01",
+"t": 900
+},
+"boulder2": {
+"px": 768,
+"a": "namaqualand_boulder_03",
+"t": 700
+},
+"boulder3": {
+"px": 768,
+"a": "namaqualand_boulder_05",
+"t": 700
+},
+"boulders": {
+"px": 768,
+"a": "namaqualand_boulder_02",
+"t": 1200
+},
+"rock7": {
+"px": 768,
+"a": "rock_07",
+"t": 600,
+"s": 5
+},
+"rock9": {
+"px": 768,
+"a": "rock_09",
+"t": 700,
+"s": 9
+},
+"stone1": {
+"px": 768,
+"a": "stone_01",
+"t": 500,
+"s": 8
+},
+"deadtrunk": {
+"px": 768,
+"a": "dead_tree_trunk",
+"t": 900
+},
+"deadtrunk2": {
+"px": 768,
+"a": "dead_tree_trunk_02",
+"t": 1200
+},
+"branches": {
+"px": 768,
+"a": "dry_branches_medium_01",
+"t": 1200
+},
+"stump1": {
+"px": 768,
+"a": "tree_stump_01",
+"t": 1300
+},
+"stump2": {
+"px": 768,
+"a": "tree_stump_02",
+"t": 1300
+},
+"roots1": {
+"px": 768,
+"a": "root_cluster_01",
+"t": 1300
+},
+"moonrock1": {
+"px": 768,
+"a": "moon_rock_01",
+"t": 600,
+"s": 9
+},
+"moonrock3": {
+"px": 768,
+"a": "moon_rock_03",
+"t": 600,
+"s": 12
+},
+"moonrock6": {
+"px": 768,
+"a": "moon_rock_06",
+"t": 700,
+"s": 12
+},
+"moonrock7": {
+"px": 768,
+"a": "moon_rock_07",
+"t": 700,
+"s": 12
+},
+"quiver": {
+"px": 768,
+"a": "dead_quiver_trunk",
+"t": 700
+},
+"hydrant": {
+"a": "fire_hydrant",
+"only": "aged",
+"t": 900
+},
+"trashcan": {
+"a": "metal_trash_can",
+"only": "rust",
+"t": 900
+},
+"trashcan2": {
+"a": "metal_trash_can",
+"only": "can(_lid|_handle_left|_handle_right)?$",
+"t": 900
+},
+"aircon": {
+"a": "exterior_aircon_unit",
+"only": "rusted",
+"t": 900
+},
+"roller": {
+"a": "rollershutter_door",
+"only": "door$",
+"t": 400,
+"o": "wall"
+},
+"rollertag": {
+"a": "rollershutter_door",
+"only": "graffiti",
+"t": 400,
+"o": "wall"
+},
+"candle3": {
+"a": "brass_candleholders",
+"only": "03",
+"t": 1500
+},
+"candle1": {
+"a": "brass_candleholders",
+"only": "01",
+"t": 400
+},
+"candle2": {
+"a": "brass_candleholders",
+"only": "02",
+"t": 800
+},
+"armycrate": {
+"a": "old_military_crate",
+"only": "_a$",
+"t": 1000
+},
+"suitcase": {
+"a": "vintage_suitcase",
+"only": "_01_",
+"t": 800
+},
+"suitcase2": {
+"a": "vintage_suitcase",
+"only": "_02_",
+"t": 800
+},
+"mossrock1": {
+"a": "rock_moss_set_01",
+"only": "rock01$",
+"t": 450,
+"px": 512
+},
+"mossrock2": {
+"a": "rock_moss_set_01",
+"only": "rock02$",
+"t": 450,
+"px": 512
+},
+"mossrock3": {
+"a": "rock_moss_set_01",
+"only": "rock03$",
+"t": 450,
+"px": 512
+},
+"mossrock4": {
+"a": "rock_moss_set_01",
+"only": "rock04$",
+"t": 450,
+"px": 512
+},
+"mossrock5": {
+"a": "rock_moss_set_01",
+"only": "rock05$",
+"t": 450,
+"px": 512
+},
+"mossrock6": {
+"a": "rock_moss_set_01",
+"only": "rock06$",
+"t": 450,
+"px": 512
+},
+"mossstone1": {
+"a": "rock_moss_set_02",
+"only": "rock01$|01$",
+"t": 450,
+"px": 512
+},
+"mossstone2": {
+"a": "rock_moss_set_02",
+"only": "rock02$|02$",
+"t": 450,
+"px": 512
+},
+"mossstone3": {
+"a": "rock_moss_set_02",
+"only": "rock03$|03$",
+"t": 450,
+"px": 512
+},
+"mossstone4": {
+"a": "rock_moss_set_02",
+"only": "rock04$|04$",
+"t": 450,
+"px": 512
+},
+"cans": {
+"a": "russian_food_cans_01",
+"t": 600
+},
+"duct": {
+"a": "modular_airduct_rectangular_01",
+"only": "tripple_01",
+"t": 500,
+"o": "hang"
+},
+"ductbend": {
+"a": "modular_airduct_rectangular_01",
+"only": "_bend_01",
+"t": 500,
+"o": "hang"
+},
+"ductvent": {
+"a": "modular_airduct_rectangular_01",
+"only": "vent_01",
+"t": 200,
+"o": "wall"
+},
+"ductvent2": {
+"a": "modular_airduct_rectangular_01",
+"only": "vent_02",
+"t": 240,
+"o": "wall"
+},
+"ductround": {
+"a": "modular_airduct_circular_01",
+"only": "circular_triple",
+"t": 512,
+"o": "hang"
+},
+"ductfan": {
+"a": "modular_airduct_circular_01",
+"only": "circular_fan",
+"t": 700,
+"o": "wall"
+},
+"ipipe1": {
+"a": "modular_industrial_pipes_01",
+"only": "pipe01$",
+"t": 400
+},
+"ipipe3": {
+"a": "modular_industrial_pipes_01",
+"only": "pipe03$",
+"t": 400
+},
+"ipipe6": {
+"a": "modular_industrial_pipes_01",
+"only": "pipe06$",
+"t": 500
+},
+"ipipe7": {
+"a": "modular_industrial_pipes_01",
+"only": "pipe07$",
+"t": 500
+},
+"ipipev": {
+"a": "modular_industrial_pipes_01",
+"only": "pipe08",
+"t": 1100
+},
+"sconcea": {
+"a": "industrial_caged_sconce",
+"only": "sconce_a$",
+"t": 900,
+"o": "wall"
+},
+"sconcec": {
+"a": "industrial_caged_sconce",
+"only": "sconce_c$",
+"t": 1100,
+"o": "wall"
+},
+"flood": {
+"a": "flood_lights",
+"only": "floor_double_a",
+"t": 1500
+},
+"flood1": {
+"a": "flood_lights",
+"only": "floor_single_a",
+"t": 1000
+},
+"fireladder": {
+"a": "modular_fire_escape",
+"only": "ladder",
+"t": 400
+},
+"firestairs": {
+"a": "modular_fire_escape",
+"only": "stairs",
+"t": 1100
+},
+"fireplat": {
+"a": "modular_fire_escape",
+"only": "platform_middle|platform_railing",
+"t": 900
+},
+"chainfence": {
+"a": "modular_chainlink_fence",
+"only": "chainlink_fence$",
+"t": 700
+},
+"plant1": {
+"a": "potted_plant_01",
+"t": 2000,
+"al": 1,
+"px": 768,
+"not": "pebbles"
+},
+"plant2": {
+"a": "potted_plant_02",
+"t": 1700,
+"al": 1,
+"px": 768,
+"not": "dirt"
+},
+"plant4": {
+"a": "potted_plant_04",
+"t": 1500,
+"al": 1,
+"px": 768
+},
+"palmpot": {
+"a": "pachira_aquatica_01",
+"t": 1500,
+"al": 1,
+"px": 768,
+"only": "_b$"
+},
+"fernbig": {
+"a": "fern_02",
+"t": 1100,
+"al": 1,
+"px": 768,
+"only": "_b$"
+},
+"shrub2": {
+"a": "shrub_02",
+"t": 900,
+"al": 1,
+"px": 768,
+"only": "_b$"
+},
+"shrub4": {
+"a": "shrub_04",
+"t": 1100,
+"al": 1,
+"px": 768
+},
+"nettle": {
+"a": "nettle_plant",
+"t": 900,
+"al": 1,
+"px": 768,
+"only": "tall_a"
+},
+"weed": {
+"a": "weed_plant_02",
+"t": 700,
+"al": 1,
+"px": 768,
+"only": "_a_"
+},
+"anthurium": {
+"a": "anthurium_botany_01",
+"t": 1100,
+"al": 1,
+"px": 768,
+"only": "_c$"
+},
+"rooibos": {
+"a": "wild_rooibos_bush",
+"t": 1000,
+"al": 1,
+"px": 768,
+"only": "_b$"
+},
+"periwinkle": {
+"a": "periwinkle_plant",
+"t": 900,
+"al": 1,
+"px": 768,
+"only": "02_LOD0"
+},
+"quivertree": {
+"a": "quiver_tree_02",
+"t": 2600,
+"al": 1,
+"px": 1024
+},
+"fernbig2": {
+"al": 1,
+"px": 768,
+"a": "fern_02",
+"only": "_c$",
+"t": 900
+},
+"nettle2": {
+"al": 1,
+"px": 768,
+"a": "nettle_plant",
+"only": "medium_a",
+"t": 700
+},
+"weed2": {
+"al": 1,
+"px": 768,
+"a": "weed_plant_02",
+"only": "_d_",
+"t": 500
+}
+}

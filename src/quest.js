@@ -1,6 +1,6 @@
 // The hidden way out of each level: real things in the world to find, pull, carry, ring or simply stand near.
 // One player (the host) keeps the truth; everybody else asks, and the host checks that they are close enough to be asking.
-import * as THREE from '../vendor/three.module.js';import {Builder,signMesh} from './builder.js';import {World} from './world.js';import P from './props.js';import {STORIES} from './stories.js';import {RNG,clamp,lerp} from './util.js';import {G} from './materials.js';
+import * as THREE from '../vendor/three.module.js';import {Builder,signMesh} from './builder.js';import {World} from './world.js';import P from './props2.js';import {STORIES} from './stories.js';import {RNG,clamp,lerp} from './util.js';import {G} from './materials.js';
 const LOW=.16; // players have no legs, so everything hangs a little lower than you would expect
 const V=THREE.Vector3,WORDS=['twelve','one','two','three','four','five','six','seven','eight','nine','ten','eleven'],DRAB=new V(0,1,0);
 // six marks that need no language
