@@ -26,6 +26,10 @@ If the game ever moves to another address, change `ORIGINS` in `wrangler.jsonc` 
 
 Usage resets daily. By the published limits it is enough for very roughly 25 hours of lobbies being open, or 40 hours of player time, a day. Past that, lobbies stop until the next day and nothing is charged.
 
+## Owner code
+
+`owner.js` holds the fingerprint of the owner code, never the code. The code works on two devices and is then used up. To replace it, or to cut off every device that used it, choose a new random code of 16 to 40 capital letters and digits and put its fingerprint there: the first 22 characters of the base64url SHA-256 of `owner:` followed by the code.
+
 ## Run it on your own machine
 
 `npm install`, then `npm run dev`, then open the game on localhost with `?server=http://localhost:8787`.
