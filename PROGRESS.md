@@ -12,7 +12,7 @@ Work happens on the `closed-beta` branch. `main` is the live game and is not tou
 - New player model: smooth suit, moulded gloves, helmet with visor, plus a lighter copy for players further away.
 
 ## Checked
-- 200 layouts per level, every spawn good: levels 0 to 7 and 9. Levels 8 and 10 still have to finish that run.
+- 200 layouts per level, every spawn good, on all 11 levels. The last fix (ankle-height check) came after the runs for every level but 8; the others were sampled again with 12 layouts each.
 - Every level can be finished (2 layouts each). Server and owner checks pass.
 - Not yet checked: frame rate in a real headset, movement test on the new maps, several players at once on the new maps.
 
