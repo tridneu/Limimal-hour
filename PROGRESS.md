@@ -8,12 +8,18 @@ Work happens on the `closed-beta` branch. `main` is the live game and is not tou
 - Parts 3 and 6 (built, final long test still to run): checked spawns, flush exits, bigger maps, car park with a ramp on level 1.
 - Visual pass, level 0: own wallpaper, carpet, ceiling and trim; long corridors; glowing panels; corner shading; olive grade; softer torch.
 - Light bake fix (all levels): walls lit from two sides no longer show hard-edged patches.
+- Visual pass, levels 1 to 10, first round: own colour mood, bounced light, brightness, real skies, stronger torch, water back in level 7, wooded banks on level 10.
+- New player model: smooth suit, moulded gloves, helmet with visor, plus a lighter copy for players further away.
 
-## Next
-- Visual pass for levels 1 to 10, monsters, player model and hands, using level 0 as the standard.
-- Run every level 200 times through the spawn test.
-- Part 4: mimic behaviour and copied voice. Part 5: monsters. Parts 7 to 10: beta codes, owner panel, server checks, terms.
-- Part 11: full test with several players.
+## Checked
+- 200 layouts per level, every spawn good: levels 0 to 7 and 9. Levels 8 and 10 still have to finish that run.
+- Every level can be finished (2 layouts each). Server and owner checks pass.
+- Not yet checked: frame rate in a real headset, movement test on the new maps, several players at once on the new maps.
+
+## Next, in this order
+1. Graphics: monsters for levels 0 to 10 (level 0 first), rounds two and three of the level pictures, triangle counts on levels 8 and 9 (about 540,000 and 690,000 drawn, far too many for a headset).
+2. Part 4 mimic and copied voice, part 5 creature behaviour, parts 7 to 10 (beta codes, owner panel, server checks, terms), part 11 full test.
+3. Money, levels, cosmetics, shop (asked for after the graphics). A cat that sits on the head is on the list for cosmetics.
 
 ## Tools
 - Blender (bpy) for modelling and baking; `tools/clean_textures.py` draws level 0's surfaces.
