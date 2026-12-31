@@ -101,14 +101,14 @@ def graft(s,kw,keep,M,o,sc,hb,jb,mat=0):
         if keep(P,B).all(): s.hard.append(((P-org)*sc@R_.T+o,f,c,s.bi(hb),e,mat))
 @reg
 def skinstealer():
-    s=Sculpt('skinstealer','skin','cloth',tris=3000,rig='biped',gait='creep',chase='scared',idle='wait');B=mh(s,base('male','old','min','min',k=1.3)+[('head/head-scale-vert-incr',.6),('cheek/l-cheek-volume-decr',1),('cheek/r-cheek-volume-decr',1)],2.3,dict(arm=1.15,fore=1.3,f=1.55,neck=1.35),dict(neck=.85),tone='#c9a596',pale=.25,vein=.7,hollow=1,teeth_s=1.7,claw=1,warpfn=jaw_drop(.034),seed=4,wear=.3,iris=None,eye='#e8e4d4',eye_e=.08,paint=lambda c,Y,N,u,W,nr:seams(c,Y,u));N=B['N'];u=B['u']
+    s=Sculpt('skinstealer','skin','cloth',tris=5000,rig='biped',gait='creep',chase='scared',idle='wait');B=mh(s,base('male','old','min','min',k=1.3)+[('head/head-scale-vert-incr',.6),('cheek/l-cheek-volume-decr',1),('cheek/r-cheek-volume-decr',1)],2.3,dict(arm=1.15,fore=1.3,f=1.55,neck=1.35),dict(neck=.85),tone='#c9a596',pale=.25,vein=.7,hollow=1,teeth_s=1.7,claw=1,warpfn=jaw_drop(.034),seed=4,wear=.3,iris=None,eye='#e8e4d4',eye_e=.08,paint=lambda c,Y,N,u,W,nr:seams(c,Y,u));N=B['N'];u=B['u']
     for S,q in(('L',1),('R',-1)): # borrowed skin that no longer fits
-        for i in range(6): t=i/6;p=N['fore'+S]*(1-t)+N['hand'+S]*t;s.on('fore'+S).cap(p-V(0,.02,.01),p-V(q*-.01,.09+.05*np.sin(i*2),.03),.013,.004,k=.03,c='#b78a7a')
-        for i in range(4): p=N['arm'+S]*(1-i/4)+N['fore'+S]*i/4;s.on('arm'+S).cap(p-V(0,.03,.01),p-V(0,.12+.04*np.sin(i*3),.03),.015,.005,k=.03,c='#a87a6a')
+        for i in range(9): t=i/9;p=N['fore'+S]*(1-t)+N['hand'+S]*t;s.on('fore'+S).ell(p-V(0,.018+.02*np.sin(t*3.14),.008),(.016,.02+.012*np.sin(t*3.14),.03),k=.03,c='#b9988a')
+        for i in range(8): t=i/8;p=N['arm'+S]*(1-t)+N['fore'+S]*t;s.on('arm'+S).ell(p-V(0,.02+.026*np.sin(t*3.14),.01),(.017,.022+.016*np.sin(t*3.14),.034),k=.03,c='#b9988a')
     return s
 def seams(c,Y,u):
-    for sd,f in((3,6),(8,5)): q=np.abs(n3(Y,f/u,sd));m=np.exp(-(q/.03)**2);st=(np.sin(Y[:,1]*420/u+Y[:,0]*300/u)>.2)*np.exp(-(q/.075)**2);k=np.clip(m*.8+st*.6,0,1)[:,None];c=c*(1-k)+hexc('#4b1513')*k
-    z=(n3(Y,4/u,12)>.12)[:,None];return c*np.where(z,[.86,.78,.74],[1,1,1])
+    for sd,f in((3,6),(8,5)): q=np.abs(n3(Y,f/u,sd));m=np.exp(-(q/.016)**2);st=(np.sin(Y[:,1]*420/u+Y[:,0]*300/u)>.2)*np.exp(-(q/.05)**2);k=np.clip(m*.6+st*.35,0,1)[:,None];c=c*(1-k)+hexc('#5a3a34')*k
+    z=(n3(Y,4/u,12)>.12)[:,None];return c*np.where(z,[.93,.89,.87],[1,1,1])
 @reg
 def faceling():
     s=Sculpt('faceling','skin','cloth',rig='biped',gait='stroll',chase='stiff',idle='idle');B=mh(s,base('male','young','average','average'),1.82,blank=1,shirt='#aeb6bd',pants='#2f3238',shoes='#17120f',hair=('#2a1d14',.05,900,.8),tone='#d3b3a2',seed=3,loose=.013);N=B['N'];c=N['chest'];z=B['X'][np.abs(B['X'][:,0])<.02,2].max();s.on('chest');s.path([V(0,N['neck'][1]-.01,.085),c+V(0,.05,.155),c+V(0,-.12,.15),c+V(.005,-.22,.135)],.013,.02,k=.006,c='#5b1c1f',m=1);return s
@@ -276,12 +276,12 @@ def needlelimb():
     return s.wrinkle(.005,40,21)
 @reg
 def hound():
-    s=Sculpt('hound','skin','fur',tint='#8f7f73',tris=18000,rig='quad');s.k=.035;s.bone('hips',None,V(0,.82,-.42));s.bone('spine','hips',V(0,.86,-.1));s.bone('chest','spine',V(0,.9,.2));s.bone('neck','chest',V(0,1.,.42));s.bone('head','neck',V(0,1.12,.6))
+    s=Sculpt('hound','skin','tar',h=.0065,tint='#8f7f73',tris=22000,rig='quad');s.k=.035;s.bone('hips',None,V(0,.82,-.42));s.bone('spine','hips',V(0,.86,-.1));s.bone('chest','spine',V(0,.9,.2));s.bone('neck','chest',V(0,1.,.42));s.bone('head','neck',V(0,1.12,.6))
     s.on('hips').ell((0,.82,-.4),(.13,.13,.17));s.on('spine').ell((0,.84,-.1),(.095,.115,.26),k=.06);s.on('chest').ell((0,.86,.2),(.15,.2,.24),k=.07);[s.path([(np.sin(a)*q*.15,.88-np.cos(a)*-.17,.02+i*.055-.02*a) for a in np.linspace(.3,2.6,8)],.011,k=.016) for i in range(7) for q in(-1,1)];[s.on('spine' if i<9 else 'chest').ell((0,.945+.06*np.sin(i/15*3)+.02,-.5+i*.062),(.014,.028,.018),k=.02) for i in range(15)]
     s.on('neck').cap((0,.95,.34),(0,1.12,.58),.095,.07,k=.06);f=lambda x,y,z:V(0,1.17,.66)+V(x,y,z)*1.3;s.bone('jaw','head',V(0,1.14,.66));s.k=.03;s.on('head').ell((0,1.17,.62),(.09,.105,.1),c='#7a6a60')
-    graft(s,dict(mix=base('male','old','min','min',k=1.2),H=1.8,tone='#a08d80',pale=.4,vein=.6,hollow=1.2,teeth_s=2.3,teeth_c='#bfae7c',warpfn=jaw_drop(.045),eye='#efe6c8',iris=None,eye_e=.25,dirt=.8,seed=33,lips='#3a1a18'),lambda X,B:X[:,1]>B['N']['neck'][1]+.07,rotm(.12,0,0),V(0,1.1,.62),1.42,'head','jaw')
-    for i in range(70): # long matted black hair
-        a=R.random()*4.2+1.04;t=R.random();p=L(f(0,.07,-.05),V(0,1.0,.3),t)+V(np.sin(a)*.08,.05*(1-abs(np.sin(a))),0);s.on('head' if t<.3 else 'neck').cap(p,p+V(np.sin(a)*.09,-.16-.2*R.random(),-.09),.013,.004,k=.012,c='#0d0a09',m=1)
+    graft(s,dict(mix=base('male','old','min','min',k=1.2),H=1.8,tone='#a08d80',pale=.4,vein=.6,hollow=1.2,teeth_s=2.3,teeth_c='#bfae7c',warpfn=jaw_drop(.045),eye='#efe6c8',iris=None,eye_e=.25,dirt=.8,seed=33,lips='#3a1a18'),lambda X,B:X[:,1]>np.where(X[:,2]>B['N']['head'][2]+.0,B['N']['neck'][1]-.005,B['N']['neck'][1]+.07),rotm(.12,0,0),V(0,1.1,.62),1.42,'head','jaw')
+    for i in range(150): # long wet black hair
+        a=R.random()*4.2+1.04;t=R.random();p=L(f(0,.07,-.05),V(0,1.0,.3),t)+V(np.sin(a)*.08,.05*(1-abs(np.sin(a))),0);s.on('head' if t<.3 else 'neck').cap(p,p+V(np.sin(a)*.09,-.16-.24*R.random(),-.09),.0095,.003,k=.007,c='#17130f',m=1)
     for q,S in((1,'L'),(-1,'R')):
         A=V(q*.15,.9,.28);E=V(q*.2,.52,.16);W=V(q*.19,.1,.26);s.bone('arm'+S,'chest',A);s.bone('fore'+S,'arm'+S,E);s.bone('hand'+S,'fore'+S,W);s.on('arm'+S).ell(A,(.07,.13,.09)).cap(A,E,.056,.035);s.on('fore'+S).ell(E,.038).cap(E,W,.036,.024);s.on('hand'+S).ell(W+V(0,-.05,.03),(.045,.03,.055),k=.02)
         for i in range(4): o=W+V((i-1.5)*.022,-.055,.06);m=o+V((i-1.5)*.012,.012,.07);e=m+V((i-1.5)*.006,-.035,.06);s.cap(o,m,.0135,.011,k=.012);s.cap(m,e,.011,.008,k=.008);s.cone(e,e+V(0,-.012,.055),.0075,'#120e0c')

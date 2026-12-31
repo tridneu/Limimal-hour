@@ -54,6 +54,14 @@ def panelpaint(): # 1.2 m of eggshell-painted timber for skirting, door frames a
 def suitcloth(): # 30 cm of tightly woven field cloth with a ripstop grid, near white so that it takes any colour
     M=.3;t=2*np.pi;a=np.sin(xx*t*150);b=np.sin(yy*t*150);ov=np.where((np.floor(xx*150)+np.floor(yy*150))%2>0,a*a,b*b);gx=np.abs((xx*30)%1-.5);gy=np.abs((yy*30)%1-.5);rip=np.maximum(smooth(.44,.49,gx),smooth(.44,.49,gy));f=fine(1,3)
     rgb=np.ones((N,N,3))*.66*(1+.05*(ov-.5)+.022*f+.018*noise(120)-.05*rip)[...,None];save('suitcloth',rgb,.00006*ov+.00002*f+.00005*rip,.72+.05*(ov-.5)+.04*noise(60)*.4,.8,M)
+def tar(): # wet black, like oil that has almost set: broad slow swells, no crumple
+    M=.55;q=noise(95)+.45*noise(42);r=noise((60,16))*.35;f=fine(1,3);rgb=np.ones((N,N,3))*col('101214')*(1+.10*noise(110)+.02*f)[...,None];save('tar',rgb,.0011*q+.0004*r+.000008*f,.24+.035*noise(60)+.01*f,.8,M)
+def flesh(): # wet muscle: long soft bundles with a thin pale sheath between some of them
+    M=.55;wx=xx+.012*noise(130)+.004*noise(50);b=np.sin(wx*2*np.pi*22+.9*noise((150,60)))*.5+.5;t=np.sin(wx*2*np.pi*88+1.6*noise((90,30)))*.5+.5;sheath=smooth(.16,.0,b)*smooth(-.2,1.2,noise((160,50)));f=fine(1,3)
+    rgb=np.ones((N,N,3))*col('6d1d1a')*(.80+.24*b+.07*t+.07*noise(80)+.02*f)[...,None];rgb=rgb*(1-.34*sheath[...,None])+col('b98a78')*.34*sheath[...,None];save('flesh',rgb,.0011*b**.7+.00016*t+.0006*noise(70),.34+.10*sheath+.03*noise(40),.62,M)
+def skin(): # pale skin: pores, a fine net of creases and a slow uneven flush, nothing painted on
+    M=.55;p1=smooth(1.1,2.6,fine(2.2,5));net=np.minimum(np.abs(noise(9,21)),np.abs(noise(8,22)));cr=smooth(.09,.0,net);fl=noise(130);f=fine(1,3);vein=smooth(.05,.0,np.abs(noise(70,31)))*smooth(.2,1.3,noise(120,32))
+    rgb=np.ones((N,N,3))*col('c4a99a')*(1+.018*f)[...,None];rgb=rgb*(1+np.array([.045,-.02,-.03])*fl[...,None]);rgb=rgb*(1-.10*p1-.045*cr)[...,None];rgb=rgb*(1-np.array([.16,.09,.04])*vein[...,None]);save('skin',rgb,-.00010*p1-.00007*cr+.00003*f+.00025*noise(34),.52+.05*fl*.5+.05*p1,.8,M)
 if __name__=='__main__':
     import sys
-    for n in sys.argv[1:] or ['wallpaper','carpet','ceiling','panelpaint','suitcloth']:globals()[n]();print(n)
+    for n in sys.argv[1:] or ['wallpaper','carpet','ceiling','panelpaint','suitcloth','tar','flesh','skin']:globals()[n]();print(n)

@@ -18,9 +18,9 @@ def noise(p,f,seed):
             for z in(0,1):r=r+h(i+[x,y,z])*(u[:,0] if x else 1-u[:,0])*(u[:,1] if y else 1-u[:,1])*(u[:,2] if z else 1-u[:,2])
     return r
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-WOUND=dict(skinstealer=.5,wretch=.35,ghoul=.55,undying=.5,hound=.45,needlelimb=.3,clump=.5,amalgam=.4,mushroommaw=.25,sinner=.3,beast5=.0,poolguard=.2)
-GRIME=dict(skinstealer=1,wretch=1.2,ghoul=1.2,undying=1.1,hound=1,needlelimb=.8,sinner=.9,faceling=.6,beast5=.5,poolguard=.7,ballerina=.6,mannequin=.9,partygoer=.8,king=.5,nutcracker=.7,tornadohead=.9,radiodemon=.5,goalbot=.7,jantler=.8,spikebear=.8,clump=.8,amalgam=.6)
-CLEAN={'avatar','motion','smiler','jellyfish','door','window'}
+WOUND=dict(skinstealer=0,wretch=0,ghoul=.55,undying=.5,hound=0,needlelimb=.3,clump=.18,amalgam=.4,mushroommaw=.25,sinner=.3,beast5=.0,poolguard=.2)
+GRIME=dict(skinstealer=.45,wretch=.6,ghoul=1.2,undying=1.1,hound=.5,needlelimb=.8,sinner=.9,faceling=.6,beast5=.5,poolguard=.7,ballerina=.6,mannequin=.9,partygoer=.8,king=.5,nutcracker=.7,tornadohead=.9,radiodemon=.5,goalbot=.7,jantler=.8,spikebear=.8,clump=.35,amalgam=.6)
+CLEAN={'avatar','avatar_far','motion','smiler','jellyfish','door','window'}
 def run(n):
     src=SRC+n+'.bin';os.makedirs(SRC,exist_ok=True)
     if not os.path.exists(src):shutil.copy(D+n+'.bin',src)
@@ -38,7 +38,7 @@ def run(n):
     if g:
         dirt=np.clip(near(['handL','handR','f3aL','f3aR'],.2)*.8+(1-ss(.0,.16*H,P[:,1]))*1.+.25*ss(.55,.75,f2),0,1)*ss(.25,.65,f1+.2)*g*.75;dirt=np.clip(dirt+(1-ss(.25,.6,A))*.35*g,0,.85);c=c*(1-dirt[:,None])+np.array([.035,.026,.018])*dirt[:,None]
     if skin:
-        j=np.clip(near(['foreL','foreR','shinL','shinR','handL','handR','f2aL','f3aL','f4aL','f2aR','f3aR','f4aR'],.085)+.6*near(['neck'],.12),0,1)*bare;c=c*(1-j[:,None]*.38)+c*np.array([1.1,.55,.5])*j[:,None]*.38
+        j=np.clip(near(['foreL','foreR','shinL','shinR','handL','handR','f2aL','f3aL','f4aL','f2aR','f3aR','f4aR'],.085)+.6*near(['neck'],.12),0,1)*bare;c=c*(1-j[:,None]*.2)+c*np.array([1.05,.72,.68])*j[:,None]*.2
         br=ss(.6,.78,noise(P,5,21)*.7+noise(P,15,22)*.3)*bare*.5;c=c*(1-br[:,None]*np.array([.42,.55,.25]))
         lv=ss(.42,.5,noise(P,3.2,41))*0
     w=WOUND.get(n,0);W2=np.zeros(len(P))
