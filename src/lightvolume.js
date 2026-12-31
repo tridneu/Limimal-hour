@@ -5,9 +5,9 @@ export function bakeLight(world,B,opt){
   const {min,max}=B,R=opt.res||.5,O=R/2,nx=Math.ceil((max[0]-min[0])/R),ny=Math.max(3,Math.ceil((max[1]-min[1])/R)),nz=Math.ceil((max[2]-min[2])/R),ox=nx*2,oy=ny*2,oz=nz*2;
   const occ=new Uint8Array(ox*oy*oz),oi=(i,j,k)=>i+ox*(j+oy*k);
   for(const o of world.ghost?world.p.concat(world.ghost):world.p){if(o.nolight)continue;const e=.05,a=[o.x-o.ex-e,o.y-o.ey-e,o.z-o.ez-e],b=[o.x+o.ex+e,o.y+o.ey+e,o.z+o.ez+e];const i0=Math.max(0,Math.floor((a[0]-min[0])/O)),i1=Math.min(ox-1,Math.floor((b[0]-min[0])/O)),j0=Math.max(0,Math.floor((a[1]-min[1])/O)),j1=Math.min(oy-1,Math.floor((b[1]-min[1])/O)),k0=Math.max(0,Math.floor((a[2]-min[2])/O)),k1=Math.min(oz-1,Math.floor((b[2]-min[2])/O));
-    const thin=Math.min(o.hx,o.hy,o.hz)<.045&&Math.max(o.hx,o.hy,o.hz)<.6;if(thin)continue;
-    for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){let x=min[0]+(i+.5)*O-o.x,y=min[1]+(j+.5)*O-o.y,z=min[2]+(k+.5)*O-o.z,inside;
-      if(o.t===0){if(o.r){const r=o.r,X=r[0]*x+r[1]*y+r[2]*z,Y=r[3]*x+r[4]*y+r[5]*z,Z=r[6]*x+r[7]*y+r[8]*z;x=X;y=Y;z=Z}inside=Math.abs(x)<=o.hx+e&&Math.abs(y)<=o.hy+e&&Math.abs(z)<=o.hz+e}else if(o.t===1)inside=x*x+z*z<(o.hx+e)**2&&Math.abs(y)<=o.hy;else inside=(x*x+z*z)/(o.hx*o.hx)+y*y/(o.hy*o.hy)<1;if(inside)occ[oi(i,j,k)]=1}}
+    const thin=Math.min(o.hx,o.hy,o.hz)<.045&&Math.max(o.hx,o.hy,o.hz)<.6;if(thin)continue;if(o.t===2&&!o.ext)o.ext=[o.hx,o.hy,o.hz];
+    for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(occ[oi(i,j,k)])continue;let x=min[0]+(i+.5)*O-o.x,y=min[1]+(j+.5)*O-o.y,z=min[2]+(k+.5)*O-o.z;
+      if(o.r){const r=o.r,X=r[0]*x+r[1]*y+r[2]*z,Y=r[3]*x+r[4]*y+r[5]*z,Z=r[6]*x+r[7]*y+r[8]*z;x=X;y=Y;z=Z}if(o.t===0?Math.abs(x)<=o.hx+e&&Math.abs(y)<=o.hy+e&&Math.abs(z)<=o.hz+e:world._d(o,x,y,z,1)<(o.t===1?e*.6:0))occ[oi(i,j,k)]=1}}
   for(const [f,s] of [[world.floor,1],[world.ceil,-1]])if(f)for(let k=0;k<oz;k++)for(let i=0;i<ox;i++){const y=f.f(min[0]+(i+.5)*O,min[2]+(k+.5)*O);for(let j=0;j<oy;j++){const h=min[1]+(j+.5)*O;if(s>0?h<y-.05:h>y+.05)occ[oi(i,j,k)]=1}}
   const N=nx*ny*nz,col=new Float32Array(N*3),dir=new Float32Array(N*3),id=(i,j,k)=>i+nx*(j+ny*k);
   const blocked=(x,y,z)=>{const i=(x-min[0])/O|0,j=(y-min[1])/O|0,k=(z-min[2])/O|0;return i>=0&&j>=0&&k>=0&&i<ox&&j<oy&&k<oz&&occ[oi(i,j,k)]===1};

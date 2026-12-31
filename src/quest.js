@@ -37,7 +37,7 @@ export class Quest{
   // draws at a spot; free-standing ones get a post to hang on
   at(s,f,post=1){const b=this.qb;b.at(s.x,s.y-LOW,s.z,s.ry);if(!s.wall&&post){b.box('metal',0,.62,-.06,.09,1.24,.09,{c:0x4a4c50});b.box('metal',0,1.12,-.03,.42,.5,.03,{c:0x5a5d62,nc:1})}const r=f(b);b.end();return r}
   world(s,x,y,z){const c=Math.cos(s.ry),n=Math.sin(s.ry);return new V(s.x+x*c+z*n,s.y+y-LOW,s.z-x*n+z*c)}
-  part(f){const b=new Builder(this.lv.L,this.r,4);b.w=VO;f(b);const g=b.finish();VO.p.length=0;this.g.add(g);return g}
+  part(f){const b=new Builder(this.lv.L,this.r,4);b.w=VO;b.air=1;f(b);const g=b.finish();this.g.add(g);return g}
   thing(o){const t={i:this.things.length,mode:'touch',r:.13,on:0,c:-1,...o};this.things.push(t);return t}
   led(s,x,y,z){const m=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),new THREE.MeshBasicMaterial({color:0x5a1008}));m.position.copy(this.world(s,x,y,z));this.g.add(m);return m}
   // ---- building blocks

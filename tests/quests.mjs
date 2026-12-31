@@ -2,7 +2,7 @@
 const ctx=()=>new Proxy({},{get:(t,k)=>k==='measureText'?s=>({width:s.length*18}):/create.*Gradient/.test(k)?()=>({addColorStop(){}}):()=>{},set:()=>true});
 globalThis.document={createElement:()=>({getContext:ctx,width:1,height:1}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(v){}})};globalThis.self=globalThis;
 const real=globalThis.setTimeout;globalThis.setTimeout=(f,t,...x)=>real(f,Math.min(t,1),...x);
-const {buildLevel}=await import('../src/level.js');const {Quest}=await import('../src/quest.js');const THREE=await import('../vendor/three.module.js');const V=THREE.Vector3;
+await import('./load.mjs');const {buildLevel}=await import('../src/level.js');const {Quest}=await import('../src/quest.js');const THREE=await import('../vendor/three.module.js');const V=THREE.Vector3;
 const list=process.argv[2]?process.argv[2].split(',').map(Number):Array.from({length:11},(_,i)=>i),seeds=+(process.argv[3]||2);let bad=0;
 for(const n of list)for(let seed=1;seed<=seeds;seed++){const warn=[];try{const lv=await buildLevel(n,seed*7+n);const t0=performance.now();const q=new Quest(lv,{snd:{play(){},tone(){}},isHost:()=>true,send(){},ask(){},hand:()=>null,onSolve(){q.ok=1}});const ms=performance.now()-t0;const N=lv.nav,F=lv.stops?null:N.flow(N.near(lv.spawn.x,lv.spawn.z));
     const T=q.things.map(t=>({k:t.k,p:t.pos.clone()}));if(q.pts)q.pts.forEach(p=>T.push({k:'wisp',p}));if(q.zone&&q.type!=='dark')T.push({k:'zone',p:new V(q.zone.x,q.zone.y+1,q.zone.z)});

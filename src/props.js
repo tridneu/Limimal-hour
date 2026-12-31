@@ -131,7 +131,7 @@ P.net=(b,r)=>{b.box('panel',0,.76,0,2.74,.04,1.52,{c:0x4a8a60});legs(b,'metal',2
 P.golfcart=(b,r)=>{b.box('plastic',0,.45,0,1.1,.4,2.1,{c:0xe8e4d8});b.box('fabric',0,.75,-.1,1,.12,.5,{c:0x3a5a40});for(const x of [-.5,.5])for(const z of [-.7,.7]){b.cyl('plastic',x,.22,z,.22,.16,{rz:1.57,c:0x1a1a1a,nc:1});b.box('metal',x,1.25,z,.04,1.3,.04,{nc:1})}b.box('plastic',0,1.92,0,1.2,.06,1.8,{c:0xe8e4d8})};
 P.flag=b=>{b.cyl('metal',0,1.2,0,.015,2.4,{nc:1});b.box('fabric',.25,2.15,0,.5,.32,.02,{c:0xc02828,nc:1})};
 P.cot=(b,r)=>{b.box('metal',0,.3,0,.8,.05,1.9);legs(b,'metal',.7,1.8,.3,.04);b.box('fabric',0,.38,0,.76,.1,1.85,{c:0x6a6a50})};
-P.sandbags=(b,r)=>{for(let y=0;y<4;y++)for(let i=0;i<5-(y%2);i++)b.ball('fabric',-.9+i*.45+(y%2)*.22,.1+y*.17,0,.26,{sy:.42,d:1,nc:1,c:0xa89868});b.box('fabric',0,.35,0,2.2,.7,.4,{nomesh:1})};
+P.sandbags=(b,r)=>{for(let y=0;y<4;y++)for(let i=0;i<5-(y%2);i++)b.ball('fabric',-.9+i*.45+(y%2)*.22,.1+y*.17,0,.26,{sy:.42,d:1,nc:1,c:0xa89868});};
 P.beacon=(b,r)=>{b.cyl('metal',0,.5,0,.5,1);b.cyl('$glow',0,1.6,0,.4,1.2,{seg:16,c:[1.8,1.5,.9],a:1,nc:1});b.light(0,1.6,0,0xffe0a0,5,16,{halo:5});b.cyl('metal',0,2.4,0,.7,.3)};
 P.gear=(b,r)=>{const R=r.range(.6,1.5);b.at(0,R+.2,0,0,1.5708);b.cyl('rust',0,0,0,R,.25,{seg:24,c:0xe0b878});for(let i=0;i<14;i++)b.box('rust',Math.sin(i*.4488)*R*1.06,0,Math.cos(i*.4488)*R*1.06,.2,.25,.25,{ry:i*.4488,c:0xe0b878,nc:1});b.cyl('metal',0,0,0,.18,.5);b.end()};
 P.kiosk=(b,r)=>{b.box('scifi',0,.9,0,.9,1.8,.6);b.box('$glow',0,1.3,.31,.7,.55,.01,{c:[.2,.8,.5],a:.25,nc:1});b.box('metal',0,.75,.32,.4,.1,.1,{c:0x222222,nc:1});b.light(0,1.3,.8,0x4affa0,.6,3.5)};
