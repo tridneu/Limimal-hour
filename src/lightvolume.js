@@ -20,7 +20,7 @@ export function bakeLight(world,B,opt){
     // a cell cut by a wall or ceiling is measured from the middle of its open part
     if(c&&c<6){off[q*3]=X/(8-c)*O;off[q*3+1]=Y/(8-c)*O;off[q*3+2]=Z/(8-c)*O}}
   for(const L of B.lights){const r=L.r,i0=Math.max(0,Math.floor((L.x-r-min[0])/R)),i1=Math.min(nx-1,Math.floor((L.x+r-min[0])/R)),j0=Math.max(0,Math.floor((L.y-r-min[1])/R)),j1=Math.min(ny-1,Math.floor((L.y+r-min[1])/R)),k0=Math.max(0,Math.floor((L.z-r-min[2])/R)),k1=Math.min(nz-1,Math.floor((L.z+r-min[2])/R));
-    for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=id(i,j,k);if(solid[q])continue;const x=min[0]+(i+.5)*R+off[q*3],y=min[1]+(j+.5)*R+off[q*3+1],z=min[2]+(k+.5)*R+off[q*3+2],dx=L.x-x,dy=L.y-y,dz=L.z-z,d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2);if(d>r)continue;const w=1-d/r;let a=L.i*w*w*(3-2*w)*1.35/(d2*.2+.6);if(L.down)a*=.25+.95*Math.max(0,dy/(d+.01));
+    for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=id(i,j,k);if(solid[q])continue;const x=min[0]+(i+.5)*R+off[q*3],y=min[1]+(j+.5)*R+off[q*3+1],z=min[2]+(k+.5)*R+off[q*3+2],dx=L.x-x,dy=L.y-y,dz=L.z-z,d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2);if(d>r)continue;const w=1-d/r;let a=L.i*w*w*(3-2*w)*1.35/(d2*.2+.6);if(L.down)a*=(L.s?.05:.25)+1.1*Math.max(0,dy/(d+.01));
       const s=Math.min(48,Math.ceil(d/O*1.1));let lit=0;const P=L.s?4:1;
       // a glowing panel is seen from its four quarters, so shadows soften with distance the way they do under a real one
       for(let p=0;p<P;p++){const ax=dx+(P>1?((p&1)-.5)*L.s[0]*.8:0),az=dz+(P>1?((p>>1)-.5)*L.s[1]*.8:0);let ok=1;for(let t=1;t<s-1-(d<1?0:1);t++){const f=t/s;if(blocked(x+ax*f,y+dy*f,z+az*f)){ok=0;break}}lit+=ok}if(!lit)continue;a*=lit/P;

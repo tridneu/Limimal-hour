@@ -59,7 +59,7 @@ vec3 shade(vec3 P,vec3 N,vec3 Ng,vec3 V,vec3 alb,float ro,float me){
   if(Rf.y>.02&&uCeilR.w>0.){vec3 h=P+Rf*((uCeilR.w-P.y)/Rf.y);vec2 u=(h.xz-uCeilR.xy)*uCeilR.z;if(all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.))))env+=textureLod(uCeil,u,ro*ro*7.+.3*log2(1.+length(h-P))).rgb*uPower*min(1.,dot(I,vec3(1.3))+.1)*g*3.;}
   sp+=env*Fr*(1.-.6*ro)*mix(1.,ao,.8);
 #endif
-  for(int i=0;i<4;i++){vec3 c=uFC[i];if(c.r+c.g+c.b<.001)continue;vec3 l=uFP[i]-P;float d=length(l);l/=d;float s=dot(-l,uFD[i]);float an=max(0.,2.*(1.-s));float cone=1.15*exp(-an*95.)+.85*smoothstep(.2,.035,an)*exp(-an*7.)+.05*smoothstep(1.1,.1,an);vec3 fill=c*.05/(1.+.35*d*d);dif+=alb*(1.-me)*fill*ao;if(cone<=.0005||s<0.)continue;float n2=max(dot(N,l),0.);vec3 e=c*cone*1.3*d/((d+.5)*(1.+.075*d*d))*n2;
+  for(int i=0;i<4;i++){vec3 c=uFC[i];if(c.r+c.g+c.b<.001)continue;vec3 l=uFP[i]-P;float d=length(l);l/=d;float s=dot(-l,uFD[i]);float an=max(0.,2.*(1.-s));float cone=2.*exp(-an*95.)+1.5*smoothstep(.2,.035,an)*exp(-an*7.)+.05*smoothstep(1.1,.1,an);vec3 fill=c*.09/(1.+.3*d*d);dif+=alb*(1.-me)*fill*ao;if(cone<=.0005||s<0.)continue;float n2=max(dot(N,l),0.);vec3 e=c*cone*1.3*d/((d+.5)*(1.+.075*d*d))*n2;
 #ifdef SKIN
   {float nr=dot(N,l);vec3 w3=clamp((vec3(nr)+vec3(.42,.16,.08))/vec3(1.42,1.16,1.08),0.,1.);e=mix(e,c*cone*1.3*d/((d+.5)*(1.+.075*d*d))*w3,gSk);}
 #endif
@@ -226,7 +226,7 @@ void main(){vec4 t=texture2D(tC,vU);float a=t.a*vC.a;if(a<.015)discard;vec3 V=no
 }`,uniforms:{...G,tC:{value:tex('decals','c')}}});
 // unlit emissive for lamps and signs; follows the level's power
 export const glow=()=>new THREE.ShaderMaterial({vertexShader:`attribute vec4 col;varying vec4 vC;varying vec3 vP;void main(){vC=col;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`#include <common>\nvarying vec4 vC;varying vec3 vP;uniform sampler2D tC;${LIGHT}
-void main(){float f=vC.a<.5?mix(1.,step(.35,fract(sin(floor(uTime*13.)+vC.a*917.)*43758.5)),.8):1.;vec3 o=vC.rgb*2.6*f*mix(.015,1.,vC.a>1.5?1.:uPower);gl_FragColor=vec4(grade(fogit(o,vP)*max(uExp,.8)),1.);
+void main(){float f=vC.a<.5?mix(1.,step(.35,fract(sin(floor(uTime*13.)+vC.a*917.)*43758.5)),.8):1.;vec3 o=vC.rgb*4.6*f*mix(.015,1.,vC.a>1.5?1.:uPower);gl_FragColor=vec4(grade(fogit(o,vP)*max(uExp,.8)),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`,uniforms:{...G},side:THREE.DoubleSide});
@@ -251,4 +251,4 @@ if(uCloud>0.&&d.y>.01){vec2 u=d.xz/(d.y+.12)*1.1+uTime*.006;float k=smoothstep(.
 c=mix(uFogC,c,smoothstep(-.02,.22,d.y));gl_FragColor=vec4(grade(c*uExp),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-}`,uniforms:{uPano:{value:o.p?skyTex(o.p).t:blk},uGain:{value:o.p?o.gain??1:0},uGr:{value:o.gr??.5},uRot:{value:o.p?sunU[o.p]-.5-Math.atan2(o.dir[2],o.dir[0])/6.28318:0},uA:{value:new THREE.Color(o.top)},uB:{value:new THREE.Color(o.hor)},uSunD:{value:new THREE.Vector3(...o.dir).normalize()},uSunC:{value:new THREE.Color(o.sun??0)},uStars:{value:o.stars??0},uCloud:{value:o.cloud??0},uDisc:{value:o.disc??.9994},uTime:G.uTime,uFogC:G.uFogC,uExp:G.uExp}});
+}`,uniforms:{uPano:{value:o.p?skyTex(o.p).t:blk},uGain:{value:o.p?o.gain??1:0},uGr:{value:o.gr??.5},uRot:{value:o.p?sunU[o.p]-.5-Math.atan2(o.dir[2],o.dir[0])/6.28318:0},uA:{value:new THREE.Color(o.top)},uB:{value:new THREE.Color(o.hor)},uSunD:{value:new THREE.Vector3(...o.dir).normalize()},uSunC:{value:new THREE.Color(o.sun??0)},uStars:{value:o.stars??0},uCloud:{value:o.cloud??0},uDisc:{value:o.disc??.9994},uTime:G.uTime,uFogC:G.uFogC,uExp:G.uExp,uGrade:G.uGrade,uLift:G.uLift}});
