@@ -1,6 +1,7 @@
 // One lobby. Players only ever talk to this relay, never to each other, so nobody can see anyone else's IP address.
 // It is also the referee: it decides who hosts, which level may be played, who is wounded, and who gets removed.
-export const PROTO=2,MAX=8,FIELDS=26;
+// levels 0 to LAST; having finished them all counts as DONE
+export const PROTO=2,MAX=8,FIELDS=26,LAST=10,DONE=LAST+1;
 const LIM={speed:9,rise:9.2,fall:36,reach:1.78,kick:10,decay:.35,tele:3.4};
 const enc=new TextEncoder(),dec=new TextDecoder();
 export const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -12,9 +13,9 @@ export const cleanColor=s=>/^#[0-9a-f]{6}$/i.test(s)?s.toLowerCase():'#e0b92e';
 export class Signer{constructor(raw){this.raw=raw;this.k=crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])}
   async make(uid,top,at=Date.now()){const p=b64(enc.encode(JSON.stringify([uid,top,at])));return p+'.'+b64(await crypto.subtle.sign('HMAC',await this.k,enc.encode(p)))}
   async read(tok,uid){try{const [p,s]=String(tok).split('.');if(!await crypto.subtle.verify('HMAC',await this.k,unb64(s),enc.encode(p)))return null;const [u,top,at]=JSON.parse(dec.decode(unb64(p)));return u===uid?{top,at}:null}catch{return null}}
-  async progress(tok,uid){const c=await this.read(tok,uid);return c&&Number.isInteger(c.top)?c:null}
+  async progress(tok,uid){const c=await this.read(tok,uid);return c&&Number.isInteger(c.top)?{...c,top:Math.min(DONE,c.top)}:null}
   // solo progress: one level at a time, and never faster than a person could play
-  async advance(uid,tok,level){const c=tok?await this.progress(tok,uid):{top:0,at:0};if(!c)return{error:'bad token'};if(!Number.isInteger(level)||level<0||level>99||level>c.top)return{error:'locked'};if(level<c.top)return{tok,top:c.top};if(Date.now()-c.at<12000)return{error:'too fast'};const top=Math.min(100,level+1);return{tok:await this.make(uid,top),top}}}
+  async advance(uid,tok,level){const c=tok?await this.progress(tok,uid):{top:0,at:0};if(!c)return{error:'bad token'};if(!Number.isInteger(level)||level<0||level>LAST||level>c.top)return{error:'locked'};if(level<c.top)return{tok,top:c.top};if(Date.now()-c.at<12000)return{error:'too fast'};const top=Math.min(DONE,level+1);return{tok:await this.make(uid,top),top}}}
 // Who owns the game, and who is banned from it. store: {get,put,delete,list(prefix) -> Map}
 // The owner's code itself is never written down here, only its fingerprint. It works on two devices and is then used up.
 const DEVICES=2,FOREVER=8e15;
@@ -54,7 +55,7 @@ export class Room{
     const h=this.P.get(this.host);if(h&&p.b!==h.b)return this.refuse(sock,'build');
     this.P.set(slot,p);if(!h)this.host=slot;
     this.send(p,{k:'hi',slot,uid,host:this.host,code:this.code,pub:this.pub,lv:this.lv,sd:this.sd,top,tok:p.tok,peers:[...this.P.values()].filter(q=>q!==p).map(q=>this.card(q)),items:[...this.items],own:own?1:0,moon:this.moon?1:0,w:this.w,shut:this.shut?1:0});if(p.mute>now)this.send(p,{k:'mut',m:p.mute>=FOREVER?-1:Math.ceil((p.mute-now)/6e4)});this.all({k:'join',p:this.card(p)},p);this.onChange();return p}
-  card(p){return{slot:p.slot,uid:p.uid,n:p.n,c:p.c,top:p.own?100:p.top,hp:p.hp,own:p.own?1:0,fx:p.fx,mt:p.mute>Date.now()?1:0}}
+  card(p){return{slot:p.slot,uid:p.uid,n:p.n,c:p.c,top:p.own?DONE:p.top,hp:p.hp,own:p.own?1:0,fx:p.fx,mt:p.mute>Date.now()?1:0}}
   drop(slot,why='',ban=0){const p=this.P.get(slot);if(!p)return;this.P.delete(slot);if(ban){const t=Date.now()+ban*36e5;this.bans.set(p.uid,t);if(p.net)this.bans.set('n'+p.net,Math.min(t,Date.now()+36e5))}if(why){this.send(p,{k:'no',why});this.all({k:'kick',slot,why,n:p.n})}else this.all({k:'leave',slot});try{p.sock.close(4001,why||'bye')}catch{}
     for(const q of this.P.values()){q.votes.delete(p.uid);q.flags.delete(p.uid)}if(this.host===slot){let b=null;for(const q of this.P.values())if(!b||q.at<b.at)b=q;this.host=b?b.slot:-1;if(b)this.all({k:'host',slot:b.slot})}this.onChange()}
   flag(p,why,w){if(p.own)return;const now=Date.now();p.score=Math.max(0,p.score-(now-p.sT)/1000*LIM.decay)+w;p.sT=now;p.why[why]=(p.why[why]||0)+1;if(p.score>=LIM.kick)this.drop(p.slot,'cheating: '+Object.entries(p.why).sort((a,b)=>b[1]-a[1])[0][0],6)}
@@ -70,13 +71,13 @@ export class Room{
     case'unmute':if(on){t.mute=0;this.mutes.delete(t.uid);this.send(t,{k:'mut',m:0});this.send(p,{k:'mt',slot:t.slot,v:0})}return;
     case'bans':return this.send(p,{k:'bans',l:await this.reg.bans()});
     case'unban':await this.reg.unban(String(d.uid).slice(0,40));return this.send(p,{k:'bans',l:await this.reg.bans()});
-    case'lv':{const n=d.n|0;if(n>=-1&&n<=99)this.begin(n,d.sd);return}
+    case'lv':{const n=d.n|0;if(n>=-2&&n<=LAST)this.begin(n,d.sd);return}
     case'solve':if(this.lv>=0){const h=this.P.get(this.host);if(h)this.send(h,{k:'tr',c:'solve'})}return;
     case'self':for(const k of SELF)if(k in d)p.fx[k]=within(d[k],FX[k]);return this.all({k:'fx',slot:p.slot,fx:p.fx});
     // looks, voice and protection of somebody else, or of everybody
     case'fx':{const k=String(d.key);if(!Object.hasOwn(FX,k)||k==='hide')return;for(const q of this.aim(d.slot,p)){q.fx[k]=within(d.v,FX[k]);this.all({k:'fx',slot:q.slot,fx:q.fx})}return}
     case'heal':{const l=d.slot===-1?[...this.P.values()]:t?[t]:[];for(const q of l){q.hp=0;q.inv=Math.max(q.inv,now+3000);this.all({k:'hp',slot:q.slot,v:0,m:0})}return}
-    case'top':if(t&&!t.own){const n=d.n===-1?Math.min(100,t.top+1):Math.min(100,Math.max(0,d.n|0));t.top=n;t.tok=await this.signer.make(t.uid,n);this.send(t,{k:'tok',tok:t.tok,top:n});this.stat(p)}return;
+    case'top':if(t&&!t.own){const n=d.n===-1?Math.min(DONE,t.top+1):Math.min(DONE,Math.max(0,d.n|0));t.top=n;t.tok=await this.signer.make(t.uid,n);this.send(t,{k:'tok',tok:t.tok,top:n});this.stat(p)}return;
     case'host':if(t&&t.slot!==this.host){this.host=t.slot;this.all({k:'host',slot:t.slot});this.onChange()}return;
     case'pub':this.pub=!!d.v;this.all({k:'pub',v:this.pub});return this.onChange();
     case'shut':this.shut=!!d.v;return this.send(p,{k:'shut',v:this.shut?1:0});
@@ -97,19 +98,19 @@ export class Room{
       else if(d.t==='float'||d.t==='ice'||d.t==='heavy'){q.free=now+13000;this.all({k:'tr',c:d.t,slot:q.slot})}else if(d.t==='spot'||d.t==='confetti')this.all({k:'tr',c:d.t,slot:q.slot});
       else if(d.t==='turn'||d.t==='blind'||d.t==='ghost'||d.t==='steps'||d.t==='whisper'||d.t==='knock')this.send(q,{k:'tr',c:d.t,slot:q.slot});else if(d.t==='scare'){if(now<q.scared)continue;q.scared=now+8000;this.send(q,{k:'tr',c:'scare',slot:q.slot})}else if(d.t==='hunt'){const h=this.P.get(this.host);if(h)this.send(h,{k:'tr',c:'hunt',slot:q.slot})}}return}}}
   aim(slot,p,self=false){if(slot===-1)return[...this.P.values()].filter(q=>self||q!==p&&!q.own);const t=this.P.get(slot|0);return t&&(t===p||!t.own)?[t]:[]}
-  stat(p){const now=Date.now();this.send(p,{k:'stat',shut:this.shut?1:0,pub:this.pub?1:0,l:[...this.P.values()].map(q=>({slot:q.slot,top:q.own?100:q.top,min:Math.floor((now-q.at)/6e4),warn:+Math.max(0,q.score-(now-q.sT)/1000*LIM.decay).toFixed(1),why:Object.entries(q.why).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(', '),mute:q.mute>=FOREVER?-1:q.mute>now?Math.ceil((q.mute-now)/6e4):0}))})}
+  stat(p){const now=Date.now();this.send(p,{k:'stat',shut:this.shut?1:0,pub:this.pub?1:0,l:[...this.P.values()].map(q=>({slot:q.slot,top:q.own?DONE:q.top,min:Math.floor((now-q.at)/6e4),warn:+Math.max(0,q.score-(now-q.sT)/1000*LIM.decay).toFixed(1),why:Object.entries(q.why).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(', '),mute:q.mute>=FOREVER?-1:q.mute>now?Math.ceil((q.mute-now)/6e4):0}))})}
   async control(p,d){const isHost=p.slot===this.host,now=Date.now();switch(d.k){
     case'ping':return this.send(p,{k:'pong',t:d.t});
     case'me':p.n=cleanName(d.n);p.c=cleanColor(d.c);this.all({k:'me',slot:p.slot,n:p.n,c:p.c});return this.onChange();
     case'pub':if(isHost){this.pub=!!d.v;this.all({k:'pub',v:this.pub});this.onChange()}return;
     case'own':return p.own?this.owner(p,d):this.flag(p,'fake owner',6);
     case'lv':{ // the host starts a level; everybody present must have unlocked it
-      if(!isHost)return this.flag(p,'fake host',4);const n=d.n|0;if(n<-1||n>99)return;const sp=Array.isArray(d.sp)&&d.sp.length===3&&d.sp.every(Number.isFinite)?d.sp:null;
-      if(n>=0){const low=Math.min(...[...this.P.values()].map(q=>q.own?100:q.top));if(n>low)return this.send(p,{k:'locked',n,low})}
+      if(!isHost)return this.flag(p,'fake host',4);const n=d.n|0;if(n<-2||n>LAST)return;const sp=Array.isArray(d.sp)&&d.sp.length===3&&d.sp.every(Number.isFinite)?d.sp:null;
+      if(n!==-1){const low=Math.min(...[...this.P.values()].map(q=>q.own?DONE:q.top));if((n===-2?DONE:n)>low)return this.send(p,{k:'locked',n,low})}
       return this.begin(n,d.sd,sp)}
     case'sp':if(isHost&&Array.isArray(d.v)&&d.v.length===3&&d.v.every(Number.isFinite))this.sp=d.v;return;
     case'done':{ // the host reports a level finished: everyone in the room earns the next one
-      if(!isHost)return this.flag(p,'fake host',4);if(this.lv<0||now-this.lvAt<12000)return;const nx=Math.min(100,this.lv+1);for(const q of [...this.P.values()])if(q.top<nx&&q.top===this.lv){q.top=nx;q.tok=await this.signer.make(q.uid,nx);this.send(q,{k:'tok',tok:q.tok,top:nx})}this.lvAt=now;return this.all({k:'done',n:this.lv})}
+      if(!isHost)return this.flag(p,'fake host',4);if(this.lv<0||now-this.lvAt<12000)return;const nx=Math.min(DONE,this.lv+1);for(const q of [...this.P.values()])if(q.top<nx&&q.top===this.lv){q.top=nx;q.tok=await this.signer.make(q.uid,nx);this.send(q,{k:'tok',tok:q.tok,top:nx})}this.lvAt=now;return this.all({k:'done',n:this.lv})}
     case'hit':{ // wounds are kept here, not on the player's own machine
       if(!isHost)return this.flag(p,'fake host',4);const t=this.P.get(d.to|0);if(!t||t.fx.god||now<t.inv||now<t.grace-9000)return;t.inv=now+3000;if(t.hp===0){t.hp=1;this.all({k:'hp',slot:t.slot,v:1,m:d.m|0})}else{t.hp=0;t.inv=now+7000;t.downAt=now;t.grace=now+6500;this.all({k:'hp',slot:t.slot,v:2,m:d.m|0})}return}
     case'it':{const i=d.i|0;if(i<0||i>11||this.items.has(i)||!p.pose)return;this.items.add(i);p.hp=0;this.all({k:'it',i,slot:p.slot});return this.all({k:'hp',slot:p.slot,v:0})}

@@ -1,6 +1,6 @@
 # Liminal Hour
 
-A multiplayer VR horror game set across the first 100 levels of the Backrooms. It runs in the browser: open the page in a headset and press **Enter VR**. You have no legs. You move by pushing off the world with your hands.
+A multiplayer VR horror game set in levels 0 to 10 of the Backrooms. It runs in the browser: open the page in a headset and press **Enter VR**. You have no legs. You move by pushing off the world with your hands.
 
 **Play:** https://tridneu.github.io/Limimal-hour/
 
