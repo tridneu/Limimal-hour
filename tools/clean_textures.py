@@ -27,9 +27,9 @@ def wallpaper(): # 2.4 m square: four 60 cm drops, a pale ribbon and a small che
     dot=smooth(.0052,.0036,np.hypot(cx,cy-.047));ink=np.clip(chev*.8+dot,0,1)*(1-.45*smooth(-.4,1.6,noise(3)))
     rgb=rgb*(1-.17*ink[...,None]*np.array([.75,.9,1.25]))
     weave=np.sin(xx*N*np.pi/3.2)*.5+np.sin(yy*N*np.pi/4)*.5;fib=fine(1,3)
-    rgb*=(1+.012*weave+.02*fib+.022*noise(70)+.02*noise(18))[...,None]
+    rgb*=(1+.012*weave+.02*fib+.007*noise(70)+.005*noise(18))[...,None]
     seam=np.minimum(x%w,w-x%w);line=smooth(.0026,.0,seam);lift=smooth(.02,.0,seam)*smooth(-.2,1.4,noise(60))
-    rgb*=(1-.2*line-.05*lift)[...,None];rgb=rgb*(1-np.array([.0,.03,.09])*np.clip(noise(40),0,2)[...,None]*.6)
+    rgb*=(1-.2*line-.05*lift)[...,None];rgb=rgb*(1-np.array([.0,.03,.09])*np.clip(noise(40),0,2)[...,None]*.1)
     h=.00016*weave+.00009*fib+.00028*ink+.0009*lift-.0004*line+.0007*noise(46)*.5;rough=.74+.05*fib*.5-.12*ink+.05*noise(30)*.4
     save('wallpaper',rgb,h,rough,1.0,M)
 def carpet(): # 1.2 m square of loop pile, each loop about 5 mm
@@ -40,16 +40,16 @@ def carpet(): # 1.2 m square of loop pile, each loop about 5 mm
     r1=R.uniform(0,1,n*n)[idx];a=R.uniform(0,np.pi,n*n)[idx];hue=R.uniform(0,1,n*n)[idx];loop=np.clip(1-best*best*1.5,0,1);strand=np.sin((dirx*np.cos(a)+diry*np.sin(a))*17)*.5+.5
     tone=np.where((hue<.62)[...,None],col('958643'),np.where((hue<.9)[...,None],col('776a33'),col('b3a55f')))
     shade=.5+.5*loop**.8;edge=smooth(.0,.22,second-best)
-    rgb=tone*(shade*(.74+.26*edge)*(.86+.16*strand)*(.9+.2*r1))[...,None];walk=noise(150)*.5+noise(60)*.3;rgb*=(1+.045*walk+.03*noise(1))[...,None]
+    rgb=tone*(shade*(.74+.26*edge)*(.86+.16*strand)*(.9+.2*r1))[...,None];walk=noise(150)*.5+noise(60)*.3;rgb*=(1+.018*walk+.03*noise(1))[...,None]
     h=(loop**.7*.0034+strand*.0005+r1*.0008)*(.6+.4*edge)+.0004*noise(1);save('carpet',rgb,h,.93-.05*strand,.62,M)
 def ceiling(): # 2.4 m square, sixteen 60 cm mineral tiles in a painted metal grid
     M=2.4;x=xx*M;y=yy*M;w=.6;gx=np.minimum(x%w,w-x%w);gy=np.minimum(y%w,w-y%w);g=np.minimum(gx,gy);bar=smooth(.0132,.0118,g);tile=np.floor(x/w)+4*np.floor(y/w);t=R.uniform(-1,1,16)[tile.astype(int)]
-    f=fine(1.2,6);pit=smooth(1.35,2.3,fine(1.6,5));worm=smooth(.10,.0,np.abs(noise(7,3))*1)*smooth(.6,1.5,noise(9,4));pit=np.clip(pit+worm*.8,0,1)*(1-bar)
-    rgb=np.ones((N,N,3))*col('cfc7a6')*(1+.03*t+.018*f)[...,None];rgb*=(1-.34*pit)[...,None];rgb=rgb*(1-np.array([.01,.035,.10])*np.clip(noise(55)-.7,0,2)[...,None]*.7)
+    f=fine(1.2,6);pit=smooth(1.75,2.7,fine(1.6,5));worm=smooth(.10,.0,np.abs(noise(7,3))*1)*smooth(.6,1.5,noise(9,4));pit=np.clip(pit+worm*.8,0,1)*(1-bar)
+    rgb=np.ones((N,N,3))*col('cfc7a6')*(1+.03*t+.018*f)[...,None];rgb*=(1-.2*pit)[...,None];rgb=rgb*(1-np.array([.01,.035,.10])*np.clip(noise(55)-.7,0,2)[...,None]*.08)
     rgb=rgb*(1-bar[...,None])+col('ded8c0')*(1+.012*noise(12))[...,None]*bar[...,None];lip=smooth(.0118,.0128,g)*smooth(.0175,.0135,g);rgb*=(1-.42*lip)[...,None];screw=0
     h=.0016*bar-.0012*pit+.00022*f-.0012*smooth(.02,.013,g)*(1-bar);save('ceiling',rgb,h,(.9+.04*f)*(1-bar)+.42*bar,.8,M)
 def panelpaint(): # 1.2 m of eggshell-painted timber for skirting, door frames and picture rails
-    M=1.2;g=noise((1.2,60));br=noise((.8,14));rgb=np.ones((N,N,3))*col('b3a878')*(1+.02*br+.018*noise(90)+.008*fine(1,4))[...,None];chip=smooth(2.6,3.1,noise(9))*smooth(.2,1,noise(30));rgb=rgb*(1-chip[...,None])+col('6e5a3a')*chip[...,None]
+    M=1.2;g=noise((1.2,60));br=noise((.8,14));rgb=np.ones((N,N,3))*col('b3a878')*(1+.02*br+.018*noise(90)+.008*fine(1,4))[...,None];chip=smooth(3.6,4.1,noise(9))*smooth(.2,1,noise(30));rgb=rgb*(1-chip[...,None])+col('6e5a3a')*chip[...,None]
     save('panelpaint',rgb,.00006*g+.00009*br-.0004*chip,.46+.03*br+.3*chip,1.0,M)
 if __name__=='__main__':
     import sys

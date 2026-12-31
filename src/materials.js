@@ -59,7 +59,7 @@ vec3 shade(vec3 P,vec3 N,vec3 Ng,vec3 V,vec3 alb,float ro,float me){
   if(Rf.y>.02&&uCeilR.w>0.){vec3 h=P+Rf*((uCeilR.w-P.y)/Rf.y);vec2 u=(h.xz-uCeilR.xy)*uCeilR.z;if(all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.))))env+=textureLod(uCeil,u,ro*ro*7.+.3*log2(1.+length(h-P))).rgb*uPower*min(1.,dot(I,vec3(1.3))+.1)*g*3.;}
   sp+=env*Fr*(1.-.6*ro)*mix(1.,ao,.8);
 #endif
-  for(int i=0;i<4;i++){vec3 c=uFC[i];if(c.r+c.g+c.b<.001)continue;vec3 l=uFP[i]-P;float d=length(l);l/=d;float s=dot(-l,uFD[i]);float an=max(0.,2.*(1.-s));float cone=2.*exp(-an*95.)+1.5*smoothstep(.2,.035,an)*exp(-an*7.)+.05*smoothstep(1.1,.1,an);vec3 fill=c*.09/(1.+.3*d*d);dif+=alb*(1.-me)*fill*ao;if(cone<=.0005||s<0.)continue;float n2=max(dot(N,l),0.);vec3 e=c*cone*1.3*d/((d+.5)*(1.+.075*d*d))*n2;
+  for(int i=0;i<4;i++){vec3 c=uFC[i];if(c.r+c.g+c.b<.001)continue;vec3 l=uFP[i]-P;float d=length(l);l/=d;float s=dot(-l,uFD[i]);float an=max(0.,2.*(1.-s));float cone=1.15*exp(-an*95.)+1.05*smoothstep(.2,.035,an)*exp(-an*7.)+.05*smoothstep(1.1,.1,an);vec3 fill=c*.09/(1.+.3*d*d);dif+=alb*(1.-me)*fill*ao;if(cone<=.0005||s<0.)continue;float n2=max(dot(N,l),0.);vec3 e=c*cone*1.3*d/((d+.5)*(1.+.075*d*d))*n2;
 #ifdef SKIN
   {float nr=dot(N,l);vec3 w3=clamp((vec3(nr)+vec3(.42,.16,.08))/vec3(1.42,1.16,1.08),0.,1.);e=mix(e,c*cone*1.3*d/((d+.5)*(1.+.075*d*d))*w3,gSk);}
 #endif
@@ -185,7 +185,7 @@ al=c.rgb*uTint*vC.rgb;
 #if !defined(NOMAC)
   // the big stains of a scan give its repeat away: they are evened out, and slow variation that never repeats is laid over instead
   {float av=dot(textureLod(tC,u,9.).rgb,vec3(.333)),lo=dot(textureLod(tC,u,5.5).rgb,vec3(.333));al*=mix(1.,clamp((av+.02)/(lo+.02),.5,2.),uFlat);
-   vec2 w2=mat2(.86,.51,-.51,.86)*u*.21;float m1=dot(textureLod(tC,w2+.31,3.5).rgb,vec3(.333))/(av+.02);al*=clamp(mix(1.,m1,.3),.72,1.25);}
+   vec2 w2=mat2(.86,.51,-.51,.86)*u*.21;float m1=dot(textureLod(tC,w2+.31,3.5).rgb,vec3(.333))/(av+.02);al*=clamp(mix(1.,m1,.1+.3*uFlat),.72,1.25);}
 #endif
 #if !defined(CUT)
   // fibres, grain and pores too small for the scan itself, close to the eye only
