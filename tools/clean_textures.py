@@ -51,6 +51,9 @@ def ceiling(): # 2.4 m square, sixteen 60 cm mineral tiles in a painted metal gr
 def panelpaint(): # 1.2 m of eggshell-painted timber for skirting, door frames and picture rails
     M=1.2;g=noise((1.2,60));br=noise((.8,14));rgb=np.ones((N,N,3))*col('b3a878')*(1+.02*br+.018*noise(90)+.008*fine(1,4))[...,None];chip=smooth(3.6,4.1,noise(9))*smooth(.2,1,noise(30));rgb=rgb*(1-chip[...,None])+col('6e5a3a')*chip[...,None]
     save('panelpaint',rgb,.00006*g+.00009*br-.0004*chip,.46+.03*br+.3*chip,1.0,M)
+def suitcloth(): # 30 cm of tightly woven field cloth with a ripstop grid, near white so that it takes any colour
+    M=.3;t=2*np.pi;a=np.sin(xx*t*150);b=np.sin(yy*t*150);ov=np.where((np.floor(xx*150)+np.floor(yy*150))%2>0,a*a,b*b);gx=np.abs((xx*30)%1-.5);gy=np.abs((yy*30)%1-.5);rip=np.maximum(smooth(.44,.49,gx),smooth(.44,.49,gy));f=fine(1,3)
+    rgb=np.ones((N,N,3))*.66*(1+.05*(ov-.5)+.022*f+.018*noise(120)-.05*rip)[...,None];save('suitcloth',rgb,.00006*ov+.00002*f+.00005*rip,.72+.05*(ov-.5)+.04*noise(60)*.4,.8,M)
 if __name__=='__main__':
     import sys
-    for n in sys.argv[1:] or ['wallpaper','carpet','ceiling','panelpaint']:globals()[n]();print(n)
+    for n in sys.argv[1:] or ['wallpaper','carpet','ceiling','panelpaint','suitcloth']:globals()[n]();print(n)

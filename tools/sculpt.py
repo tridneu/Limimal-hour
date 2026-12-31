@@ -104,7 +104,7 @@ class Sculpt:
             for t,P,bb,k,op,c,b,m,w in s.prims:
                 d=evalp(t,P,X)
                 if op==0:
-                    q=np.exp(-np.clip(d,0,1)/.012)*w; sw+=q;col+=q[:,None]*c;mm+=q*m
+                    q=np.exp(-np.clip(d,0,1)/getattr(s,'cs',.012))*w; sw+=q;col+=q[:,None]*c;mm+=q*m
                     W[:,b]+=np.exp(-np.clip(d,-.02,1)/.028)*w
             sw+=1e-12;col/=sw[:,None];mm/=sw
             bad=sw<1e-9; col[bad]=s.col
@@ -128,6 +128,7 @@ class Sculpt:
         o=0;F2=[]
         for v,f in zip(VV,FF): F2.append(f+o);o+=len(v)
         X=np.concatenate(VV);F=np.concatenate(F2);N=normals(X,F);C=np.concatenate(CC);e=np.concatenate(E);m=np.concatenate(M);bi=np.concatenate(BI);bw=np.concatenate(BW)
+        if getattr(s,'dry',0): return X,F,bi,bw,C,m,e
         bwq=np.round(bw*255).astype(int);bwq[:,0]+=255-bwq.sum(1)
         lo,hi=X.min(0),X.max(0)
         blob=X.astype('<f4').tobytes()+np.clip(np.pad(N,((0,0),(0,1)))*127,-127,127).astype('i1').tobytes()+(np.clip(np.c_[C,e],0,1)*255).astype('u1').tobytes()+bi.astype('u1').tobytes()+np.clip(bwq,0,255).astype('u1').tobytes()+(np.clip(np.c_[m,m*0,m*0,m*0],0,1)*255).astype('u1').tobytes()+F.astype('<u2' if len(X)<65536 else '<u4').tobytes()
