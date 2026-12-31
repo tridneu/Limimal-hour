@@ -46,7 +46,7 @@ No browser game can be made impossible to cheat. Someone can change the game run
 | Break room, computer, lift | `src/hub.js` |
 | Owner panel | `src/owner.js`, `server/owner.js` |
 | Movement and collision | `src/locomotion.js`, `src/world.js` |
-| Creatures: thinking, animation | `src/ai.js`, `src/monsters.js`, `src/motion.js` |
+| Creatures: thinking, animation, habits, belongings | `src/ai.js`, `src/monsters.js`, `src/motion.js`, `src/acting.js`, `src/gear.js` |
 | Player body | `src/avatar.js` |
 | Lobbies, voice, checks, saves | `src/net.js`, `src/voice.js`, `src/anticheat.js`, `src/save.js`, `server/` |
 | Scripts that made the textures, models and sound | `tools/` |

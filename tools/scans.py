@@ -27,7 +27,7 @@ M={ # structure
 'asphalt':('asphalt_02',3,'asphalt'),'oldasphalt':('Asphalt021',3,.09),'ash':('burned_ground_01',2.8,'ash'),
 'facade':('Facade018A',11,'facade'),'facade2':('Facade020A',11,.05),'shingle':('roof_slates_03',2.4,'shingle'),'rooftile':('clay_roof_tiles_02',2.4,.12),
 'hedge':('Moss002',1.4,'hedge'),'bark':('bark_brown_02',1.2,'bark'),'palebark':('Bark007',1.2,.35),'redbark':('Bark012',1.2,.17),
-'fabric':('Fabric062',.6,'fabric'),'leather':('Leather011',.8,.05),'plastic':('Plastic018A',1.4,'plastic'),'cardboard':('Cardboard003',1.2,.30),'foil':('Foil001',1.2,.3),'thatch':('reed_roof_04',2.2,.16),
+'fabric':('Fabric062',.6,'fabric'),'leather':('fabric_leather_02',1.1,.085),'plastic':('Plastic018A',1.4,'plastic'),'cardboard':('Cardboard003',1.2,.30),'foil':('Foil001',1.2,.3),'thatch':('reed_roof_04',2.2,.16),
 }
 DESK2K='concrete concrete2 boardform spall crumble brick brickred brickpatch plaster plasterpeel plasterruin mould yellowplaster decrepit wallpaper carpet ceiling officecarpet hotelwall hotelcarpet woodfloor parquet planks panel pooltile bluetile checker marble stoneblock sandstone castle cobble rock darkrock dirt leaves grass sand snow asphalt metal rust steel garage hangar scifi neon siding'.split()
 def lin(a): return np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)

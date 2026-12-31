@@ -56,7 +56,7 @@ const VERT=`
 #include <skinning_pars_vertex>
 attribute vec4 col;varying vec4 vC;varying vec3 vP,vN,vT;varying vec2 vUv2;
 #ifdef TRI
-attribute vec4 mx;varying vec3 vB,vBN;varying float vM;
+attribute vec4 mx;varying vec3 vB,vBN;varying float vM,vW;uniform float uBr;
 #ifdef SHELL
 uniform float uK,uLen,uAll;
 #endif
@@ -67,7 +67,10 @@ uniform float uTime,uGlitch;
 void main(){
   vC=col;vec3 objectNormal=normal;vec3 transformed=position;
 #ifdef TRI
-  vB=position;vBN=normal;vM=mx.x;
+  vB=position;vBN=normal;vM=mx.x;vW=mx.y;
+#ifndef SHELL
+  transformed+=normal*uBr*(.5+.5*sin(position.y*3.));
+#endif
 #ifdef SHELL
   {float w=uAll>.5?1.-mx.x:mx.x;transformed+=(normal+vec3(0.,-.55*uK,-.35*uK)+.12*sin(position.zxy*31.+uTime*1.7)*uK)*uLen*uK*w*(.55+.45*sin(position.x*23.+position.y*17.));vM=w;}
 #endif
@@ -105,7 +108,8 @@ const FRAG=`
 varying vec4 vC;varying vec3 vP,vN,vT;varying vec2 vUv2;
 uniform sampler2D tC,tN;uniform float uS,uRo,uMe,uNs,uEm;uniform vec3 uTint;
 #ifdef TRI
-uniform sampler2D tC2,tN2;uniform float uS2,uFade;varying vec3 vB,vBN;varying float vM;
+uniform sampler2D tC2,tN2;uniform float uS2,uFade;varying vec3 vB,vBN;varying float vM,vW;uniform float uWet;
+float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1.,0.,0.)),f.x),mix(hh(i+vec3(0.,1.,0.)),hh(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(hh(i+vec3(0.,0.,1.)),hh(i+vec3(1.,0.,1.)),f.x),mix(hh(i+vec3(0.,1.,1.)),hh(i+1.),f.x),f.y),f.z);}
 #endif
 ${LIGHT}
 #ifdef SKIN
@@ -138,7 +142,17 @@ if(false)
 #ifdef SKIN
   gSk=mix(uSk.x,uSk.y,clamp(vM,0.,1.));
 #endif
-  float lum=dot(c1,vec3(.33));al=vC.rgb*uTint*mix(vec3(lum),c1,.55)*1.6;ro=n1.b;vec3 dn=vec3(n1.xy*2.-1.,0.)*uNs;vec3 t=normalize(cross(N,vec3(.31,.9,.29)));N=normalize(N+t*dn.x+cross(N,t)*dn.y);
+  float lum=dot(c1,vec3(.33));al=vC.rgb*uTint*mix(vec3(lum),c1,.55)*1.6;ro=n1.b;vec3 dn=vec3(n1.xy*2.-1.,0.)*uNs;
+#if !defined(SHELL)
+  // living detail: veins that swell and sink, sweat, raw wounds that stay wet
+  float nA=n3(vB*13.);
+#ifdef SKIN
+  if(gSk>.01){float a=abs(n3(vB*vec3(21.,15.,21.)+nA*1.6)-.5),b2=abs(n3(vB*vec3(34.,27.,34.)+7.)-.5);float vein=smoothstep(.055,.0,a)*smoothstep(.35,.62,nA)+.6*smoothstep(.04,.0,b2)*smoothstep(.6,.38,nA);vein*=gSk*(1.-vW)*(.75+.25*sin(uTime*2.4+vB.y*4.));al*=mix(vec3(1.),vec3(.52,.5,.66),vein*.75);dn.x+=(a-.03)*vein*4.;ro=mix(ro,ro*.45,smoothstep(.55,.75,n3(vB*4.3+3.))*gSk*uWet);}
+#endif
+  if(vW>.01){float g=n3(vB*70.),q=n3(vB*29.);al=mix(al,al*mix(vec3(.55,.35,.35),vec3(1.7,.9,.8),g),vW*.8);ro=mix(ro,.16+.25*g,vW);dn+=vec3(g-.5,q-.5,0.)*1.5*vW;}
+  al*=.86+.28*nA;
+#endif
+vec3 t=normalize(cross(N,vec3(.31,.9,.29)));N=normalize(N+t*dn.x+cross(N,t)*dn.y);
 #else
 #ifdef WTRI
   vec3 wb=pow(abs(Ng),vec3(6.));wb/=wb.x+wb.y+wb.z;vec3 wq=vP/uS;vec2 u=wq.xz+wq.yy*vec2(.7,.6);vec4 c=texture2D(tC,wq.zy)*wb.x+texture2D(tC,wq.xz)*wb.y+texture2D(tC,wq.xy)*wb.z;vec3 nm=texture2D(tN,wq.zy).rgb*wb.x+texture2D(tN,wq.xz).rgb*wb.y+texture2D(tN,wq.xy).rgb*wb.z;
@@ -171,11 +185,11 @@ al=c.rgb*uTint*vC.rgb;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-const scale={concrete:3,concrete2:3,boardform:2.6,spall:2.6,crumble:2.6,smoothcon:3,hangar:3,garage:3.4,wornfloor:3,crackfloor:2.6,greenpaint:2.6,brick:2,brickred:2.2,brickpatch:2.4,brickpaint:2.4,whitebrick:2,plaster:2.6,plasterclean:2.4,plasterpeel:2.6,plasterruin:2.6,mould:2.8,yellowplaster:2.8,peelpaint:2.6,decrepit:2.6,blueplaster:2.8,siding:2.4,plankwall:2.4,bluewood:2.2,rust:2.4,rust2:2.4,metal:2.4,steel:2.8,tread:1.4,corrugated:2.4,container:2.6,greenmetal:2.6,shutter:2.2,rustgrid:2.4,officecarpet:1.2,checkcarpet:2.4,redcarpet:1.4,woodfloor:2.2,parquet:2,darkfloor:2.2,planks:2.2,rawfloor:2.2,panel:2.6,oldplank:2.2,pooltile:1.8,bluetile:1.7,greentile:1.6,subway:1.7,greensubway:1.7,mosaic:1.6,hextile:1.6,dirtytile:2.2,terrazzo:2,darkterrazzo:2,lino:2,checker:2,marble:2.6,darkmarble:2.6,greenmarble:2.6,stoneblock:2.6,sandstone:2.8,castle:2.8,cobble:2.2,cobblefan:2.4,slab:2.6,rock:3,darkrock:3.2,redrock:3.4,mossrock:3,moon:4,whiterock:3.2,dirt:2.4,mud:2.4,leaves:2.4,autumn:2.4,crackedmud:2.6,gravel:2,grass:1.8,deadgrass:2.2,rockyground:2.8,sand:2.8,wetsand:2.6,snow:2.8,packsnow:2.4,ice:3.4,asphalt:3,oldasphalt:3,ash:2.8,facade:11,facade2:11,shingle:2.4,rooftile:2.4,hedge:1.4,bark:1.2,palebark:1.2,redbark:1.2,fabric:0.6,leather:0.8,plastic:1.4,cardboard:1.2,foil:1.2,thatch:2.2,wallpaper:2,carpet:2.4,ceiling:2.4,concretewet:4,hotelwall:1.8,hotelcarpet:2.2,neon:2.6,curtain:1.9,scifi:2.4,straw:1.8,lava:5};
+const scale={cloth:1,concrete:3,concrete2:3,boardform:2.6,spall:2.6,crumble:2.6,smoothcon:3,hangar:3,garage:3.4,wornfloor:3,crackfloor:2.6,greenpaint:2.6,brick:2,brickred:2.2,brickpatch:2.4,brickpaint:2.4,whitebrick:2,plaster:2.6,plasterclean:2.4,plasterpeel:2.6,plasterruin:2.6,mould:2.8,yellowplaster:2.8,peelpaint:2.6,decrepit:2.6,blueplaster:2.8,siding:2.4,plankwall:2.4,bluewood:2.2,rust:2.4,rust2:2.4,metal:2.4,steel:2.8,tread:1.4,corrugated:2.4,container:2.6,greenmetal:2.6,shutter:2.2,rustgrid:2.4,officecarpet:1.2,checkcarpet:2.4,redcarpet:1.4,woodfloor:2.2,parquet:2,darkfloor:2.2,planks:2.2,rawfloor:2.2,panel:2.6,oldplank:2.2,pooltile:1.8,bluetile:1.7,greentile:1.6,subway:1.7,greensubway:1.7,mosaic:1.6,hextile:1.6,dirtytile:2.2,terrazzo:2,darkterrazzo:2,lino:2,checker:2,marble:2.6,darkmarble:2.6,greenmarble:2.6,stoneblock:2.6,sandstone:2.8,castle:2.8,cobble:2.2,cobblefan:2.4,slab:2.6,rock:3,darkrock:3.2,redrock:3.4,mossrock:3,moon:4,whiterock:3.2,dirt:2.4,mud:2.4,leaves:2.4,autumn:2.4,crackedmud:2.6,gravel:2,grass:1.8,deadgrass:2.2,rockyground:2.8,sand:2.8,wetsand:2.6,snow:2.8,packsnow:2.4,ice:3.4,asphalt:3,oldasphalt:3,ash:2.8,facade:11,facade2:11,shingle:2.4,rooftile:2.4,hedge:1.4,bark:1.2,palebark:1.2,redbark:1.2,fabric:0.6,leather:0.8,plastic:1.4,cardboard:1.2,foil:1.2,thatch:2.2,wallpaper:2,carpet:2.4,ceiling:2.4,concretewet:4,hotelwall:1.8,hotelcarpet:2.2,neon:2.6,curtain:1.9,scifi:2.4,straw:1.8,lava:5};
 const glossy=new Set('pooltile bluetile greentile marble ice checker scifi concretewet metal woodfloor asphalt panel plastic facade facade2 terrazzo darkterrazzo subway greensubway mosaic hextile dirtytile darkmarble greenmarble lino parquet darkfloor steel tread corrugated container greenmetal shutter leather foil whitebrick hangar rust garage'.split(' ')),metal={metal:.22,steel:.75,rust:.3,rust2:.25,tread:.7,foil:.9,corrugated:.25};
 export function surface(name,o={}){const m=new THREE.ShaderMaterial({name,vertexShader:VERT,fragmentShader:FRAG,side:o.double||name.startsWith('lf_')?THREE.DoubleSide:THREE.FrontSide,defines:{...(lite?{LITE:1}:{}),...(name.startsWith('lf_')?{CUT:1,LEAF:1,NOMAC:1}:{}),...(o.gloss??glossy.has(name)?{GLOSS:1}:{}),...(o.sway?{SWAY:1}:{}),...(o.tri?{WTRI:1}:{})},uniforms:{...G,tC:{value:tex(name,'c')},tN:{value:tex(name,'n')},uS:{value:(o.scale||1)*(name.startsWith('lf_')?1:scale[name]||2)},uRo:{value:o.rough??1},uMe:{value:o.metal??metal[name]??0},uNs:{value:o.bump??1.15},uEm:{value:o.em??3},uTint:{value:new THREE.Color(o.tint??0xffffff)}}});return m}
 export function propMat(name,M,tint,mv){const m=new THREE.ShaderMaterial({name:'prop',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{NOMAC:1,...(mv==='spin'?{SPIN:1}:mv==='swing'?{SWING:1}:{}),...(M.al?{CUT:1}:{GLOSS:1}),...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(name,'c',1)},tN:{value:tex(name,'n',1)},uS:{value:1},uRo:{value:1},uMe:{value:M.me??0},uNs:{value:1},uEm:{value:0},uTint:{value:new THREE.Color(tint?+tint:0xffffff)}}});return m}
-export function creature(o){return new THREE.ShaderMaterial({name:'creature',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{TRI:1,TWO:1,...(o.gloss||o.skin||o.skin2?{GLOSS:1}:{}),...(o.skin||o.skin2?{SKIN:1}:{}),...(o.shell?{SHELL:1}:{})},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},tC2:{value:tex(o.tex2||o.tex,'c')},tN2:{value:tex(o.tex2||o.tex,'n')},uS:{value:o.scale||.55},uS2:{value:o.scale2||.7},uFade:{value:1},uRo:{value:o.rough??1},uMe:{value:o.metal??0},uNs:{value:o.bump??.85},uEm:{value:o.em??1.5},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uSk:{value:new THREE.Vector2(o.skin||0,o.skin2||0)},...(o.shell?{uK:{value:o.k},uLen:{value:o.len},uAll:{value:o.all?1:0}}:{})}})}
+export function creature(o){return new THREE.ShaderMaterial({name:'creature',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{TRI:1,TWO:1,...(o.gloss||o.skin||o.skin2?{GLOSS:1}:{}),...(o.skin||o.skin2?{SKIN:1}:{}),...(o.shell?{SHELL:1}:{})},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},tC2:{value:tex(o.tex2||o.tex,'c')},tN2:{value:tex(o.tex2||o.tex,'n')},uS:{value:o.scale||.55},uS2:{value:o.scale2||.7},uFade:{value:1},uRo:{value:o.rough??1},uMe:{value:o.metal??0},uNs:{value:o.bump??.85},uEm:{value:o.em??1.5},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uSk:{value:new THREE.Vector2(o.skin||0,o.skin2||0)},uBr:{value:0},uWet:{value:o.wet??.8},...(o.shell?{uK:{value:o.k},uLen:{value:o.len},uAll:{value:o.all?1:0}}:{})}})}
 export function fur(o){const m=creature({...o,shell:1,bump:.2});if(o.fade)m.uniforms.uFade=o.fade;return m}
 // grime, cracks, leaks and prints: one transparent sheet laid over the level
 export const decalMat=()=>new THREE.ShaderMaterial({name:'decals',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,defines:lite?{LITE:1}:{},vertexShader:`attribute vec4 col;varying vec4 vC;varying vec3 vP,vN;varying vec2 vU;void main(){vC=col;vU=uv;vN=normal;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,fragmentShader:`#include <common>\nvarying vec4 vC;varying vec3 vP,vN;varying vec2 vU;uniform sampler2D tC;${LIGHT}

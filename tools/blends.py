@@ -89,7 +89,7 @@ def bone():
     b=lin(mix(C('#8a7550'),C('#e0d2b0'),d))*rel(c,.8)*(1-.7*np.maximum(cr*ss(.45,.6,d),pit*.7))[...,None];write('bone',b,enc(dec(n),nrm(gf(-cr*.35-pit*.18+d*.4,1.2,mode='wrap'),1.)),np.clip(.4+.35*(1-d)+.2*pit,.2,.95),REF['bone'])
 @w
 def cloth():
-    c,n,r,ao=(tile(v,3) for v in scan('hessian_230'));st=ss(.5,.8,noise(2.6,1,60,seed=560));b=lin(np.full((S,S,3),.52,np.float32))*rel(c,1.2)*(.4+.6*ao)[...,None]*(1-.55*st)[...,None];w_=noise(2.4,2,20,ax=.4,ay=1.6,seed=561);N=dec(n);N[...,:2]*=1.2;write('cloth',b,enc(N,nrm(w_*1.6,1.)),np.clip(r,.5,1),REF['cloth'])
+    c,n,r,ao=scan('denim_fabric');L=(c@np.array([.2126,.7152,.0722],np.float32))[...,None];L=L/L.mean();st=ss(.55,.85,noise(2.6,1,60,seed=560));b=lin(np.full((S,S,3),.56,np.float32))*(L**.8)*(.35+.65*ao)[...,None]*(1-.45*st)[...,None];N=dec(n);N[...,:2]*=1.1;write('cloth',b,enc(N,N*0+[0,0,1]),np.clip(r,.55,1),REF['cloth'])
 @w
 def chitin():
     c,n,r,ao=scan('Leather008');pl=P['noise'](2.2,2,50,seed=580);b=lin(mix(C('#1c1410'),C('#5a3a22'),pl))*rel(c,1.)*(.35+.65*ao)[...,None];N=dec(n);N[...,:2]*=1.3;write('chitin',b,enc(N,nrm(gf(noise(1.6,40,400,seed=581),1.5,mode='wrap')*.12,1.)),np.clip(r*.7+.05,.12,.8),.06)
@@ -98,7 +98,7 @@ def fur():
     f=P['warp'](noise(.8,50,1000,ax=2.6,ay=.16,seed=600),.035,5,601);cl=P['warp'](noise(1.8,8,120,ax=1.8,ay=.4,seed=602),.04,3,603);b=lin(mix(C('#231a14'),C('#77604a'),f*.65+cl*.35))*(1-.6*ss(.55,.3,cl))[...,None];write('fur',b,enc(nrm(gf(f*.5+cl*.8,1.1,mode='wrap'),1.)),np.clip(.62+.3*(1-f),.3,1),REF['fur'])
 @w
 def tar():
-    h=noise(2.2,2,120,ax=.6,ay=1.4,seed=620);b=np.full((S,S,3),.012,np.float32)*(.5+h)[...,None];N=dec(scan('Leather001')[1]);N[...,:2]*=.5;write('tar',b,enc(nrm(gf(h,3,mode='wrap')*1.6,1.),N),np.clip(.1+.22*noise(2,3,200,seed=621),.05,.5),REF['tar'])
+    h=noise(2.4,1,24,ax=.7,ay=1.3,seed=620);d=noise(2.,3,60,ax=.35,ay=2.2,seed=623);b=np.full((S,S,3),.012,np.float32)*(.5+h)[...,None];N=dec(scan('Leather026')[1]);N[...,:2]*=.5;write('tar',b,enc(nrm(gf(h,8,mode='wrap')*5+gf(d,5,mode='wrap')*2.4,1.),N),np.clip(.3+.3*ss(.35,.75,noise(2,2,24,seed=621)),.05,.5),REF['tar'])
 if __name__=='__main__':
     for k in(sys.argv[1:] or W):
         try:W[k]()
