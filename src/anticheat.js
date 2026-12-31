@@ -1,7 +1,7 @@
 // Peer-side referee. There is no game server on GitHub Pages, so every player independently re-checks every other
 // player's movement against the same physics limits and the same level geometry, and ignores anyone who breaks them.
 import {PHYS} from './locomotion.js';
-const LIM=Object.freeze({speed:PHYS.maxJump*1.45,rise:PHYS.maxJump*1.35,fall:PHYS.maxFall*1.15,reach:PHYS.arm+.35,tele:3.2,pose:45,burst:140,event:12,kick:10,decay:.35,pen:-.1});
+const LIM=Object.freeze({speed:PHYS.maxRun*1.28,rise:PHYS.maxJump*1.35,fall:PHYS.maxFall*1.15,reach:PHYS.arm+.35,tele:3.2,pose:45,burst:140,event:12,kick:10,decay:.35,pen:-.1});
 const BAN='bk_bans_v1';const bans=()=>{try{return JSON.parse(localStorage.getItem(BAN)||'{}')}catch{return{}}};
 export const isBanned=id=>{const b=bans()[id];return !!b&&b>Date.now()};
 export const ban=(id,h=6)=>{try{const b=bans();b[id]=Date.now()+h*36e5;localStorage.setItem(BAN,JSON.stringify(b))}catch{}};
@@ -29,7 +29,7 @@ export class Guard{
       const w=lv.world,c=w.closest(h.x,h.y,h.z).d;if(c<LIM.pen){this.solid+=dt;if(this.solid>.5){this.flag('no-clip',1.2);this.solid=.3}}else this.solid=Math.max(0,this.solid-dt);
       if(c>.05){const o=this.lo;if(o&&(o.x!==h.x||o.z!==h.z)&&!w.los(o,h,0))this.flag('no-clip',Math.hypot(h.x-o.x,h.z-o.z)>.7?1.2:3.4);this.lo=h}
       // free flight must follow gravity unless something solid or wet is within arm's reach
-      let near=w.waterY!=null&&h.y<w.waterY+.6;if(!near)for(const o of [4,11,18])if(w.closest(a[o],a[o+1],a[o+2]).d<.62){near=true;break}if(!near&&(w.closest(h.x,h.y-PHYS.bodyDrop,h.z).d<.6||w.closest(h.x,h.y-.95,h.z).d<.45))near=true;
+      let near=w.waterY!=null&&h.y<w.waterY+.6;if(!near)for(const o of [4,11,18])if(w.closest(a[o],a[o+1],a[o+2]).d<.62){near=true;break}if(!near&&(w.closest(h.x,h.y-PHYS.bodyDrop,h.z).d<.6||w.closest(h.x,h.y-1.2,h.z).d<.45))near=true;
       const vy=dy/dt;if(near)this.air=0;else{if(this.air===0)this.vy0=vy;this.air+=dt;if(this.air>Math.max(.9,4.5/lv.g)){if(vy>this.vy0-lv.g*this.air*.45+1&&vy>-LIM.fall*.75)this.flag('flying',2.2);this.air=.01;this.vy0=vy}}}
     this.last={seq,t,...h};return !this.out}
   // host only: every monster hit must be answered with a wound; ignoring them is god mode

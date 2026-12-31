@@ -1,0 +1,1 @@
+export const HUB=Object.freeze({n:-1,t:'The Break Room',src:'',d:'',g:'hub',p:{},m:['wallpaper','carpet','ceiling'],mt:{},l:{c:0xffeab4,i:1.6},f:[0x2a2410,.012],pr:[],sp:'hub',e:['','',''],mu:'muzak',am:['hum'],exp:.92});

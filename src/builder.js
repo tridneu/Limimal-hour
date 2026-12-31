@@ -5,7 +5,7 @@ class Buf{constructor(){this.p=[];this.n=[];this.u=[];this.t=[];this.c=[];this.i
 const col=c=>c==null?[1,1,1]:Array.isArray(c)?c:hex(c);
 const surfOf=m=>/carpet|fabric|curtain|hedge|grass|straw|dirt|sand|ash/.test(m)?SURF.soft:/metal|rust|scifi/.test(m)?SURF.metal:/wood|plank|panel|bark/.test(m)?SURF.wood:/snow|ice/.test(m)?SURF.snow:/pool|blue|green/.test(m)?SURF.wet:SURF.hard;
 export class Builder{
-  constructor(level,rng,size){this.L=level;this.rng=rng;this.size=size;this.w=new World(size);this.buf=new Map();this.lights=[];this.mats={};this.T=new M4();this.st=[];this.extra=[];this.halos=[];this.inst=[];this.signs=[];this.panels=[];this.spots=[];this.spawn=new V3(0,1.4,0);this.exit=null;this.sun=null;this.open=[];this.H=3}
+  constructor(level,rng,size){this.L=level;this.rng=rng;this.size=size;this.w=new World(size);this.buf=new Map();this.lights=[];this.mats={};this.T=new M4();this.st=[];this.extra=[];this.halos=[];this.inst=[];this.signs=[];this.panels=[];this.spots=[];this.used=new Set();this.spawn=new V3(0,1.4,0);this.exit=null;this.sun=null;this.open=[];this.H=3}
   at(x,y,z,ry=0,rx=0,rz=0,s=1){this.st.push(this.T.clone());_e.set(rx,ry,rz,'YXZ');_m.makeRotationFromEuler(_e);if(s!==1)_m.scale(_v.set(s,s,s));_m.setPosition(x,y,z);this.T.multiply(_m);return this}
   end(){this.T=this.st.pop();return this}
   mat(name,o){this.mats[name]=o;return this}
@@ -47,7 +47,7 @@ export class Builder{
     for(const e of this.extra)g.add(e);g.userData.tris=tris;return g}
   ceilMap(H){const s=512,c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,s,s);const k=s/(this.size*2);for(const [px,pz,sx,sz,C] of this.panels){x.fillStyle=`rgb(${C.map(v=>Math.min(255,Math.sqrt(v)*255|0)).join()})`;x.fillRect((px-sx/2+this.size)*k,(pz-sz/2+this.size)*k,Math.max(1.2,sx*k),Math.max(1.2,sz*k))}const t=new THREE.CanvasTexture(c);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearMipmapLinearFilter;return{t,v:new THREE.Vector4(-this.size,-this.size,1/(this.size*2),this.panels.length?H:0)}}
 }
-const signFrag=`varying vec2 vU;varying vec3 vP;uniform sampler2D map,tC;uniform float uE;uniform sampler3D uVol;uniform vec3 uVMin,uVSize,uAmbient,uFogC;uniform float uPower,uFogD,uExp;uniform vec3 uFP[4],uFD[4],uFC[4];void main(){vec4 t=texture2D(map,vU);if(t.a<.3)discard;vec3 I=texture(uVol,(vP-uVMin)/uVSize).rgb*uPower+uAmbient;for(int i=0;i<4;i++){vec3 l=uFP[i]-vP;float d=length(l);I+=uFC[i]*smoothstep(.8,.97,dot(-l/d,uFD[i]))/(1.+.09*d*d);}vec3 o=t.rgb*mix(I,vec3(1.7*max(uPower,.1)),uE);float f=1.-exp(-pow(length(vP-cameraPosition)*uFogD,1.35));gl_FragColor=vec4(mix(o,uFogC,f)*uExp,1.);
+const signFrag=`varying vec2 vU;varying vec3 vP;uniform sampler2D map,tC;uniform float uE;uniform sampler3D uVol;uniform vec3 uVMin,uVSize,uAmbient,uFogC;uniform float uPower,uFogD,uExp;uniform vec3 uFP[4],uFD[4],uFC[4];void main(){vec4 t=texture2D(map,vU);if(t.a<.3)discard;vec3 I=texture(uVol,(vP-uVMin)/uVSize).rgb*uPower+uAmbient;for(int i=0;i<4;i++){vec3 l=uFP[i]-vP;float d=length(l);I+=uFC[i]*smoothstep(.8,.97,dot(-l/d,uFD[i]))*1.3*d/((d+.85)*(1.+.09*d*d));}I/=1.+.42*dot(I,vec3(.333));vec3 o=t.rgb*mix(I,vec3(1.7*max(uPower,.1)),uE);float f=1.-exp(-pow(length(vP-cameraPosition)*uFogD,1.35));gl_FragColor=vec4(mix(o,uFogC,f)*uExp,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;

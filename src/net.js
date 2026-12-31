@@ -1,32 +1,30 @@
-// Peer-to-peer rooms. GitHub Pages serves the files; players then find each other through public Nostr relays
-// (only used for the handshake, and end-to-end encrypted) and everything after that is direct WebRTC.
-import {joinRoom} from '../vendor/trystero.js';import {Guard,isBanned,ban,FIELDS} from './anticheat.js';
-export const VERSION='1.0.0',MAX=8;
+// Lobbies. Every byte goes through the relay in /server, so players never connect to each other and never learn each
+// other's IP address. The relay is the referee; this file also re-checks everybody's movement against the walls.
+import {Guard,FIELDS} from './anticheat.js';import {SERVER} from './config.js';
+export const PROTO=2,MAX=8;const LOCAL=['localhost','127.0.0.1'].includes(location.hostname),base=((LOCAL&&new URLSearchParams(location.search).get('server'))||SERVER).replace(/\/+$/,'');
+export const online=!!base;
+export const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return[...crypto.getRandomValues(new Uint8Array(5))].map(x=>A[x%32]).join('')};
+export const WHY={version:'The server is a different version of the game. Reload the page.','bad hello':'The server did not accept this player.',banned:'You were removed from this lobby recently.',taken:'That code is already in use.',full:'That lobby is full.',build:'That lobby is running a different version of the game. Reload the page.','too many connections':'Too many players from your network are in that lobby.','joined from another window':'You joined from another window.','voted out':'The lobby voted you out.'};
+export async function lobbies(){if(!online)return[];const r=await fetch(base+'/lobbies',{cache:'no-store'});if(!r.ok)throw Error('list '+r.status);return r.json()}
+export async function claim(id,tok,level){const r=await fetch(base+'/progress',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,tok,level})});return r.json()}
 export class Net{
-  constructor(cb){this.cb=cb;this.peers=new Map();this.id=null;this.since=0;this.seq=0;this.hostId=null;this.build='dev'}
-  get isHost(){return !this.room||this.hostId===this.uid||this.hostId===null}
-  async join(code,me,cfg={}){await this.leave();this.me=me;this.since=Date.now();const conf={appId:'backrooms-vr-limimal-hour',password:'lv-'+code,maxUsers:MAX,identity:'local',...(cfg.relays?{relayConfig:{urls:cfg.relays}}:{}),...(cfg.turn?{turnConfig:cfg.turn}:{})};const room=this.room=joinRoom(conf,'room-'+code);this.code=code;const self=await room.getSelf();this.uid=self.userId;this.hostId=this.uid;
-    room.onError?.(e=>this.cb.error?.(e));const A=n=>room.makeAction(n);this.aHi=A('hi');this.aP=A('p');this.aM=A('m');this.aE=A('e');
-    this.aHi.onMessage((d,c)=>this.hello(d,c));
-    this.aP.onMessage((d,c)=>{const p=this.peers.get(c.peerId);if(!p||p.guard.out)return;let f=d;if(d instanceof ArrayBuffer)f=new Float32Array(d);else if(ArrayBuffer.isView(d)&&!(d instanceof Float32Array)){if(d.byteLength%4)return p.guard.flag('malformed data',3);const u=new Uint8Array(d.byteLength);u.set(new Uint8Array(d.buffer,d.byteOffset,d.byteLength));f=new Float32Array(u.buffer)}const lv=this.cb.level();if(lv&&p.guard.pose(f,lv)&&f[2]===lv.n){p.prev=p.pose;p.pose=f;p.at=performance.now()}if(p.guard.out)this.expel(p)});
-    this.aM.onMessage((d,c)=>{const p=this.peers.get(c.peerId);if(!p||p.uid!==this.hostId)return;const u=new Uint8Array(d.byteLength);u.set(new Uint8Array(d.buffer||d,d.byteOffset||0,d.byteLength));if(u.byteLength%4)return;this.cb.monsters?.(new Float32Array(u.buffer),p)});
-    this.aE.onMessage((d,c)=>{const p=this.peers.get(c.peerId);if(!p||p.guard.out||!p.guard.event())return p?.guard.out&&this.expel(p);if(!d||typeof d!=='object'||typeof d.k!=='string')return p.guard.flag('malformed data',2);if(d.k==='vote')return this.vote(p,d);this.cb.event?.(d,p)});
-    room.onPeerJoin(({peerId,userId})=>{if(isBanned(userId)){this.cb.notice?.('A banned player tried to join and is being ignored.');return}if(this.peers.has(peerId))return;const p={id:peerId,uid:userId,name:'Wanderer',color:'#d8b838',since:Infinity,guard:new Guard(userId,'Wanderer'),pose:null,at:0};p.guard.allow(6);this.peers.set(peerId,p);this.greet(peerId);if(this.stream)room.addStream(this.stream,{target:peerId}).catch(()=>{});this.cb.join?.(p)});
-    room.onPeerLeave(({peerId})=>{const p=this.peers.get(peerId);if(!p)return;this.peers.delete(peerId);this.elect();this.cb.leave?.(p)});
-    room.onPeerStream((s,{peerId})=>{const p=this.peers.get(peerId);if(p&&!p.guard.out){p.voice?.stop();p.stream=s;this.cb.voice?.(p,s)}});
-    return this.uid}
-  greet(target){const l=this.cb.level();this.aHi?.send({v:VERSION,b:this.build,n:this.me.name,c:this.me.color,s:this.since,l:l?.n??-1,sd:l?.seed??0},target?{target}:undefined).catch(()=>{})}
-  hello(d,c){const p=this.peers.get(c.peerId);if(!p||typeof d!=='object'||!d)return;if(d.v!==VERSION||(d.b!==this.build&&this.build!=='dev'&&d.b!=='dev')){this.cb.notice?.(`${p.name} is running a different or modified build and was not let in.`);p.guard.out=true;p.guard.reason='modified build';this.expel(p,false);return}
-    p.name=String(d.n||'Wanderer').replace(/[^\p{L}\p{N} _.\-]/gu,'').slice(0,16)||'Wanderer';p.color=/^#[0-9a-f]{6}$/i.test(d.c)?d.c:'#d8b838';p.guard.name=p.name;if(p.since===Infinity&&Number.isFinite(d.s))p.since=Math.max(d.s,Date.now()-864e5);p.lv=d.l|0;p.sd=d.sd>>>0;this.elect();this.cb.hello?.(p)}
-  elect(){let b=[this.since,this.uid];for(const p of this.peers.values())if(!p.guard.out&&(p.since<b[0]||p.since===b[0]&&p.uid<b[1]))b=[p.since,p.uid];const was=this.hostId;this.hostId=b[1];if(was!==this.hostId)this.cb.host?.(this.isHost)}
-  pose(f){f[0]=++this.seq;if(this.peers.size)this.aP?.send(new Uint8Array(f.buffer.slice(0))).catch(()=>{})}
-  monsters(f){if(this.peers.size&&this.isHost)this.aM?.send(new Uint8Array(f.buffer.slice(0))).catch(()=>{})}
-  event(d,target){if(this.peers.size)this.aE?.send(d,target?{target}:undefined).catch(()=>{})}
-  setStream(s){this.stream=s;if(this.room&&s)this.room.addStream(s).catch(()=>{})}
-  vote(p,d){const t=[...this.peers.values()].find(x=>x.uid===d.u);if(!t||t===p)return;t.guard.votes.add(p.uid);const n=this.peers.size;if(t.guard.votes.size>=2&&t.guard.votes.size>(n-1)/2&&!t.guard.out){t.guard.out=true;t.guard.reason='voted out by the room';this.expel(t)}}
-  voteOut(p){p.guard.votes.add(this.uid);p.muted=true;this.event({k:'vote',u:p.uid});if(p.guard.votes.size>=2&&p.guard.votes.size>(this.peers.size-1)/2){p.guard.out=true;p.guard.reason='voted out by the room';this.expel(p)}}
-  expel(p,persist=true){if(p.expelled)return;p.expelled=true;p.pose=null;p.voice?.stop();p.voice=null;if(persist){ban(p.uid);this.event({k:'vote',u:p.uid})}this.elect();this.cb.expel?.(p)}
-  tick(dt){for(const p of this.peers.values())p.guard.tick(dt)}
-  async leave(){const r=this.room;this.room=null;this.hostId=null;for(const p of this.peers.values())this.cb.leave?.(p);this.peers.clear();if(r)await r.leave().catch(()=>{})}
+  constructor(cb){this.cb=cb;this.peers=new Map();this.slot=-1;this.host=-1;this.code='';this.seq=0;this.build='dev';this.q=[];this.t=0;this.ping=0}
+  get on(){return !!this.ws&&this.slot>=0} get isHost(){return !this.on||this.host===this.slot}
+  join(code,me,{pub=false,fresh=false}={}){this.leave();if(!online)return Promise.reject(Error('offline'));code=code.toUpperCase();return new Promise((ok,no)=>{const u=base.replace(/^http/,'ws')+`/ws?room=${code}${pub?'&pub=1':''}${fresh?'&new=1':''}`,ws=new WebSocket(u);ws.binaryType='arraybuffer';let done=false;const fail=m=>{if(done)return;done=true;try{ws.close()}catch{}no(Error(m))};const t=setTimeout(()=>fail('The lobby server did not answer.'),12000);
+      ws.onopen=()=>ws.send(JSON.stringify({k:'hello',v:PROTO,b:this.build,id:me.id,tok:me.tok,n:me.name,c:me.color}));ws.onerror=()=>fail('The lobby server could not be reached.');
+      ws.onmessage=e=>{if(typeof e.data!=='string'){if(ws===this.ws)this.binary(new Uint8Array(e.data));return}const d=JSON.parse(e.data);if(!done){if(d.k==='no')return fail(d.why==='locked'?`That lobby is on level ${d.lv}. You have unlocked up to level ${d.top}.`:WHY[d.why]||d.why);if(d.k!=='hi')return;done=true;clearTimeout(t);this.ws=ws;this.slot=d.slot;this.uid=d.uid;this.host=d.host;this.code=d.code;this.pub=d.pub;this.items=d.items;for(const p of d.peers)this.add(p);this.cb.tok?.(d.tok,d.top);ok(d);return}this.control(d)};
+      ws.onclose=()=>{clearTimeout(t);fail('The lobby closed the connection.');if(ws===this.ws){this.reset();this.cb.lost?.(this.kicked);this.kicked=null}}})}
+  add(c){const p={slot:c.slot,id:c.slot,uid:c.uid,name:c.n,color:c.c,top:c.top,hp:c.hp,guard:new Guard(c.uid,c.n),pose:null,at:0,muted:false};p.guard.allow(8);this.peers.set(c.slot,p);return p}
+  reset(){this.ws=null;this.slot=-1;this.host=-1;this.code='';this.q=[];for(const p of this.peers.values())this.cb.leave?.(p,true);this.peers.clear()}
+  leave(){const w=this.ws;if(w){this.reset();try{w.close(1000)}catch{}}}
+  send(o){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(o))}
+  control(d){const p=this.peers.get(d.slot);switch(d.k){case'join':this.cb.join?.(this.add(d.p));break;case'leave':case'kick':if(p){this.peers.delete(d.slot);this.cb.leave?.(p,false,d.why)}break;case'host':this.host=d.slot;this.cb.host?.(this.isHost);break;case'me':if(p){p.name=d.n;p.color=d.c;this.cb.me?.(p)}break;case'pub':this.pub=d.v;this.cb.me?.();break;case'no':this.kicked=WHY[d.why]||(d.why?.startsWith('cheating')?'Removed by anti-cheat ('+d.why.slice(10)+').':d.why);break;case'tok':this.cb.tok?.(d.tok,d.top);break;case'hp':if(p)p.hp=d.v;if(d.v===2&&p)p.guard.allow(7);this.cb.hp?.(d.slot===this.slot?null:p,d.v,d.m);break;case'e':{const f=this.peers.get(d.f);if(f&&d.d)this.cb.event?.(d.d,f);break}case'pong':this.ping=performance.now()-d.t;break;case'lv':for(const q of this.peers.values()){q.guard.allow(9);q.pose=null;q.hp=0}this.cb.lv?.(d.n,d.sd>>>0);break;case'locked':this.cb.locked?.(d);break;case'done':this.cb.done?.(d.n);break;case'it':this.cb.item?.(d.i,d.slot);break}}
+  binary(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let o=0;while(o+4<=u.length){const t=u[o],p=this.peers.get(u[o+1]),l=dv.getUint16(o+2,true),b=u.slice(o+4,o+4+l);o+=4+l;if(!p||p.hidden)continue;if(t===1&&l===FIELDS*4){const f=new Float32Array(b.buffer),lv=this.cb.level();if(lv&&p.guard.pose(f,lv)&&f[2]===lv.n){p.pose=f;p.at=performance.now()}if(p.guard.out&&!p.hidden){p.hidden=true;p.pose=null;this.send({k:'flag',slot:p.slot,why:p.guard.reason});this.cb.hide?.(p)}}else if(t===2&&p.slot===this.host&&!(l%4))this.cb.monsters?.(new Float32Array(b.buffer));else if(t===3&&!p.muted)this.cb.voice?.(p,b)}}
+  chunk(t,u){if(!this.on||!this.peers.size)return;if(t!==3)this.q=this.q.filter(c=>c[0]!==t);this.q.push([t,u]);if(this.q.length>24)this.q.shift()}
+  pose(f){f[0]=++this.seq;this.chunk(1,new Uint8Array(f.buffer.slice(0)))}
+  monsters(f){this.chunk(2,new Uint8Array(f.buffer.slice(0)))}
+  // a few messages a second carry everything, which keeps the relay well inside a free plan
+  tick(dt){for(const p of this.peers.values())p.guard.tick(dt);this.t+=dt;this.pt=(this.pt||0)-dt;if(this.pt<0&&this.on){this.pt=5;this.send({k:'ping',t:performance.now()})}if(this.t<.075||!this.on||!this.q.length)return;this.t=0;let n=0;for(const [,b] of this.q)n+=3+b.length;const u=new Uint8Array(n);let o=0;for(const [t,b] of this.q){u[o]=t;u[o+1]=b.length&255;u[o+2]=b.length>>8;u.set(b,o+3);o+=3+b.length}this.q=[];if(this.ws.bufferedAmount<60000)this.ws.send(u)}
+  event(d,to){if(this.on&&this.peers.size)this.send({k:'e',d,...(to!=null?{to}:{})})}
 }
 export {FIELDS};

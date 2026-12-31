@@ -232,7 +232,7 @@ def facade():
 # creature skins
 @t
 def skin():
-    a=noise(2.2,1,200,seed=350); d=vor(2600,351)[0]; p=ss(0,.3,d[...,1]-d[...,0]); v=1-ss(0,.02,np.abs(warp(noise(2.5,2,40,seed=352),.08,5,353)-.5)); w=1-np.abs(noise(2,3,120,ax=.5,ay=3,seed=354)-.5)*3; c=mix(C('#a08a80'),C('#d6c3b8'),a); c=mix(c,C('#6d5a74'),v*.4); c=mix(c,C('#7c3d38'),stains(355)*.4); save('skin',c,p*.12+w*.25+a*.15+v*.1,.48+.2*a,1.4)
+    a=noise(2.2,1,200,seed=350); d=vor(2600,351)[0]; p=ss(0,.3,d[...,1]-d[...,0]); v=1-ss(0,.02,np.abs(warp(noise(2.5,2,40,seed=352),.08,5,353)-.5)); w=1-np.abs(noise(2,3,120,ax=.5,ay=3,seed=354)-.5)*3; c=mix(C('#a08a80'),C('#d6c3b8'),a); c=mix(c,C('#6d5a74'),v*.4); c=mix(c,C('#7c3d38'),stains(355)*.4); save('skin',c,p*.05+w*.035+a*.12+v*.05,.44+.18*a,1.1)
 @t
 def flesh():
     a=noise(2,2,300,ax=2,ay=.4,seed=360); r=1-np.abs(warp(noise(2,3,160,ax=2.4,ay=.4,seed=361),.05,5,362)-.5)*3.2; f=1-ss(0,.03,np.abs(warp(noise(2.4,2,60,seed=363),.08,5,364)-.5)); c=mix(C('#2e0808'),C('#a8443a'),r*.7+a*.3); c=mix(c,C('#d8b89a'),f*.4); save('flesh',c,r*.6+a*.2+f*.15,.24+.2*a,1.8)

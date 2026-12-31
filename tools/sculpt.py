@@ -3,6 +3,7 @@ import numpy as np, json, os, struct
 from numba import njit, prange
 from skimage.measure import marching_cubes
 from scipy.ndimage import map_coordinates, gaussian_filter
+from scipy.spatial import cKDTree
 import fast_simplification
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../assets/models')
 V=lambda *a: np.array(a,float)
@@ -44,7 +45,7 @@ def n3(X,f,seed=0):
     return o/5
 class Sculpt:
     def __init__(s,name,tex='skin',tex2=None,h=.009,tris=14000,tint='#ffffff',**meta):
-        s.name=name;s.h=h;s.tris=tris;s.prims=[];s.bones=[];s.hard=[];s.cur=0;s.meta=dict(tex=tex,tex2=tex2 or tex,**meta);s.disp=[]
+        s.name=name;s.h=h;s.tris=tris;s.prims=[];s.bones=[];s.hard=[];s.cur=0;s.skins=[];s.meta=dict(tex=tex,tex2=tex2 or tex,**meta);s.disp=[]
         s.col=hexc(tint);s.mat=0;s.k=.03
     def bone(s,name,parent,p): s.bones.append([name,-1 if parent is None else s.bi(parent),list(map(float,p))]); return name
     def bi(s,n): return next(i for i,b in enumerate(s.bones) if b[0]==n)
@@ -85,6 +86,7 @@ class Sculpt:
             for j in range(nu): a=i*(nu+1)+j;f+=[[a,a+1,a+nu+1],[a+1,a+nu+2,a+nu+1],[a+1,a,a+nu+1],[a+nu+2,a+1,a+nu+1]]
         s.hard.append((np.array(P),np.array(f),hexc(c),s.cur,e,m)); return s
     def wrinkle(s,amp,f,seed=0,bones=None): s.disp.append((amp,f,seed,bones)); return s
+    def skin(s,X,f,bi,bw,col,mat=0,em=0): s.skins.append((np.asarray(X,float),np.asarray(f),bi,bw,col,mat,em)); return s
     def build(s):
         h=s.h; add=[p for p in s.prims if p[4]==0]; VV=[];FF=[];CC=[];BI=[];BW=[];M=[];E=[]
         if add:
@@ -121,13 +123,15 @@ class Sculpt:
             BI.append(i);BW.append(w/(w.sum(1,keepdims=True)+1e-12))
         for P,f,c,b,e,m in s.hard:
             VV.append(P);FF.append(f);CC.append(np.tile(c,(len(P),1)));E.append(np.full(len(P),e));M.append(np.full(len(P),m));BI.append(np.tile([b,0,0,0],(len(P),1)));BW.append(np.tile([1.,0,0,0],(len(P),1)))
+        for X,f,bi,bw,c,mt,em in s.skins:
+            k=len(X);VV.append(X);FF.append(f);CC.append(np.broadcast_to(c,(k,3)));E.append(np.broadcast_to(em,k)*1.);M.append(np.broadcast_to(mt,k)*1.);BI.append(bi);BW.append(bw)
         o=0;F2=[]
         for v,f in zip(VV,FF): F2.append(f+o);o+=len(v)
         X=np.concatenate(VV);F=np.concatenate(F2);N=normals(X,F);C=np.concatenate(CC);e=np.concatenate(E);m=np.concatenate(M);bi=np.concatenate(BI);bw=np.concatenate(BW)
         bwq=np.round(bw*255).astype(int);bwq[:,0]+=255-bwq.sum(1)
         lo,hi=X.min(0),X.max(0)
-        blob=X.astype('<f4').tobytes()+np.clip(np.pad(N,((0,0),(0,1)))*127,-127,127).astype('i1').tobytes()+(np.clip(np.c_[C,e],0,1)*255).astype('u1').tobytes()+bi.astype('u1').tobytes()+np.clip(bwq,0,255).astype('u1').tobytes()+(np.clip(np.c_[m,m*0,m*0,m*0],0,1)*255).astype('u1').tobytes()+F.astype('<u4').tobytes()
-        hd=json.dumps(dict(name=s.name,nv=len(X),nf=len(F),bones=s.bones,lo=lo.tolist(),hi=hi.tolist(),**s.meta)).encode();hd+=b' '*((-len(hd)-4)%4)
+        blob=X.astype('<f4').tobytes()+np.clip(np.pad(N,((0,0),(0,1)))*127,-127,127).astype('i1').tobytes()+(np.clip(np.c_[C,e],0,1)*255).astype('u1').tobytes()+bi.astype('u1').tobytes()+np.clip(bwq,0,255).astype('u1').tobytes()+(np.clip(np.c_[m,m*0,m*0,m*0],0,1)*255).astype('u1').tobytes()+F.astype('<u2' if len(X)<65536 else '<u4').tobytes()
+        hd=json.dumps(dict(ix=2 if len(X)<65536 else 4,name=s.name,nv=len(X),nf=len(F),bones=s.bones,lo=lo.tolist(),hi=hi.tolist(),**s.meta)).encode();hd+=b' '*((-len(hd)-4)%4)
         open(f'{OUT}/{s.name}.bin','wb').write(struct.pack('<I',len(hd))+hd+blob)
         print(f'{s.name:16s} v{len(X):6d} f{len(F):6d} bones{len(s.bones):3d} h={hi[1]-lo[1]:.2f} {len(blob)//1024}KB',flush=True); return X,F,C*(.4+.6*1),N,e
 def normals(X,f):

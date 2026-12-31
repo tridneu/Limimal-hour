@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "liminal-hour",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01",
+  "vars": { "ORIGINS": "https://tridneu.github.io" },
+  "durable_objects": { "bindings": [ { "name": "ROOM", "class_name": "RoomObject" }, { "name": "HUB", "class_name": "Hub" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": [ "RoomObject", "Hub" ] } ]
+}

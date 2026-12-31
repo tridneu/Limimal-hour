@@ -1,0 +1,5 @@
+class Mic extends AudioWorkletProcessor{constructor(o){super();this.n=o.processorOptions.n;this.b=new Float32Array(this.n);this.i=0}process(I){const x=I[0][0];if(x)for(let k=0;k<x.length;k++){this.b[this.i++]=x[k];if(this.i===this.n){this.port.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(this.n);this.i=0}}return true}}
+// jitter buffer: waits for a little audio before starting, then drops or stretches nothing audible
+class Speaker extends AudioWorkletProcessor{constructor(){super();this.q=[];this.o=0;this.len=0;this.go=false;this.port.onmessage=e=>{this.q.push(e.data);this.len+=e.data.length;while(this.len>sampleRate*.5&&this.q.length>1){this.len-=this.q.shift().length-this.o;this.o=0}}}
+  process(_,O){const x=O[0][0];if(!this.go){if(this.len<sampleRate*.11)return true;this.go=true}for(let k=0;k<x.length;k++){if(!this.q.length){this.go=false;break}const b=this.q[0];x[k]=b[this.o++];this.len--;if(this.o>=b.length){this.q.shift();this.o=0}}return true}}
+registerProcessor('mic',Mic);registerProcessor('speaker',Speaker);
