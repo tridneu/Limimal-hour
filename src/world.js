@@ -16,8 +16,8 @@ function grid(G,x,y,z){const {lo,dim,c,d}=G,X=dim[0],Y=dim[1];let u=(x-lo[0])/c,
 export class World{
   constructor(size,yMin=-40,yMax=80){this.size=size;this.n=Math.ceil(size*2/CELL)+2;this.cells=new Array(this.n*this.n);this.p=[];this.dyn=[];this.floor=null;this.ceil=null;this.waterY=null;this.base=null;this.yMin=yMin;this.yMax=yMax;this.hit={d:MARGIN,nx:0,ny:1,nz:0,s:0,o:null}}
   _cell(x){return Math.max(0,Math.min(this.n-1,Math.floor((x+this.size)/CELL)+1))}
-  _add(o){const r=o.r,[a,b,c]=o.ext;if(r){o.ex=Math.abs(r[0])*a+Math.abs(r[3])*b+Math.abs(r[6])*c;o.ey=Math.abs(r[1])*a+Math.abs(r[4])*b+Math.abs(r[7])*c;o.ez=Math.abs(r[2])*a+Math.abs(r[5])*b+Math.abs(r[8])*c}else{o.ex=a;o.ey=b;o.ez=c}o.tag=this.tag;
-    o.id=this.p.length;this.p.push(o);const i0=this._cell(o.x-o.ex-MARGIN),i1=this._cell(o.x+o.ex+MARGIN),j0=this._cell(o.z-o.ez-MARGIN),j1=this._cell(o.z+o.ez+MARGIN);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)(this.cells[i*this.n+j]??=[]).push(o);return o}
+  _add(o){const r=o.r,[a,b,c]=o.ext;if(r){o.ex=Math.abs(r[0])*a+Math.abs(r[3])*b+Math.abs(r[6])*c;o.ey=Math.abs(r[1])*a+Math.abs(r[4])*b+Math.abs(r[7])*c;o.ez=Math.abs(r[2])*a+Math.abs(r[5])*b+Math.abs(r[8])*c}else{o.ex=a;o.ey=b;o.ez=c}o.tag=this.tag;if(this.stage){this.stage.push(o);return o}return this._put(o)}
+  _put(o){o.id=this.p.length;this.p.push(o);const i0=this._cell(o.x-o.ex-MARGIN),i1=this._cell(o.x+o.ex+MARGIN),j0=this._cell(o.z-o.ez-MARGIN),j1=this._cell(o.z+o.ez+MARGIN);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)(this.cells[i*this.n+j]??=[]).push(o);return o}
   // rot everywhere: column-major 3x3 (local->world) or null
   box(x,y,z,hx,hy,hz,rot=null,s=1){return this._add({t:0,x,y,z,hx,hy,hz,r:rot,s,ext:[hx,hy,hz]})}
   // pts: [r,y, r,y, ...] from the bottom of the axis to the top; sx stretches it sideways

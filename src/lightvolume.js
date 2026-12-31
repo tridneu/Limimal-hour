@@ -1,6 +1,11 @@
 // Baked light volume: every lamp is ray-tested through the level, bounced a few times, and stored in a 3D texture that
 // lights walls, props, players and monsters alike. That gives soft shadowed lighting at a cost a standalone headset can afford.
 import * as THREE from '../vendor/three.module.js';
+// how far it is to the nearest solid thing, on a fine grid: turned into soft shade in corners and under furniture
+export function bakeDistance(world,{min,max},res=.28){const n=[0,1,2].map(k=>Math.ceil((max[k]-min[k])/res)+1),[X,Y,Z]=n,d=new Uint8Array(X*Y*Z).fill(255),at=(i,j,k)=>{const v=world.closest(min[0]+(i+.5)*res,min[1]+(j+.5)*res,min[2]+(k+.5)*res).d;return Math.max(0,Math.min(255,v/.7*255))};
+  // look at every third point first: empty space needs no more than that
+  const S=3;for(let k=0;k<Z;k+=S)for(let j=0;j<Y;j+=S)for(let i=0;i<X;i+=S){const c=world.closest(min[0]+(Math.min(X-1,i+1)+.5)*res,min[1]+(Math.min(Y-1,j+1)+.5)*res,min[2]+(Math.min(Z-1,k+1)+.5)*res).d;if(c>=.6999&&!world.floor)continue;for(let c2=k;c2<Math.min(Z,k+S);c2++)for(let b=j;b<Math.min(Y,j+S);b++)for(let a=i;a<Math.min(X,i+S);a++)d[a+X*(b+Y*c2)]=at(a,b,c2)}
+  const t=new THREE.Data3DTexture(d,X,Y,Z);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.wrapS=t.wrapT=t.wrapR=THREE.ClampToEdgeWrapping;t.needsUpdate=true;return{tex:t,min,size:n.map(v=>v*res)}}
 export function bakeLight(world,B,opt){
   const {min,max}=B,R=opt.res||.5,O=R/2,nx=Math.ceil((max[0]-min[0])/R),ny=Math.max(3,Math.ceil((max[1]-min[1])/R)),nz=Math.ceil((max[2]-min[2])/R),ox=nx*2,oy=ny*2,oz=nz*2;
   const occ=new Uint8Array(ox*oy*oz),oi=(i,j,k)=>i+ox*(j+oy*k);

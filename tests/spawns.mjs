@@ -1,0 +1,19 @@
+// Lays out every level again and again and checks everything that was placed: the way out, the players, creatures, bottles,
+// notes and every piece of each level's task. node tests/spawns.mjs [levels] [how many]
+import {level,V} from './load.mjs';import {Quest} from '../src/quest.js';import {FAR} from '../src/nav.js';
+const list=process.argv[2]?process.argv[2].split(',').map(Number):Array.from({length:11},(_,i)=>i),N=+(process.argv[3]||200),seedOf=i=>(i*2654435761+17)>>>0;let total=0;
+const sig=(lv,q)=>JSON.stringify([lv.spawn,lv.exit,lv.exitRy,lv.items,lv.mons.map(m=>[m.x,m.y,m.z]),q.things.map(t=>[t.k,t.pos]),q.seq,q.answer,lv.world.p.length].map(x=>x??0),(k,v)=>typeof v==='number'?+v.toFixed(4):v);
+for(const n of list){const bad={},why={};let tries=0,ms=0,worst=0,far=1e9;for(let i=0;i<N;i++){const seed=seedOf(i),t0=performance.now();let lv;try{lv=await level(n,seed,{report:m=>why[m]=(why[m]||0)+1})}catch(e){bad['did not build: '+e.message]=(bad['did not build: '+e.message]||0)+1;continue}ms+=performance.now()-t0;tries+=lv.tries-1;
+    const P=lv.placer,w=lv.world,F=lv.flow,nav=lv.nav,f=(k,x='')=>{const s=k+(x?': '+x:'');(bad[s]??=[]).push(i)},q0=new V();
+    const spot=(k,p,o)=>{P.used=[];const y=P.why(p,o);if(y)f(k,y)};P.flow=F;
+    spot('players',{...lv.spawn,y:lv.spawn.y-1.35},{rad:.33,h:1.4,wet:lv.L.p.flood});if(lv.mons.some(m=>m.distanceTo(lv.spawn)<7))f('creature on top of the players');
+    {const d=P.door({x:lv.exit.x,y:lv.exit.y,z:lv.exit.z,ry:lv.exitRy});// the frame itself is allowed to be there
+      if(d&&d!=='something in the way')f('way out',d);const e=lv.exit,nx=Math.sin(lv.exitRy),nz=Math.cos(lv.exitRy);for(const u of [-.4,0,.4])for(const y of [.4,1.1,1.9]){const x=e.x+nz*u,z=e.z-nx*u,t=w.cast(x+nx*1,e.y+y,z+nz*1,-nx,0,-nz,1.2,.01);if(t<0||Math.abs(t-1)>.09)f('door not flush')}far=Math.min(far,F[nav.near(e.x+nx*.8,e.z+nz*.8,e.y)])}
+    for(const p of lv.items)spot('bottle',p,{rad:.16,h:.9,wet:lv.L.p.flood});if(lv.items.length!==8)f('missing bottles');for(const m of lv.mons)if(!['swim'].includes(m.e[2]))spot('creature '+m.e[0],m,{rad:.2,h:1.3,wet:lv.L.p.flood});
+    const q=new Quest(lv,{snd:{play(){},tone(){}},isHost:()=>true,send(){},ask(){},hand:()=>null,onNoise(){},onSolve(){}});
+    for(const t of q.things){const p=t.pos;if(Math.abs(p.x)>lv.size||Math.abs(p.z)>lv.size){f(t.k,'out of bounds');continue}if(!Number.isFinite(p.x+p.y+p.z)){f(t.k,'nowhere');continue}if(w.closest(p.x,p.y,p.z).d<-.05&&!['valve','lever','socket','bell','phone'].includes(t.k))f(t.k,'inside something');
+      // somebody has to be able to stand within arm's reach and touch it
+      let ok=false;for(let a=0;a<16&&!ok;a++)for(const r of [.35,.6,.9]){const x=p.x+Math.sin(a*.3927)*r,z=p.z+Math.cos(a*.3927)*r,k=nav.idx(x,z,p.y-1);if(!nav.ok(k)||F[k]===FAR||Math.abs(nav.y[k]+.95-p.y)>1.15)continue;const hy=nav.y[k]+1.25;if(w.closest(x,hy,z).d<.13)continue;const dx=p.x-x,dy=p.y-hy,dz=p.z-z,l=Math.hypot(dx,dy,dz),c=w.cast(x,hy,z,dx/l,dy/l,dz/l,l,.02);if(c<0||c>l-.3){ok=true;break}}if(!ok)f(t.k,'out of reach')}
+    if(i<6){const L2=await level(n,seed),q2=new Quest(L2,{snd:{},isHost:()=>true,send(){},onNoise(){}});if(sig(lv,q)!==sig(L2,q2))f('two players see different levels')}q.dispose?.();worst=Math.max(worst,lv.tries)}
+  const c=Object.keys(bad).length;total+=c;console.log(c?'FAIL':'ok  ',`level ${n}: ${N} layouts, ${tries} thrown away (at most ${worst} tries), ${(ms/N).toFixed(0)} ms each, shortest way out ${far} steps`,c?Object.entries(bad).map(([k,v])=>`\n       ${k} x${v.length??v} e.g. ${v[0]??''}`).join(''):'');if(Object.keys(why).length)console.log('       redone because:',Object.entries(why).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>`${k} x${v}`).join('; '))}
+console.log(total?total+' KINDS OF BAD SPAWN':'EVERY SPAWN IS GOOD');process.exit(total?1:0);
