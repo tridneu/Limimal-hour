@@ -23,7 +23,9 @@ GitHub Pages can only host files, so lobbies need the small relay in [`server/`]
 
 ## Privacy
 
-Players never connect to each other. Movement, voice and lobby lists all go through the relay, which never passes on an address, so nobody in a lobby can learn anyone else's IP. The relay itself has to see the address of whoever connects to it, as every website does. It keeps only a scrambled form of it, in memory while you are connected, and for up to a day if you are banned. A ban also remembers your in-game name and a random account number until it ends. Voice is live, never recorded, and only sent to players within about 25 metres.
+Players never connect to each other. Movement, voice and lobby lists all go through the relay, which never passes on an address, so nobody in a lobby can learn anyone else's IP. The relay itself has to see the address of whoever connects to it, as every website does. It keeps only a scrambled form of it, in memory while you are connected, and for up to a day if you are banned. A ban also remembers your in-game name and a random account number until it ends. Voice is only sent to players within about 25 metres.
+
+Skin-stealers imitate the people in the lobby. To do that, each player's game keeps up to twelve short clips of what each nearby person said, and a few seconds of how they move, in memory. Clips are never written to disk or uploaded, they are dropped when that person leaves or you close the game, and the server never stores voice. Anyone can switch it off with SETTINGS, *Mimics use my voice*, which also wipes the clips other players hold. Muting a player, or being muted, silences their copy too.
 
 ## Fair play, and its limits
 

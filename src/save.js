@@ -5,7 +5,7 @@ const open=()=>new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradenee
 const tx=(db,m,f)=>new Promise((ok,no)=>{const t=db.transaction('s',m),r=f(t.objectStore('s'));t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)});
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const enc=new TextEncoder(),dec=new TextDecoder(),AD=enc.encode('lh2');
-export const fresh=()=>({v:2,n:0,id:hex(24),name:'',color:'#e0b92e',top:0,tok:'',tokTop:0,own:'',seen:[],times:{},set:{turn:'snap',music:.8,sfx:1,voice:1,vig:1,muted:false}});
+export const fresh=()=>({v:2,n:0,id:hex(24),name:'',color:'#e0b92e',top:0,tok:'',tokTop:0,own:'',seen:[],times:{},set:{turn:'snap',music:.8,sfx:1,voice:1,vig:1,muted:false,copy:1}});
 const num=(x,a,b,d)=>Number.isFinite(x)?Math.max(a,Math.min(b,x)):d;
 function valid(o){const f=fresh();if(!o||o.v!==2||typeof o.id!=='string'||o.id.length!==48)return null;return{...f,...o,n:num(o.n,0,1e12,0),top:Math.floor(num(o.top,0,100,0)),tokTop:Math.floor(num(o.tokTop,0,100,0)),own:typeof o.own==='string'?o.own.slice(0,400):'',name:String(o.name||'').slice(0,16),color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:f.color,seen:Array.isArray(o.seen)?o.seen.filter(Number.isInteger).slice(0,100):[],set:{...f.set,...o.set}}}
 export class Save{
