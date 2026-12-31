@@ -3,10 +3,10 @@
 import * as THREE from '../vendor/three.module.js';
 import {clamp} from './util.js';
 const V=()=>new THREE.Vector3();
-export const PHYS=Object.freeze({hand:.05,head:.14,body:.17,bodyDrop:.5,arm:1.4,unstick:1,slip:.03,velLimit:.4,maxJump:6.6,maxRun:7,jumpMul:1.14,history:.11,maxFall:30,walk:3.9});
+export const PHYS=Object.freeze({hand:.05,head:.14,body:.13,bodyDrop:.54,bodyLow:.28,arm:1.4,unstick:1,slip:.03,velLimit:.4,maxJump:6.6,maxRun:7,jumpMul:1.14,history:.11,maxFall:30,walk:3.9});
 const a=V(),b=V(),c=V(),d=V(),e=V(),mv=V(),end=V(),first=V(),up=V();
 export class Locomotion{
-  constructor(rig,cam){this.rig=rig;this.cam=cam;this.vel=V();this.hands=[0,1].map(()=>({raw:V(),last:V(),touch:false,was:false,off:V(),vis:V(),n:V(),surf:0,hv:V(),prevRaw:V(),cool:0}));this.lastHead=V();this.head=V();this.hist=[];this.ht=0;this.g=9.81;this.world=null;this.lastPos=V();this.grounded=false;this.onTouch=null;this.swim=false;this.frozen=false;this.pow={fly:0,ghost:0,speed:1,arms:1}}
+  constructor(rig,cam){this.rig=rig;this.cam=cam;this.vel=V();this.hands=[0,1].map(()=>({raw:V(),last:V(),touch:false,was:false,off:V(),vis:V(),n:V(),surf:0,hv:V(),prevRaw:V(),cool:0}));this.lastHead=V();this.head=V();this.hist=[];this.ht=0;this.g=9.81;this.world=null;this.lastPos=V();this.grounded=false;this.onTouch=null;this.swim=false;this.frozen=false;this.drop=PHYS.bodyDrop;this.still=0;this.pow={fly:0,ghost:0,speed:1,arms:1}}
   get run(){return PHYS.maxRun*this.pow.speed} get armLen(){return PHYS.arm*this.pow.arms}
   setWorld(w,g=9.81){this.world=w;this.g=g}
   teleport(p,yaw=0){this.rig.position.set(0,0,0);this.rig.rotation.set(0,yaw,0);this.rig.updateMatrixWorld(true);this.headPos(a);this.rig.position.set(p.x-a.x,p.y-a.y,p.z-a.z);this.vel.set(0,0,0);this.reset()}
@@ -23,6 +23,9 @@ export class Locomotion{
     return false}
   step(dt,opt={}){const w=this.world;if(!w)return;dt=Math.min(dt,.05);const n=Math.ceil(dt/.0125);this.rig.updateMatrixWorld(true);
     const moving=!this.frozen;if(this.pow.fly&&moving)return this.fly(dt,opt);
+    // the body tucks up out of the way whenever the arms are down or pushing, so it hangs from the hands and never
+    // scrapes along the floor. With both hands raised for a moment it stands tall again, slowly, for reading and typing
+    if(opt.hands!==false){const y=this.headPos(this.head).y,arms=this.hands.some(h=>!h.gh&&y-h.raw.y>.42);this.still=this.ht>0||arms||Math.hypot(this.vel.x,this.vel.z)>.5?0:this.still+dt;if(this.tall?.(this.head)&&!(Math.hypot(this.vel.x,this.vel.z)>1))this.still=9;const low=Math.max(PHYS.bodyLow,w.waterY>0?w.waterY+.05:0),to=this.still>.7?PHYS.bodyDrop:low;this.drop+=Math.max(-5*dt,Math.min(.4*dt,to-this.drop));opt.drop??=this.drop}
     // body: gravity, drag, water
     const H0=this.headPos(this.head);const under=w.waterY!=null&&H0.y<w.waterY+.12;this.swim=under;
     for(let i=0;i<n;i++){const s=dt/n;if(moving){this.vel.y-=this.g*(under?.12:1)*s;if(under){this.vel.multiplyScalar(Math.exp(-1.6*s));if(H0.y<w.waterY-.1)this.vel.y+=1.6*s}else this.vel.multiplyScalar(Math.exp(-.06*s));if(this.vel.y<-PHYS.maxFall)this.vel.y=-PHYS.maxFall;this.capRun(1-Math.exp(-9*s));this.rig.position.addScaledVector(this.vel,s)}this.collide(s,opt)}
@@ -56,6 +59,6 @@ export class Locomotion{
   fly(dt,opt){a.copy(opt.fly||c.set(0,0,0)).multiplyScalar(6*this.pow.speed);this.vel.lerp(a,1-Math.exp(-dt*8));const n=Math.max(1,Math.ceil(this.vel.length()*dt/.09));for(let i=0;i<n;i++){this.rig.position.addScaledVector(this.vel,dt/n);if(!this.pow.ghost)this.collide(dt/n,opt)}this.grounded=false;this.swim=false;this.rig.updateMatrixWorld(true);this.headPos(this.head);const y=Math.max(this.world.yMin+2,Math.min(120,this.head.y));if(y!==this.head.y){this.rig.position.y+=y-this.head.y;this.rig.updateMatrixWorld(true);this.headPos(this.head)}this.lastHead.copy(this.head);this.lastPos.copy(this.rig.position);this.hist.length=0;if(opt.hands!==false){this.rig.updateMatrixWorld(true);for(const h of this.hands){this.clampHand(h,a);h.last.copy(a).addScaledVector(this.vel,dt);h.vis.copy(h.last);h.prevRaw.copy(h.raw);h.hit=h.was=h.touch=false}}}
   capRun(k){const l=Math.hypot(this.vel.x,this.vel.z);if(l>this.run){const q=1-k+k*this.run/l;this.vel.x*=q;this.vel.z*=q}}
   collide(dt,opt){const w=this.world;this.rig.updateMatrixWorld(true);this.headPos(this.head);this.grounded=false;for(let it=0;it<3;it++){let any=false;for(let k=0;k<3;k++){const D=opt.drop??PHYS.bodyDrop,r=k?PHYS.body:PHYS.head,h=w.closest(this.head.x,this.head.y-(k===1?D:k?D*.52:0),this.head.z),p=r-h.d;if(p>0){any=true;const q=Math.min(p,.3);this.rig.position.x+=h.nx*q;this.rig.position.y+=h.ny*q;this.rig.position.z+=h.nz*q;this.head.x+=h.nx*q;this.head.y+=h.ny*q;this.head.z+=h.nz*q;const v=this.vel.x*h.nx+this.vel.y*h.ny+this.vel.z*h.nz;if(v<-15)this.onSplat?.(v);if(v<0){this.vel.x-=v*h.nx;this.vel.y-=v*h.ny;this.vel.z-=v*h.nz}
-          if(h.ny>.55){this.grounded=true;const f=Math.exp(-(h.s===5&&this.world.icy?.6:opt.hands===false?7:this.ht>0?.9:6)*dt/3);this.vel.x*=f;this.vel.z*=f}}}if(!any)break}}
+          if(h.ny>.55){this.grounded=true;const f=Math.exp(-(h.s===5&&this.world.icy?.6:opt.hands===false?7:this.ht>0?.2:6)*dt/3);this.vel.x*=f;this.vel.z*=f}}}if(!any)break}}
   walk(dt,o){const s=PHYS.walk*(o.run?1.5:1)*(o.slow??1)*this.pow.speed;a.set(o.x,0,o.z);if(a.lengthSq()>1)a.normalize();a.multiplyScalar(s);const k=1-Math.exp(-(this.grounded||this.swim?9:2.2)*dt);this.vel.x+=(a.x-this.vel.x)*k;this.vel.z+=(a.z-this.vel.z)*k;if(o.jump&&this.grounded)this.vel.y=Math.min(5.2,Math.sqrt(2*this.g*1.15));if(this.swim&&(o.jump||o.up))this.vel.y+=9*dt}
 }
