@@ -75,5 +75,5 @@ export class Room{
 }
 function pack(slot,a){let n=0;for(const [,b] of a)n+=4+b.length;const u=new Uint8Array(n);let o=0;for(const [t,b] of a){u[o]=t;u[o+1]=slot;u[o+2]=b.length&255;u[o+3]=b.length>>8;u.set(b,o+4);o+=4+b.length}return u}
 export class Directory{constructor(){this.m=new Map()}put(i){if(!i.players||!i.pub)this.m.delete(i.code);else this.m.set(i.code,{...i,at:Date.now()})}list(){const t=Date.now();for(const [k,v] of this.m)if(t-v.at>75000)this.m.delete(k);return[...this.m.values()].sort((a,b)=>b.players-a.players).slice(0,40).map(({at,pub,...i})=>i)}}
-export const okCode=c=>/^[A-Z0-9]{4,10}$/.test(c);
+export const okCode=c=>/^[A-Z0-9]{1,10}$/.test(c);
 export const okOrigin=(o,list)=>{if(!o)return false;try{const h=new URL(o);return h.hostname==='localhost'||h.hostname==='127.0.0.1'||String(list||'').split(',').map(s=>s.trim()).filter(Boolean).includes(h.origin)}catch{return false}};
