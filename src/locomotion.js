@@ -1,0 +1,54 @@
+// Arm-only locomotion. An independent implementation of the hand-anchoring method popularised by Gorilla Tag's
+// open-sourced (MIT) locomotion: hands stick to surfaces, pushing moves the body, and release keeps momentum.
+import * as THREE from '../vendor/three.module.js';
+import {clamp} from './util.js';
+const V=()=>new THREE.Vector3();
+export const PHYS=Object.freeze({hand:.05,head:.14,body:.17,bodyDrop:.5,arm:1.4,unstick:1,slip:.03,velLimit:.4,maxJump:6.5,jumpMul:1.1,history:9,maxFall:30,walk:4});
+const a=V(),b=V(),c=V(),d=V(),e=V(),mv=V(),end=V(),first=V(),up=V();
+export class Locomotion{
+  constructor(rig,cam){this.rig=rig;this.cam=cam;this.vel=V();this.hands=[0,1].map(()=>({raw:V(),last:V(),touch:false,was:false,off:V(),vis:V(),n:V(),surf:0,hv:V(),prevRaw:V(),cool:0}));this.lastHead=V();this.head=V();this.hist=[];this.g=9.81;this.world=null;this.lastPos=V();this.grounded=false;this.onTouch=null;this.swim=false;this.frozen=false}
+  setWorld(w,g=9.81){this.world=w;this.g=g}
+  teleport(p,yaw=0){this.rig.position.set(0,0,0);this.rig.rotation.set(0,yaw,0);this.rig.updateMatrixWorld(true);this.headPos(a);this.rig.position.set(p.x-a.x,p.y-a.y,p.z-a.z);this.vel.set(0,0,0);this.reset()}
+  reset(){this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);for(const h of this.hands){this.clampHand(h,h.last);h.prevRaw.copy(h.raw);h.touch=h.was=false;h.vis.copy(h.last)}this.hist.length=0;this.lastPos.copy(this.rig.position)}
+  headPos(o){return o.setFromMatrixPosition(this.cam.matrixWorld)}
+  clampHand(h,o){o.copy(h.raw).sub(this.head);const l=o.length();if(l>PHYS.arm)o.multiplyScalar(PHYS.arm/l);return o.add(this.head)}
+  turn(ang){this.rig.updateMatrixWorld(true);this.headPos(this.head);up.set(0,1,0);const r=v=>v.sub(this.head).applyAxisAngle(up,ang).add(this.head);r(this.rig.position);this.rig.rotation.y+=ang;for(const h of this.hands){r(h.last);r(h.raw);r(h.prevRaw)}this.vel.applyAxisAngle(up,ang);for(const v of this.hist)v.applyAxisAngle(up,ang);this.rig.updateMatrixWorld(true);this.lastPos.copy(this.rig.position)}
+  // sphere cast with slide; mirrors what a palm on a surface should do
+  sweep(from,r,move,out,single){const w=this.world,l=move.length();if(l<1e-6){const h=w.closest(from.x,from.y,from.z);if(h.d<r*1.01){out.copy(from);return true}return false}
+    const t=w.cast(from.x,from.y,from.z,move.x/l,move.y/l,move.z/l,l,r*.995);
+    if(t>=0){const h=w.hit,nx=h.nx,ny=h.ny,nz=h.nz,pen=Math.max(0,r*.995-h.d);this._n=[nx,ny,nz];this._s=h.s;first.copy(from).addScaledVector(move,Math.max(0,t-.001)/l).addScaledVector(c.set(nx,ny,nz),pen);
+      d.copy(from).add(move).sub(first);const k=d.dot(c.set(nx,ny,nz));d.addScaledVector(c,-k).multiplyScalar(single?.001:PHYS.slip);const m=d.length();
+      if(m>1e-5){const u=w.cast(first.x,first.y,first.z,d.x/m,d.y/m,d.z/m,m,r*.99);out.copy(first).addScaledVector(d,u<0?1:u/m)}else out.copy(first);return true}
+    return false}
+  step(dt,opt={}){const w=this.world;if(!w)return;dt=Math.min(dt,.05);const n=Math.ceil(dt/.0125);this.rig.updateMatrixWorld(true);
+    const moving=!this.frozen;
+    // body: gravity, drag, water
+    const H0=this.headPos(this.head);const under=w.waterY!=null&&H0.y<w.waterY+.12;this.swim=under;
+    for(let i=0;i<n;i++){const s=dt/n;if(moving){this.vel.y-=this.g*(under?.12:1)*s;if(under){this.vel.multiplyScalar(Math.exp(-1.6*s));if(H0.y<w.waterY-.1)this.vel.y+=1.6*s}else this.vel.multiplyScalar(Math.exp(-.06*s));if(this.vel.y<-PHYS.maxFall)this.vel.y=-PHYS.maxFall;this.rig.position.addScaledVector(this.vel,s)}this.collide(s,opt)}
+    if(opt.walk&&moving)this.walk(dt,opt.walk);
+    this.rig.updateMatrixWorld(true);this.headPos(this.head);
+    const mvs=[e.set(0,0,0).clone(),V()];let cnt=0;
+    if(opt.hands!==false)for(let i=0;i<2;i++){const h=this.hands[i];this.clampHand(h,a);h.cur=(h.cur||V()).copy(a);mv.copy(a).sub(h.last);mv.y-=2*9.8*dt*dt;h.hit=false;
+      if(this.sweep(h.last,PHYS.hand,mv,end,true)){if(h.was)mvs[i].copy(h.last).sub(a);else mvs[i].copy(end).sub(a);h.hit=true;h.n.fromArray(this._n);h.surf=this._s;cnt++;this.vel.set(0,0,0)}}
+    const both=this.hands.every(h=>h.hit||h.was);mv.copy(mvs[0]).add(mvs[1]);if(both)mv.multiplyScalar(.5);
+    if(!moving)mv.set(0,0,0);
+    // the head may never pass through geometry
+    a.copy(this.head).add(mv).sub(this.lastHead);
+    if(this.sweep(this.lastHead,PHYS.head,a,end,false))mv.copy(end).sub(this.head);
+    if(mv.lengthSq()>0)this.rig.position.add(mv);
+    this.collide(dt,opt);this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);
+    if(opt.hands!==false)for(let i=0;i<2;i++){const h=this.hands[i];h.raw.add(mv);this.clampHand(h,h.cur);mv.copy(mv);a.copy(h.cur).sub(h.last);
+      if(this.sweep(h.last,PHYS.hand,a,end,!both)){h.last.copy(end);h.hit=true;h.n.fromArray(this._n);h.surf=this._s}else h.last.copy(h.cur);h.raw.sub(mv)}
+    // momentum on release
+    const vNow=b.copy(this.rig.position).sub(this.lastPos).divideScalar(dt);this.lastPos.copy(this.rig.position);if(vNow.length()<14){this.hist.push(vNow.clone());if(this.hist.length>PHYS.history)this.hist.shift()}
+    if(opt.hands!==false){const any=this.hands[0].hit||this.hands[1].hit;if(any&&moving){c.set(0,0,0);for(const v of this.hist)c.add(v);c.divideScalar(this.hist.length||1);const l=c.length();if(l>PHYS.velLimit)this.vel.copy(c).multiplyScalar(Math.min(PHYS.jumpMul,PHYS.maxJump/l));}
+      for(const h of this.hands){if(h.hit){a.copy(h.cur).sub(h.last);if(a.length()>PHYS.unstick&&w.los(this.head,h.cur,.04)){h.last.copy(h.cur);h.hit=false}}
+        h.hv.copy(h.raw).sub(h.prevRaw).divideScalar(dt);h.prevRaw.copy(h.raw);h.cool-=dt;
+        if(h.hit&&!h.was&&h.cool<0){h.cool=.09;this.onTouch?.(h,Math.min(1,h.hv.length()/4))}h.was=h.hit;h.touch=h.hit;h.vis.copy(h.last);
+        if(under&&moving&&!h.hit){a.copy(h.hv).sub(this.vel);const l=a.length();if(l>.5&&l<9)this.vel.addScaledVector(a,-dt*.42*Math.min(1,l/2))}}
+      if(this.swim)this.vel.clampLength(0,5)}
+    if(this.head.y<w.yMin||!Number.isFinite(this.head.y))this.onFall?.()}
+  collide(dt,opt){const w=this.world;this.rig.updateMatrixWorld(true);this.headPos(this.head);this.grounded=false;for(let it=0;it<3;it++){let any=false;for(let k=0;k<2;k++){const r=k?PHYS.body:PHYS.head,h=w.closest(this.head.x,this.head.y-(k?opt.drop??PHYS.bodyDrop:0),this.head.z),p=r-h.d;if(p>0){any=true;const q=Math.min(p,.3);this.rig.position.x+=h.nx*q;this.rig.position.y+=h.ny*q;this.rig.position.z+=h.nz*q;this.head.x+=h.nx*q;this.head.y+=h.ny*q;this.head.z+=h.nz*q;const v=this.vel.x*h.nx+this.vel.y*h.ny+this.vel.z*h.nz;if(v<-15)this.onSplat?.(v);if(v<0){this.vel.x-=v*h.nx;this.vel.y-=v*h.ny;this.vel.z-=v*h.nz}
+          if(h.ny>.55){this.grounded=true;const f=Math.exp(-(h.s===5&&this.world.icy?.6:7)*dt/3);this.vel.x*=f;this.vel.z*=f}}}if(!any)break}}
+  walk(dt,o){const s=PHYS.walk*(o.run?1.35:1);a.set(o.x,0,o.z);if(a.lengthSq()>1)a.normalize();a.multiplyScalar(s);const k=1-Math.exp(-(this.grounded||this.swim?12:2.5)*dt);this.vel.x+=(a.x-this.vel.x)*k;this.vel.z+=(a.z-this.vel.z)*k;if(o.jump&&this.grounded)this.vel.y=Math.min(5.2,Math.sqrt(2*this.g*1.15));if(this.swim&&(o.jump||o.up))this.vel.y+=9*dt}
+}

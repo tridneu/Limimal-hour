@@ -1,0 +1,21 @@
+import * as THREE from '../vendor/three.module.js';import {creature} from './materials.js';import {loadModel,instance} from './monsters.js';import {signMesh} from './builder.js';import {FIELDS} from './anticheat.js';
+const V=THREE.Vector3,Q=THREE.Quaternion,UP=new V(0,1,0);
+function limb(r0,r1,l){const g=new THREE.CylinderGeometry(r1,r0,1,10,3,false),n=g.attributes.position.count;g.setAttribute('col',new THREE.Float32BufferAttribute(Array.from({length:n*4},(_,i)=>i%4===3?0:.85),4));g.setAttribute('mx',new THREE.Float32BufferAttribute(new Array(n*4).fill(0),4));return g}
+const a=new V(),b=new V(),c=new V(),d=new V(),e=new V(),q=new Q();
+export class Avatar{
+  static async make(color,self=false,name=''){const [B,H]=await Promise.all([loadModel('avatar'),loadModel('hand')]);return new Avatar(B,H,color,self,name)}
+  constructor(B,H,color,self,name){this.root=new THREE.Group();this.self=self;this.body=instance(B,{tint:color});this.hands=[0,1].map(i=>{const h=instance(H,{tint:color});h.inner.scale.set(i?1:-1,1,1);this.root.add(h.root);return h});const mt=creature({tex:'fabric',tint:color,scale:.5});this.arms=[0,1].map(()=>{const u=new THREE.Mesh(limb(.062,.048),mt),f=new THREE.Mesh(limb(.05,.04),mt);u.frustumCulled=f.frustumCulled=false;this.root.add(u,f);return[u,f]});this.armMat=mt;this.yaw=0;
+    this.head=new V();this.hq=new Q();this.L=new V();this.R=new V();this.lq=new Q();this.rq=new Q();if(!self)this.root.add(this.body.root);this.setName(name);this.n=0}
+  setColor(x){for(const m of [this.armMat,this.body.mat,...this.hands.map(h=>h.mat)])m.uniforms.uTint.value.set(x)}
+  setName(n){if(this.tag){this.root.remove(this.tag);this.tag.userData.tex.dispose()}if(this.self||!n){this.tag=null;return}this.tag=signMesh({text:n,X:new THREE.Matrix4(),w:.7,h:.14,o:{bg:'none',fg:'#f2ecd0',glow:.55,clean:1,res:300}});this.root.add(this.tag)}
+  // latest network pose is eased towards, never snapped to
+  push(f){this.t=f;if(!this.n++)this.ease(1)}
+  ease(k){const f=this.t;if(!f)return;if(this.head.distanceTo(a.set(f[4],f[5],f[6]))>3)k=1;this.head.lerp(a,k);this.hq.slerp(q.set(f[7],f[8],f[9],f[10]),k);this.L.lerp(a.set(f[11],f[12],f[13]),k);this.lq.slerp(q.set(f[14],f[15],f[16],f[17]).normalize(),k);this.R.lerp(a.set(f[18],f[19],f[20]),k);const w=Math.sqrt(Math.max(0,1-f[21]**2-f[22]**2-f[23]**2));this.rq.slerp(q.set(f[21],f[22],f[23],w).normalize(),k)}
+  update(dt,cam,talk=0){if(this.t)this.ease(1-Math.exp(-dt*16));a.set(0,0,-1).applyQuaternion(this.hq);if(Math.hypot(a.x,a.z)<.25)a.set(0,a.y>0?-1:1,0).applyQuaternion(this.hq);const y=Math.atan2(-a.x,-a.z);let dy=Math.atan2(Math.sin(y-this.yaw),Math.cos(y-this.yaw));this.yaw+=dy*Math.min(1,dt*(Math.abs(dy)>.7?9:3.5));
+    const bd=this.body;bd.root.position.copy(this.head);bd.root.rotation.y=this.yaw+Math.PI;q.setFromAxisAngle(UP,-this.yaw).multiply(this.hq);bd.B.head.quaternion.set(-q.x,q.y,-q.z,q.w);bd.B.body.rotation.x=0;
+    if(this.tag){this.tag.position.copy(this.head);this.tag.position.y+=.34;if(cam)this.tag.quaternion.copy(cam.quaternion);this.tag.scale.setScalar(1+talk*.35)}
+    for(let i=0;i<2;i++){const H=i?this.R:this.L,hq=i?this.rq:this.lq,s=i?1:-1;const h=this.hands[i].root;h.position.copy(H);h.quaternion.copy(hq);b.set(s*.18,-.24,.03).applyAxisAngle(UP,this.yaw).add(this.head);c.set(0,0,.085).applyQuaternion(hq).add(H);d.copy(c).sub(b);const l=Math.min(.999*(.62+.0),Math.max(.05,d.length())),A=.33,F=.33,T=Math.max(d.length(),.05),k=Math.max(1,T/(A+F-.005)),x=T/2,hh=Math.sqrt(Math.max(0,(A*k)**2-x*x));e.set(s*.55,-1,.45).applyAxisAngle(UP,this.yaw);d.divideScalar(T);e.addScaledVector(d,-e.dot(d)).normalize();e.multiplyScalar(hh).add(b).addScaledVector(d,x);
+      const [u,f]=this.arms[i];for(const [m,p,r] of [[u,b,e],[f,e,c]]){a.copy(r).sub(p);const L=a.length();m.position.copy(p).add(r).multiplyScalar(.5);m.quaternion.setFromUnitVectors(UP,a.divideScalar(L||1));m.scale.set(1,L*1.04,1)}if(this.self)u.visible=b.distanceTo(c)>.2}}
+  dispose(){this.root.removeFromParent();this.tag?.userData.tex.dispose()}
+}
+export function packPose(o,t,n,flags,head,hq,hands){o[1]=t;o[2]=n;o[3]=flags;head.toArray(o,4);hq.toArray(o,7);hands[0].p.toArray(o,11);hands[0].q.toArray(o,14);hands[1].p.toArray(o,18);const r=hands[1].q,s=r.w<0?-1:1;o[21]=r.x*s;o[22]=r.y*s;o[23]=r.z*s;return o}

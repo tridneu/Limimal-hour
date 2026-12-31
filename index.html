@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Liminal Hour</title>
+<meta name="description" content="A multiplayer VR horror game across the first 100 levels of the Backrooms. Runs in the browser on any WebXR headset.">
+<meta name="theme-color" content="#1b180d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23d9c56a'/%3E%3Cpath d='M10 28V6h12v22' fill='%2314120a'/%3E%3C/svg%3E">
+<link rel="modulepreload" href="vendor/three.module.js"><link rel="modulepreload" href="vendor/three.core.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="view"></div>
+<main id="menu">
+  <h1>Liminal<br>Hour</h1>
+  <p class="lede">One hundred levels of the Backrooms. No legs, only arms. Whatever lives there can hear you talk.</p>
+  <form onsubmit="return false">
+    <label for="name">Name</label>
+    <input id="name" maxlength="16" autocomplete="nickname" placeholder="Wanderer">
+    <span class="lab" id="cl">Suit</span>
+    <div id="colors" role="group" aria-labelledby="cl"></div>
+    <label for="room">Room code</label>
+    <div class="row"><input id="room" maxlength="40" placeholder="solo" autocapitalize="off" autocomplete="off" spellcheck="false"><button type="button" id="dice">New code</button><button type="button" id="copy">Copy invite</button></div>
+    <p class="hint" id="roomhint"></p>
+    <button type="button" id="vr" class="primary" hidden>Enter VR</button>
+    <button type="button" id="flat" class="primary">Play</button>
+    <p class="hint" id="novr" hidden>Open this page in your headset’s browser to play in VR.</p>
+    <p class="hint" id="keys"></p>
+  </form>
+  <p class="foot"><button type="button" id="levels" class="text">All 100 levels</button><button type="button" id="about" class="text">Credits and safety</button></p>
+</main>
+
+<section class="drawer" id="index" hidden aria-label="Level index">
+  <header><h2>Level index</h2><input id="find" type="search" placeholder="Search a level or entity" aria-label="Search levels"><button type="button" class="close">Close</button></header>
+  <div class="split"><div id="grid"></div>
+  <aside><small id="in"></small><h3 id="it"></h3><p id="id"></p><dl><dt>Entity</dt><dd id="ie"></dd><dt>Source</dt><dd id="is"></dd></dl><h4>Players in this room: <span id="pc">1</span></h4><ul id="people"></ul><p id="alone" class="hint">Nobody else is here yet.</p></aside></div>
+</section>
+
+<section class="drawer narrow" id="credits" hidden aria-label="Credits and safety">
+  <header><h2>Credits and safety</h2><button type="button" class="close">Close</button></header>
+  <div class="prose">
+    <p>The Backrooms, its level names and its entities are collaborative fiction from the <a href="https://backrooms-wiki.wikidot.com/normal-levels-i">Backrooms Wikidot</a> and <a href="https://backrooms.fandom.com/wiki/Entity_List">Backrooms Fandom</a> wikis, shared under CC BY-SA 3.0. Level descriptions here are rewritten for this game and released under the same licence. This is a fan project and is not affiliated with either wiki.</p>
+    <p>Arm movement is an independent implementation inspired by Gorilla Tag, which published its locomotion code as open source. This game is not affiliated with Another Axiom.</p>
+    <p>Models, textures, music and sound were generated from code in this repository. Built with three.js and Trystero.</p>
+    <h3>Playing with others</h3>
+    <p>Players connect directly to each other, which means people in your room can learn your IP address. Share room codes with people you trust. Voice is live and is never recorded by the game.</p>
+    <h3>Playing in VR</h3>
+    <p>Clear the space around you before you start: this game makes you swing your arms. It has sudden loud scares, flickering lights and dark places. Stop if you feel unwell.</p>
+  </div>
+</section>
+
+<div id="hud">
+  <div class="top"><strong id="hl"></strong><span id="rc"></span></div>
+  <div class="bar"><button type="button" id="lamp">Lamp</button><button type="button" id="mic">Mic on</button><button type="button" id="more">Levels</button><button type="button" id="quit">Leave</button></div>
+  <button type="button" id="jump">Jump</button>
+  <div id="click" hidden>Click to look around</div>
+  <div id="card" aria-live="polite"></div>
+</div>
+<div id="load" hidden role="status"><small id="ln"></small><strong id="lt"></strong><div class="track"><i id="lb"></i></div><span id="ls"></span></div>
+<div id="toasts" role="status"></div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

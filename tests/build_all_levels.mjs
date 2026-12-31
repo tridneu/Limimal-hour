@@ -1,0 +1,6 @@
+// Builds every level without a browser and prints a line for each. Problems are marked <<<< or ERR.
+globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:10}):k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true}),width:1,height:1}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(v){}})};globalThis.self=globalThis;
+const {buildLevel}=await import('../src/level.js');const {LEVELS}=await import('../src/levels.js');
+const a=process.argv.slice(2).map(Number),list=a.length?a:LEVELS.map((_,i)=>i);
+const real=globalThis.setTimeout;globalThis.setTimeout=(f,t,...x)=>real(f,Math.min(t,1),...x);
+for(const n of list){for(const seed of a.length>0?[1,2,3]:[1,2,3,4,5,6,7,8])try{if(LEVELS[n].n!==n)throw Error('index');const l=await buildLevel(n,seed);const d=l.spawn.distanceTo(l.exit);const h=l.world.closest(l.spawn.x,l.spawn.y,l.spawn.z).d;console.log(n,LEVELS[n].t,LEVELS[n].g,'tris',l.group.userData.tris|0,'prims',l.world.p.length,'reach',l.reach,'exit',d.toFixed(0),'spawnClear',h.toFixed(2),'peak',l.vol.peak.toFixed(2),l.vol.dims.join('x'),(l.ms|0)+'ms',l.reach<600&&!l.free&&n!==7||d<8||h<.2?'<<<<':'')}catch(e){console.log(n,'ERR',e.stack.split('\n').slice(0,4).join(' | '))}}
