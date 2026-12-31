@@ -18,7 +18,7 @@ def save(name,rgb,h,rough,depth,metres):
 yy,xx=np.mgrid[0:N,0:N]/N
 def col(h):return np.array([int(h[i:i+2],16)/255 for i in (0,2,4)])
 def wallpaper(): # 2.4 m square: four 60 cm drops, a pale ribbon and a small chevron sprig printed on woven paper
-    M=2.4;x=xx*M;y=yy*M;w=.6;u=(x%w)/w;stripe=smooth(.0,.012,u%.25)*smooth(.25,.238,u%.25);band=(np.floor(u*4)%2);base=col('c2a95a')*(1+.0*band[...,None]);rgb=np.ones((N,N,3))*base
+    M=2.4;x=xx*M;y=yy*M;w=.6;u=(x%w)/w;stripe=smooth(.0,.012,u%.25)*smooth(.25,.238,u%.25);band=(np.floor(u*4)%2);base=col('bcab55')*(1+.0*band[...,None]);rgb=np.ones((N,N,3))*base
     rgb*=(1+.028*(band*2-1))[...,None]
     # printed motif, one every 15 cm, offset from drop to drop
     cx=((x/.15+.5*np.floor(y/.2))%1-.5)*.15;cy=((y/.2)%1-.5)*.2;v=np.abs(cy+np.abs(cx)*.8-.0);chev=np.zeros((N,N))
@@ -38,7 +38,7 @@ def carpet(): # 1.2 m square of loop pile, each loop about 5 mm
         for di in (-1,0,1):
             i=i0+di;j=j0+dj;p=pts[j%n,i%n];px=p[...,0]+(i-i%n);py=p[...,1]+(j-j%n);d=np.hypot(gx-px,gy-py);m=d<best;second=np.where(m,best,np.minimum(second,d));idx=np.where(m,(j%n)*n+i%n,idx);dirx=np.where(m,gx-px,dirx);diry=np.where(m,gy-py,diry);best=np.where(m,d,best)
     r1=R.uniform(0,1,n*n)[idx];a=R.uniform(0,np.pi,n*n)[idx];hue=R.uniform(0,1,n*n)[idx];loop=np.clip(1-best*best*1.5,0,1);strand=np.sin((dirx*np.cos(a)+diry*np.sin(a))*17)*.5+.5
-    tone=np.where((hue<.62)[...,None],col('9c8340'),np.where((hue<.9)[...,None],col('7e6830'),col('bda55e')))
+    tone=np.where((hue<.62)[...,None],col('958643'),np.where((hue<.9)[...,None],col('776a33'),col('b3a55f')))
     shade=.5+.5*loop**.8;edge=smooth(.0,.22,second-best)
     rgb=tone*(shade*(.74+.26*edge)*(.86+.16*strand)*(.9+.2*r1))[...,None];walk=noise(150)*.5+noise(60)*.3;rgb*=(1+.045*walk+.03*noise(1))[...,None]
     h=(loop**.7*.0034+strand*.0005+r1*.0008)*(.6+.4*edge)+.0004*noise(1);save('carpet',rgb,h,.93-.05*strand,.62,M)
@@ -48,6 +48,9 @@ def ceiling(): # 2.4 m square, sixteen 60 cm mineral tiles in a painted metal gr
     rgb=np.ones((N,N,3))*col('cfc7a6')*(1+.03*t+.018*f)[...,None];rgb*=(1-.34*pit)[...,None];rgb=rgb*(1-np.array([.01,.035,.10])*np.clip(noise(55)-.7,0,2)[...,None]*.7)
     rgb=rgb*(1-bar[...,None])+col('ded8c0')*(1+.012*noise(12))[...,None]*bar[...,None];lip=smooth(.0118,.0128,g)*smooth(.0175,.0135,g);rgb*=(1-.42*lip)[...,None];screw=0
     h=.0016*bar-.0012*pit+.00022*f-.0012*smooth(.02,.013,g)*(1-bar);save('ceiling',rgb,h,(.9+.04*f)*(1-bar)+.42*bar,.8,M)
+def panelpaint(): # 1.2 m of eggshell-painted timber for skirting, door frames and picture rails
+    M=1.2;g=noise((1.2,60));br=noise((.8,14));rgb=np.ones((N,N,3))*col('b3a878')*(1+.02*br+.018*noise(90)+.008*fine(1,4))[...,None];chip=smooth(2.6,3.1,noise(9))*smooth(.2,1,noise(30));rgb=rgb*(1-chip[...,None])+col('6e5a3a')*chip[...,None]
+    save('panelpaint',rgb,.00006*g+.00009*br-.0004*chip,.46+.03*br+.3*chip,1.0,M)
 if __name__=='__main__':
     import sys
-    for n in sys.argv[1:] or ['wallpaper','carpet','ceiling']:globals()[n]();print(n)
+    for n in sys.argv[1:] or ['wallpaper','carpet','ceiling','panelpaint']:globals()[n]();print(n)

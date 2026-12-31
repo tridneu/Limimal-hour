@@ -9,7 +9,9 @@ function maze(pl,r,p){const N=pl.N,op=(i,j)=>pl.solid[j*N+i]=0;pl.solid.fill(1);
   for(let k=0;k<N*N*(p.loops??.07);k++){const i=r.int(1,N-2),j=r.int(1,N-2);if((i+j)%2)op(i,j)}for(let k=0;k<(p.rooms??5);k++){const w=r.int(1,p.rs||2),h=r.int(1,p.rs||2),i=r.int(1+w,N-2-w),j=r.int(1+h,N-2-h);for(let a=-w;a<=w;a++)for(let c=-h;c<=h;c++)op(i+a,j+c)}
   // side rooms: one cell off a corridor, behind a doorway
   pl.side=[];for(let t=0,k=0;t<400&&k<(p.sides??8);t++){const i=r.int(1,N-2),j=r.int(1,N-2);if(!pl.solid[j*N+i])continue;const o=[0,1,2,3].filter(d=>!pl.solid[(j+D[d][1])*N+i+D[d][0]]);if(o.length!==1)continue;op(i,j);pl.side.push([i,j,o[0]]);k++}}
-function random(pl,r,p){const N=pl.N,q=x=>x<(p.wall??.4)?1:x<(p.wall??.4)+(p.door??.12)?2:x<(p.wall??.4)+(p.door??.12)+(p.half||0)?3:0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(i<N-1)pl.set(i,j,0,q(r()));if(j<N-1)pl.set(i,j,2,q(r()))}pl.border()}
+function random(pl,r,p){const N=pl.N,q=x=>x<(p.wall??.4)?1:x<(p.wall??.4)+(p.door??.12)?2:x<(p.wall??.4)+(p.door??.12)+(p.half||0)?3:0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(i<N-1)pl.set(i,j,0,q(r()));if(j<N-1)pl.set(i,j,2,q(r()))}
+  // long corridors that cut right through, with rooms opening off both sides
+  for(const [ax,k] of p.lanes||[])for(let t=0;t<N;t++){const S=(a,b,d,v)=>ax?pl.set(b,a,d,v):pl.set(a,b,d,v);if(t<N-1)S(t,k,ax?2:0,0);for(const e of ax?[0,1]:[2,3]){const x=r();S(t,k,e,x<.7?1:x<.86?2:0)}}pl.border()}
 // a car park: lanes with parking bays on both sides, a strip of rooms along one wall
 export const lane=(i,j)=>j===1||j===4||j===7||j===10||i===0||i===6||i===12;
 function garage(pl,r,p,f){const N=pl.N;pl.border();for(let i=0;i<N;i++)pl.set(i,11,2,1);// a strip along the far wall: stairs at both ends, the attendant's lobby in between
