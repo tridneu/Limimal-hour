@@ -17,9 +17,9 @@ There are no menus. You wake up in the break room, where a computer handles your
 
 Phones are not supported.
 
-## Turning multiplayer on
+## Multiplayer
 
-GitHub Pages can only host files, so lobbies need the small relay in [`server/`](server/README.md). It runs on Cloudflare's free plan. Until its address is in `src/config.js`, the game is single-player.
+GitHub Pages can only host files, so lobbies need the small relay in [`server/`](server/README.md). It runs on Cloudflare's free plan. Its address is in `src/config.js`; with that left empty the game is single-player.
 
 ## Privacy
 

@@ -2,6 +2,8 @@
 
 A small relay that carries lobbies, voice and movement, so that players never see each other's addresses. It runs on Cloudflare's free plan.
 
+This copy of the game already has its server: every push to `main` redeploys it through `wrangler.jsonc` in the top folder. The steps below are for anyone running their own copy.
+
 ## Turn it on
 
 1. Make a free account at [cloudflare.com](https://dash.cloudflare.com/sign-up).
