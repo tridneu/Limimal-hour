@@ -159,14 +159,14 @@ def undying():
     s=Sculpt('undying','skin','cloth',rig='biped',gait='zombie',chase='shamble',idle='wait');B=mh(s,base('male','young','average','min',k=1.1),1.8,tone='#a8a184',pale=.35,vein=.9,hollow=1.1,shirt='#5d584c',pants='#2b2f3a',shoes='#151210',hair=('#1d1712',.06,260,1),eye='#cfdadb',iris='#93a5a8',eye_e=.08,dirt=1,wear=1.2,seed=14,warpfn=jaw_drop(.012),teeth_c='#b09a62',lips='#3d1d1a',paint=wounds(21,.3));return s
 @reg
 def beast5():
-    s=Sculpt('beast5','skin','cloth',tint='#6f4a58',tris=17000,rig='biped',gait='walk',chase='walk',idle='idle');B=mh(s,base('male','young','max','max',k=.8),2.7,dict(arm=1.08,f=1.15),tone='#7a5262',shirt='#1d1c22',pants='#17161b',shoes='#0c0b0d',only=NOHEAD,eyes_on=False,loose=.02,seed=15,wear=.15,vein=.6);N=B['N'];o=N['head']+V(0,.12,.05);r=1.5;s.on('neck').cap(N['neck'],N['head'],.1,.09,k=.04);s.on('head');s.ell(o+V(0,.05,-.03)*r,V(.09,.115,.115)*r);s.ell(o+V(0,.13,-.08)*r,V(.07,.1,.1)*r,k=.05);s.ell(o+V(0,-.03,.03)*r,V(.075,.06,.07)*r)
+    s=Sculpt('beast5','skin','cloth',tint='#6f4a58',tris=17000,rig='biped',gait='walk',chase='walk',idle='idle');B=mh(s,base('male','young','min','max',k=.55),2.7,dict(arm=1.08,f=1.15),tone='#7a5262',shirt='#141318',pants='#0f0e12',shoes='#070607',only=NOHEAD,eyes_on=False,loose=.026,seed=15,wear=.04,vein=.6);N=B['N'];o=N['head']+V(0,.12,.05);r=1.5;s.on('neck').cap(N['neck'],N['head'],.1,.09,k=.04);s.on('head');s.ell(o+V(0,.05,-.03)*r,V(.09,.115,.115)*r);s.ell(o+V(0,.13,-.08)*r,V(.07,.1,.1)*r,k=.05);s.ell(o+V(0,-.03,.03)*r,V(.075,.06,.07)*r)
     for q in(-1,1): s.ell(o+V(q*.055,.02,.075)*r,V(.022,.02,.022)*r,op=1,k=.015,c='#16080c');s.ball(o+V(q*.053,.02,.062)*r,.018*r,'#ffbe3d',.7,10);s.ball(o+V(q*.055,.02,.077)*r,V(.012,.0035,.006)*r,'#050202',0,6)
     for i in range(11):
         b='t%d'%i;a=(i/10-.5)*2.6;p0=o+V(np.sin(a)*.055,-.05,.02+np.cos(a)*.06)*r;s.bone(b,'head',p0);ln=.36+.14*np.cos(a*1.3);pts=[p0+V(np.sin(a)*(.02+.1*t*t)+.03*np.sin(t*7+i),-ln*t,.06*np.sin(t*3.2)+.04*np.cos(i+t*5)) for t in np.linspace(0,1,10)];s.bone(b+'e',b,pts[5]);s.on(b).path(pts[:6],.026*r,.016,k=.016);s.on(b+'e').path(pts[5:],.016,.005,k=.012)
         for j in range(2,9): s.on(b if j<5 else b+'e').ell(pts[j]+V(0,0,-.012),.0085,k=.006,c='#c99aa0')
     s.on('chest');c=N['chest'];s.path([V(0,N['neck'][1]-.02,.13),c+V(0,.05,.215),c+V(0,-.16,.24)],.014,.022,k=.006,c='#7c1420',m=1)
     for q in(-1,1): s.path([V(q*.07,N['neck'][1]+.0,.1),c+V(q*.09,.02,.21),c+V(q*.02,-.2,.245)],.022,.012,k=.01,c='#0d0c10',m=1)
-    return s.wrinkle(.004,50,14,['head'])
+    return s.wrinkle(.002,30,14,['head'])
 def ske(s,B,c='#dccfb0'):
     pass
 @reg
@@ -312,7 +312,7 @@ def spikebear():
         T=V(q*.26,.95,-.6);K=V(q*.32,.55,-.48);An=V(q*.3,.15,-.62);s.bone('thigh'+S,'hips',T);s.bone('shin'+S,'thigh'+S,K);s.bone('foot'+S,'shin'+S,An);s.on('thigh'+S).cap(T,K,.2,.13,k=.07);s.on('shin'+S).cap(K,An,.12,.09,k=.05);s.on('foot'+S).ell(An+V(0,-.07,.08),(.11,.075,.17),k=.04);[s.cone(An+V((i-2)*.04,-.09,.22),An+V((i-2)*.045,-.13,.32),.015,'#1a1613') for i in range(5)]
     return s.wrinkle(.012,24,25)
 def spider(name,tint,body,tex,legs=8,sc=1.,eye='#ff2a18',hand=False,hair=True):
-    s=Sculpt(name,tex,tint=tint,tris=18000,rig='spider');s.k=.04*sc;y=.75*sc;s.bone('body',None,V(0,y,0));s.bone('abdomen','body',V(0,y+.05*sc,-.25*sc));s.bone('head','body',V(0,y,.3*sc));s.on('body').ell((0,y,0),(.2*sc,.14*sc,.26*sc));s.on('abdomen').ell((0,y+.16*sc,-.58*sc),(.34*sc,.3*sc,.44*sc),k=.05*sc);s.on('head').ell((0,y,.3*sc),(.15*sc,.12*sc,.15*sc))
+    s=Sculpt(name,tex,h=.0075*sc,tint=tint,tris=24000,rig='spider');s.k=.04*sc;y=.75*sc;s.bone('body',None,V(0,y,0));s.bone('abdomen','body',V(0,y+.05*sc,-.25*sc));s.bone('head','body',V(0,y,.3*sc));s.on('body').ell((0,y,0),(.2*sc,.14*sc,.26*sc));s.on('abdomen').ell((0,y+.16*sc,-.58*sc),(.34*sc,.3*sc,.44*sc),k=.05*sc);s.on('head').ell((0,y,.3*sc),(.15*sc,.12*sc,.15*sc))
     for i in range(8): q=1 if i%2 else -1;j=i//2;s.on('head').ball((q*(.028+.032*(j%2))*sc,y+(.045+.028*(j//2))*sc,(.435-.02*(j%2)-.02*(j//2))*sc),(.02-.003*j)*sc,eye,.8,6)
     for q in(-1,1): s.on('head').cap((q*.05*sc,y-.04*sc,.4*sc),(q*.055*sc,y-.13*sc,.46*sc),.038*sc,.024*sc,k=.02*sc);s.cone((q*.055*sc,y-.12*sc,.46*sc),(q*.03*sc,y-.25*sc,.43*sc),.02*sc,'#120b0a',7);s.path([(q*.11*sc,y-.02*sc,.36*sc),(q*.19*sc,y+.03*sc,.5*sc),(q*.16*sc,y-.12*sc,.6*sc)],.024*sc,.014*sc,k=.015*sc)
     for i in range(legs):
@@ -323,9 +323,9 @@ def spider(name,tint,body,tex,legs=8,sc=1.,eye='#ff2a18',hand=False,hair=True):
             for t in range(16): p,qv=(A,E) if t%2 else (E,M);c=L(p,qv,R.random());v=R.normal(0,1,3);v/=np.linalg.norm(v);s.on(f'legA{i}' if t%2 else f'legB{i}').cone(c,c+(v*.6+V(0,.4,0))*.11*sc,.004*sc,'#0b0808',3)
     if hair:
         for t in range(120): v=R.normal(0,1,3);v/=np.linalg.norm(v);v[1]=abs(v[1]);c=V(0,y+.16*sc,-.58*sc)+v*V(.33,.29,.43)*sc;s.on('abdomen').cone(c,c+(v+V(0,0,-.5))*.1*sc,.005*sc,'#0b0808',3)
-    return s.wrinkle(.006*sc,30/sc,26)
+    return s.wrinkle(.0025*sc,14/sc,26)
 @reg
-def aranea(): return spider('aranea','#5a4840',0,'fur',8,1.45,hand=True)
+def aranea(): return spider('aranea','#5a4840',0,'chitin',8,1.45,hand=True)
 @reg
 def moonmite(): return spider('moonmite','#c9c4bb',0,'moon',10,.75,'#9fe6ff',hair=False)
 @reg
@@ -337,13 +337,13 @@ def centipede():
     s.on('seg0');s.ell((0,.38,.2),(.19,.12,.17),c='#8a2c18');[s.path([(q*.1,.34,.3),(q*.2,.32,.48),(q*.06,.3,.6)],.036,.01,c='#2a0f0a',k=.012) for q in(-1,1)];[s.path([(q*.07,.45,.32),(q*.25,.75,.6),(q*.5,.8,.95)],.012,.004,c='#a5602a',k=.01) for q in(-1,1)];[s.ball((q*(.07+.03*j),.43-.02*j,.33-.02*j),.022,'#ffd23a',.7,6) for q in(-1,1) for j in(0,1)];return s.wrinkle(.004,30,27)
 @reg
 def worm():
-    s=Sculpt('worm','flesh',tint='#c79a86',tris=16000,rig='chain',burrow=1);s.k=.06;n=10;prev=None
+    s=Sculpt('worm','flesh','bone',h=.012,tint='#c79a86',tris=22000,rig='chain',burrow=1);s.k=.06;n=10;prev=None
     for i in range(n):
         z=-.55*i;b=f'seg{i}';s.bone(b,prev,V(0,.55,z));prev=b;s.on(b);w=1-.55*(i/n)**2;[s.ell((0,.55,z+.14-.18*j),(.52*w,.5*w,.14),k=.07,c=None if j%2 else '#8f5a4c') for j in range(3)]
     s.on('seg0');s.ell((0,.55,.42),(.4,.38,.4),op=1,k=.05,c='#3c0808')
     for r_,z,m in((.42,.24,22),(.35,.12,18),(.27,.0,14)):
-        for i in range(m): a=i/m*6.28;c,q=np.cos(a),np.sin(a);s.cone((c*r_,.55+q*r_*.96,z),(c*r_*.62,.55+q*r_*.6,z+.13),.032,'#e0cfa2',6)
-    return s.wrinkle(.012,20,28)
+        for i in range(m): a=i/m*6.28;c,q=np.cos(a),np.sin(a);s.cone((c*r_,.55+q*r_*.96,z),(c*r_*.62,.55+q*r_*.6,z+.13),.032,'#efe4c8',12,m=1)
+    return s.wrinkle(.006,9,28)
 @reg
 def deathmoth():
     s=Sculpt('deathmoth','fur',tint='#8b7b68',tris=12000,rig='moth',fly=1);s.k=.03;s.bone('body',None,V(0,0,0));s.bone('wingL','body',V(.08,.05,.05));s.bone('wingR','body',V(-.08,.05,.05));s.bone('head','body',V(0,.03,.24));s.on('body').ell((0,0,.05),(.12,.12,.17));s.ell((0,-.02,-.28),(.1,.1,.28),k=.05);[s.ell((0,-.02,-.12-.09*i),(.105-.01*i,.105-.01*i,.02),k=.015,c='#3c322a') for i in range(5)];s.on('head').ell((0,.03,.25),(.085,.08,.085));[s.ball((q*.06,.05,.29),(.04,.045,.04),'#d8231a',.45,8) for q in(-1,1)];s.path([(0,-.02,.32),(0,-.1,.38),(0,-.16,.34),(0,-.13,.29)],.012,.005,k=.006,c='#1a1210')
@@ -398,11 +398,11 @@ def amalgam():
     return s.wrinkle(.012,20,30)
 @reg
 def thing7():
-    s=Sculpt('thing7','tar','skin',tint='#22333a',tris=20000,h=.05,rig='chain',swim=1);s.k=.4;n=9;prev=None;sc=1
+    s=Sculpt('thing7','tar','bone',tint='#22333a',tris=26000,h=.036,rig='chain',swim=1);s.k=.4;n=9;prev=None;sc=1
     for i in range(n): z=-1.7*i;b=f'seg{i}';s.bone(b,prev,V(0,0,z));prev=b;s.on(b);w=np.interp(i,[0,1,3,6,8],[1.3,1.6,1.5,.75,.3]);s.ell((0,0,z),(w,w*.85,1.35));s.ell((0,w*.8,z-.2),(.1,.5*w,.5),k=.2)
-    s.on('seg0');s.ell((0,-.1,1.1),(1.2,1.05,1.3));s.ell((0,-.35,2.1),(1.05,.55,1.3),op=1,k=.15,c='#2a0a10');[s.cone((np.sin(a)*1.02,-.35+np.cos(a)*.52,1.55+.55*np.cos(a*.5)**2),(np.sin(a)*.8,-.35+np.cos(a)*.12,1.75+.5*np.cos(a*.5)**2),.075,'#d6d2b8',6) for a in np.linspace(0,6.28,34)]
+    s.on('seg0');s.ell((0,-.1,1.1),(1.2,1.05,1.3));s.ell((0,-.35,2.1),(1.05,.55,1.3),op=1,k=.15,c='#2a0a10');[s.cone((np.sin(a)*1.02,-.35+np.cos(a)*.52,1.55+.55*np.cos(a*.5)**2),(np.sin(a)*.8,-.35+np.cos(a)*.12,1.75+.5*np.cos(a*.5)**2),.075,'#e8e2cc',12,m=1) for a in np.linspace(0,6.28,34)]
     for q in(-1,1): [s.ball((q*(.98-.12*j),.45+.16*j,.95-.45*j),.13-.03*j,'#d6ff6a',.9,8) for j in range(3)];s.on('seg2');s.ell((q*2.,-.3,-3.2),(1.1,.09,.65),rot=(0,q*.5,-q*.25),k=.3);s.on('seg0')
-    s.path([(0,.9,.9),(0,1.9,1.5),(0,2.1,2.6),(0,1.6,3.2)],.06,.03,k=.08);s.ball((0,1.45,3.25),.17,'#b6fff0',1,9);[s.path([(x,-1.,1.),(x*1.3,-2.2,.7),(x*1.5+.2,-3.4,1.3),(x*1.7,-4.4,.8)],.12,.03,k=.15) for x in(-.7,-.25,.25,.7)];return s.wrinkle(.05,5,31)
+    s.path([(0,.9,.9),(0,1.9,1.5),(0,2.1,2.6),(0,1.6,3.2)],.06,.03,k=.08);s.ball((0,1.45,3.25),.17,'#b6fff0',1,9);[s.path([(x,-1.,1.),(x*1.3,-2.2,.7),(x*1.5+.2,-3.4,1.3),(x*1.7,-4.4,.8)],.12,.03,k=.15) for x in(-.7,-.25,.25,.7)];return s.wrinkle(.03,1.6,31)
 @reg
 def jellyfish():
     s=Sculpt('jellyfish','plastic',tint='#7fb8d8',tris=12000,h=.014,rig='jelly',swim=1,glow=1);s.k=.05;s.bone('body',None,V(0,1.6,0));s.on('body').ell((0,1.7,0),(.55,.42,.55));s.ell((0,1.45,0),(.47,.4,.47),op=1,k=.05,c='#3a6f9a');[s.ell((np.sin(a)*.17,1.82,np.cos(a)*.17),(.1,.06,.1),c='#ff9ad0') for a in np.linspace(0,4.7,4)]
