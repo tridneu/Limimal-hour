@@ -31,7 +31,7 @@ Skin-stealers imitate the people in the lobby. To do that, each player's game ke
 
 - The relay checks speed, teleporting, reach, clocks and message floods, keeps everybody's health, decides which levels a lobby may enter, and signs progress so that an edited save is refused.
 - Every player's game also checks the others against the walls of the level, which catches flying and walking through walls.
-- The owner of the game can remove, mute and ban players and use a few powers. The server checks the owner's pass on every action, so nobody gets that by editing their copy.
+- The owner of the game has a panel with nine pages: players, own powers, levels, the world (light, gravity, weather, fog, time, music), monsters, tricks, announcements, lobbies and bans. The server checks the owner's pass on every action, so nobody gets that by editing their copy.
 - Saves stay on the device, encrypted with a key the browser will not export, in two copies. An edited or swapped-in save is replaced by the last good one. Health is never saved.
 
 No browser game can be made impossible to cheat. Someone can change the game running on their own machine, and the player hosting a lobby still controls its monsters. What the checks do is stop that reaching other people for long.
@@ -44,7 +44,7 @@ No browser game can be made impossible to cheat. Someone can change the game run
 | Generators, baked 3D lighting, surfaces | `src/generators.js`, `src/level.js`, `src/lightvolume.js`, `src/materials.js` |
 | What makes each level look like itself | `src/detail.js` (one recipe per level), `src/kit.js` (fittings and small scenes), `src/props.js`, `src/props2.js`, `src/scans.js`, `src/fx.js` (weather, dust, flames) |
 | Break room, computer, lift | `src/hub.js` |
-| Owner panel | `src/owner.js`, `server/owner.js` |
+| Owner panel | `src/owner.js`, `src/powers.js`, `server/owner.js` |
 | Movement and collision | `src/locomotion.js`, `src/world.js` |
 | Creatures: thinking, animation, habits, belongings | `src/ai.js`, `src/monsters.js`, `src/motion.js`, `src/acting.js`, `src/gear.js` |
 | Player body | `src/avatar.js` |

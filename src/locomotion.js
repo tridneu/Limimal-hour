@@ -6,7 +6,7 @@ const V=()=>new THREE.Vector3();
 export const PHYS=Object.freeze({hand:.05,head:.14,body:.13,bodyDrop:.54,bodyLow:.28,arm:1.4,unstick:1,slip:.03,velLimit:.4,maxJump:6.6,maxRun:7,jumpMul:1.14,history:.11,maxFall:30,walk:3.9});
 const a=V(),b=V(),c=V(),d=V(),e=V(),mv=V(),end=V(),first=V(),up=V();
 export class Locomotion{
-  constructor(rig,cam){this.rig=rig;this.cam=cam;this.vel=V();this.hands=[0,1].map(()=>({raw:V(),last:V(),touch:false,was:false,off:V(),vis:V(),n:V(),surf:0,hv:V(),prevRaw:V(),cool:0}));this.lastHead=V();this.head=V();this.hist=[];this.ht=0;this.g=9.81;this.world=null;this.lastPos=V();this.grounded=false;this.onTouch=null;this.swim=false;this.frozen=false;this.drop=PHYS.bodyDrop;this.still=0;this.pow={fly:0,ghost:0,speed:1,arms:1}}
+  constructor(rig,cam){this.rig=rig;this.cam=cam;this.vel=V();this.hands=[0,1].map(()=>({raw:V(),last:V(),touch:false,was:false,off:V(),vis:V(),n:V(),surf:0,hv:V(),prevRaw:V(),cool:0}));this.lastHead=V();this.head=V();this.hist=[];this.ht=0;this.g=9.81;this.world=null;this.lastPos=V();this.grounded=false;this.onTouch=null;this.swim=false;this.frozen=false;this.drop=PHYS.bodyDrop;this.still=0;this.pow={fly:0,ghost:0,speed:1,arms:1,jump:1};this.slick=false}
   get run(){return PHYS.maxRun*this.pow.speed} get armLen(){return PHYS.arm*this.pow.arms}
   setWorld(w,g=9.81){this.world=w;this.g=g}
   teleport(p,yaw=0){this.rig.position.set(0,0,0);this.rig.rotation.set(0,yaw,0);this.rig.updateMatrixWorld(true);this.headPos(a);this.rig.position.set(p.x-a.x,p.y-a.y,p.z-a.z);this.vel.set(0,0,0);this.reset()}
@@ -37,7 +37,7 @@ export class Locomotion{
     const both=this.hands.every(h=>h.hit||h.was);mv.copy(mvs[0]).add(mvs[1]);if(both)mv.multiplyScalar(.5);
     if(!moving)mv.set(0,0,0);
     // arms can only drag the body so fast, however hard they are swung
-    {const l=Math.hypot(mv.x,mv.z),cap=this.run*1.12*dt;if(l>cap){mv.x*=cap/l;mv.z*=cap/l}const up=PHYS.maxJump*(1+.3*(this.pow.speed-1))*1.15*dt;if(mv.y>up)mv.y=up}
+    {const l=Math.hypot(mv.x,mv.z),cap=this.run*1.12*dt;if(l>cap){mv.x*=cap/l;mv.z*=cap/l}const up=PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump*1.15*dt;if(mv.y>up)mv.y=up;if(this.slick){mv.x*=.28;mv.z*=.28}}
     this.ht=cnt?.4:Math.max(0,this.ht-dt);
     // the head may never pass through geometry
     a.copy(this.head).add(mv).sub(this.lastHead);
@@ -48,7 +48,7 @@ export class Locomotion{
       if(this.sweep(h.last,PHYS.hand,a,end,!both)){h.last.copy(end);h.hit=true;h.n.fromArray(this._n);h.surf=this._s}else h.last.copy(h.cur);h.raw.sub(mv)}
     // momentum on release
     const vNow=b.copy(this.rig.position).sub(this.lastPos).divideScalar(dt);this.lastPos.copy(this.rig.position);if(vNow.length()<14*this.pow.speed){const v=vNow.clone();v.dt=dt;this.hist.push(v);let T=0;for(const o of this.hist)T+=o.dt;while(T>PHYS.history&&this.hist.length>3)T-=this.hist.shift().dt}
-    if(opt.hands!==false){const any=this.hands[0].hit||this.hands[1].hit;if(any&&moving){c.set(0,0,0);let T=0;for(const v of this.hist){c.addScaledVector(v,v.dt);T+=v.dt}c.divideScalar(T||1);const l=c.length();if(l>PHYS.velLimit)this.vel.copy(c).multiplyScalar(Math.min(PHYS.jumpMul*(1+.35*(this.pow.speed-1)),PHYS.maxJump*(1+.3*(this.pow.speed-1))/l));this.capRun(1)}
+    if(opt.hands!==false){const any=this.hands[0].hit||this.hands[1].hit;if(any&&moving){c.set(0,0,0);let T=0;for(const v of this.hist){c.addScaledVector(v,v.dt);T+=v.dt}c.divideScalar(T||1);const l=c.length();if(l>PHYS.velLimit)this.vel.copy(c).multiplyScalar(Math.min(PHYS.jumpMul*(1+.35*(this.pow.speed-1))*this.pow.jump,PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump/l));this.capRun(1)}
       for(const h of this.hands){if(h.hit){a.copy(h.cur).sub(h.last);if(a.length()>PHYS.unstick&&w.los(this.head,h.cur,.04)){h.last.copy(h.cur);h.hit=false}}
         h.hv.copy(h.raw).sub(h.prevRaw).divideScalar(dt);h.prevRaw.copy(h.raw);h.cool-=dt;
         if(h.hit&&!h.was&&h.cool<0){h.cool=.09;this.onTouch?.(h,Math.min(1,h.hv.length()/4))}h.was=h.hit;h.touch=h.hit;h.vis.copy(h.last);
@@ -59,6 +59,6 @@ export class Locomotion{
   fly(dt,opt){a.copy(opt.fly||c.set(0,0,0)).multiplyScalar(6*this.pow.speed);this.vel.lerp(a,1-Math.exp(-dt*8));const n=Math.max(1,Math.ceil(this.vel.length()*dt/.09));for(let i=0;i<n;i++){this.rig.position.addScaledVector(this.vel,dt/n);if(!this.pow.ghost)this.collide(dt/n,opt)}this.grounded=false;this.swim=false;this.rig.updateMatrixWorld(true);this.headPos(this.head);const y=Math.max(this.world.yMin+2,Math.min(120,this.head.y));if(y!==this.head.y){this.rig.position.y+=y-this.head.y;this.rig.updateMatrixWorld(true);this.headPos(this.head)}this.lastHead.copy(this.head);this.lastPos.copy(this.rig.position);this.hist.length=0;if(opt.hands!==false){this.rig.updateMatrixWorld(true);for(const h of this.hands){this.clampHand(h,a);h.last.copy(a).addScaledVector(this.vel,dt);h.vis.copy(h.last);h.prevRaw.copy(h.raw);h.hit=h.was=h.touch=false}}}
   capRun(k){const l=Math.hypot(this.vel.x,this.vel.z);if(l>this.run){const q=1-k+k*this.run/l;this.vel.x*=q;this.vel.z*=q}}
   collide(dt,opt){const w=this.world;this.rig.updateMatrixWorld(true);this.headPos(this.head);this.grounded=false;for(let it=0;it<3;it++){let any=false;for(let k=0;k<3;k++){const D=opt.drop??PHYS.bodyDrop,r=k?PHYS.body:PHYS.head,h=w.closest(this.head.x,this.head.y-(k===1?D:k?D*.52:0),this.head.z),p=r-h.d;if(p>0){any=true;const q=Math.min(p,.3);this.rig.position.x+=h.nx*q;this.rig.position.y+=h.ny*q;this.rig.position.z+=h.nz*q;this.head.x+=h.nx*q;this.head.y+=h.ny*q;this.head.z+=h.nz*q;const v=this.vel.x*h.nx+this.vel.y*h.ny+this.vel.z*h.nz;if(v<-15)this.onSplat?.(v);if(v<0){this.vel.x-=v*h.nx;this.vel.y-=v*h.ny;this.vel.z-=v*h.nz}
-          if(h.ny>.55){this.grounded=true;const f=Math.exp(-(h.s===5&&this.world.icy?.6:opt.hands===false?7:this.ht>0?.2:6)*dt/3);this.vel.x*=f;this.vel.z*=f}}}if(!any)break}}
-  walk(dt,o){const s=PHYS.walk*(o.run?1.5:1)*(o.slow??1)*this.pow.speed;a.set(o.x,0,o.z);if(a.lengthSq()>1)a.normalize();a.multiplyScalar(s);const k=1-Math.exp(-(this.grounded||this.swim?9:2.2)*dt);this.vel.x+=(a.x-this.vel.x)*k;this.vel.z+=(a.z-this.vel.z)*k;if(o.jump&&this.grounded)this.vel.y=Math.min(5.2,Math.sqrt(2*this.g*1.15));if(this.swim&&(o.jump||o.up))this.vel.y+=9*dt}
+          if(h.ny>.55){this.grounded=true;const f=Math.exp(-(h.s===5&&this.world.icy||this.slick?.6:opt.hands===false?7:this.ht>0?.2:6)*dt/3);this.vel.x*=f;this.vel.z*=f}}}if(!any)break}}
+  walk(dt,o){const s=PHYS.walk*(o.run?1.5:1)*(o.slow??1)*this.pow.speed;a.set(o.x,0,o.z);if(a.lengthSq()>1)a.normalize();a.multiplyScalar(s);const k=1-Math.exp(-(this.slick?.7:this.grounded||this.swim?9:2.2)*dt);this.vel.x+=(a.x-this.vel.x)*k;this.vel.z+=(a.z-this.vel.z)*k;if(o.jump&&this.grounded)this.vel.y=Math.min(5.2,Math.sqrt(2*Math.max(0,this.g)*1.15))*this.pow.jump;if(this.swim&&(o.jump||o.up))this.vel.y+=9*dt}
 }
