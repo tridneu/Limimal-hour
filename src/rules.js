@@ -12,7 +12,7 @@ export const MODES={
   hard:{name:'HARD',mimics:[3,3,3,3,3,3,3,3,3,3,3],others:2,notice:1.25,search:1.6,presence:1.15,mimicTemper:1.7,hides:.55,light:.72,cutoff:1,reward:2}};
 export const mode=h=>h?MODES.hard:MODES.normal;
 // walking and running speed of each creature, metres a second. Before 1 January 2027: Unknown Presence 1.1 / 4.5, clump 0 / 4.4
-export const SPEED={skinstealer:[1.1,4.5],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};
+export const SPEED={stalker:[1.1,4.5],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};
 // what lives where besides the mimics: [model, name, behaviour, options, how many in Normal]
 const PRESENCE={range:21,stalk:.25,cut:.45,ramp:1,quick:1.6,apart:1},CLUMP={range:38,fov:-.75,keen:2.4,stalk:0,cut:.2,memory:20,searchFor:30,quick:1.7,ramp:.4};
 export const CAST=[
@@ -27,7 +27,9 @@ export const CAST=[
   [['aranea','Aranea Membri','ambush',{},1]],
   [['hound','Hound','eyes',{},2]],
   [['worm','Bumper Crop Worm','burrow',{},1]]];
-export const MIMIC=['skinstealer','Mimic','mimic',{}];
+// how long a mimic takes to change from one of you into itself, in seconds: it stands still all that time
+export const CHANGE=1.25;
+export const MIMIC=['stalker','Mimic','mimic',{}];
 export const GRACE=60,      // seconds before any mimic may show itself
   CHASERS=2,                // how many may run after the same player at once
   PUZZLE={levers:5,fuses:5};

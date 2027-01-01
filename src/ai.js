@@ -1,6 +1,6 @@
 // Monster minds. Only the room's host runs this; everyone else receives positions and checks them.
 // Each creature has its own kind, walks real paths over every floor, turns with weight, and moves only the way it faces.
-import * as THREE from '../vendor/three.module.js';import {clamp,lerp} from './util.js';import {FAR} from './nav.js';import {surge,stroke,REAL} from './mimic.js';import {SPEED,GRACE,CHASERS,mode} from './rules.js';export {SPEED};
+import * as THREE from '../vendor/three.module.js';import {clamp,lerp} from './util.js';import {FAR} from './nav.js';import {surge,stroke,REAL} from './mimic.js';import {SPEED,GRACE,CHANGE,CHASERS,mode} from './rules.js';export {SPEED};
 const V=THREE.Vector3,d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),turn=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),t0=new V(),t1=new V();
 // hitboxes: body radius, height and how far past the body an attack reaches, in metres
 const BODY={thing7:[2.9,3,.5],worm:[1,1.2,.6],hound:[.42,1.2,.5],aranea:[.75,1.5,.6],clump:[.6,1.3,.65],smiler:[.35,1.9,.45],duller:[.32,2.4,.95]};
@@ -116,14 +116,16 @@ export class Brain{
   b_ambush(m,P,n,dn,dt){if(m.mem>0||m.st==='search'||m.st==='chase'||m.st==='trail')return this.b_hunt(m,P,n,dn,dt);if(n&&(dn<6.5&&this.lv.world.los({x:m.p.x,y:m.p.y+.8,z:m.p.z},n.head)||dn<11&&n.talk>.4)){m.tgt=n.id;m.mem=9;m.sight=1.5;(m.ls??=new V()).copy(n.head);m.st='chase';m.act=.7;m.cool=Math.max(m.cool,.5);return}
     m.t-=dt;if(m.cv){if(this.steer(m,m.cv,m.sp[0]*1.7*this.ks,dt,2,.6)){m.cv=null;m.t=18+this.R()*12}else if(m.fail>2)m.cv=null;return}if(m.t<0&&n){const T=this.track.get(n.id),v=T?.v||t0.set(0,0,0);m.cv=this.pick(n.head,9,17,q=>this.lv.world.los(n.head,{x:q.x,y:q.y+1,z:q.z})?null:(q.x-n.head.x)*v.x*.1+(q.z-n.head.z)*v.z*.1-d2(q,m.p)*.05,18);m.t=6;return}this.still(m,dt);if(n&&dn<16)this.face(m,n.head.x,n.head.z,dt,1)}
   // one of you, until you are close enough and nobody else is looking
-  b_mimic(m,P,n,dn,dt){if(!m.dis){m.rage-=dt;if(m.rage>0&&m.rest<=0)return this.b_hunt(m,P,n,dn,dt);
+  b_mimic(m,P,n,dn,dt){if(!m.dis){
+      // the change itself: it stands where it is, and looks at you
+      if(m.turn>0){m.turn-=dt;m.hunt=1;this.still(m,dt);const p=P.find(q=>q.id===m.tgt)||n;if(p)this.face(m,p.head.x,p.head.z,dt,4);return}m.rage-=dt;if(m.rage>0&&m.rest<=0)return this.b_hunt(m,P,n,dn,dt);
       if(m.spare)return this.b_spare(m,P,n,dn,dt);
       // the game is up: out of sight first, and only then somebody else
       const A=this.all;if(!this.watched(m,A,.2,40)&&!A.some(p=>p.head.distanceTo(m.p)<7)){m.un+=dt;if(m.un>1.2){m.dis=1;m.near=0;m.st='patrol';m.cv=null;m.un=0;m.lc=14+this.R()*10;return}}else m.un=0;if(!m.cv||m.fail>1){m.cv=this.cover(m,A,20);m.fail=0;if(!m.cv)return this.wander(m,dt,[])}if(this.steer(m,m.cv,m.sp[1]*.8*this.ks,dt,2)){if(this.watched(m,A))m.cv=null;this.still(m,dt)}return}
     // the friend it has picked: whoever is furthest from the others
     if(!m.pt||this.time>m.pt||!P.some(p=>p.id===m.who)){let b=null,v=-1e9;for(const p of P){const s=clamp(this.lone(p,P),0,14)*1.2-m.p.distanceTo(p.head)*.6-(this.m.some(o=>o!==m&&o.dis&&o.who===p.id)?20:0);if(s>v){v=s;b=p}}m.who=b?.id;m.pt=this.time+12}const f=P.find(p=>p.id===m.who)||n,df=f?m.p.distanceTo(f.head):1e9,crowd=n?P.filter(p=>p.head.distanceTo(m.p)<9).length:0;m.lc=(m.lc??24+m.i*13)-dt*this.rule.mimicTemper;
     if(m.spare){m.dis=0;m.act=0;return}
-    if(n&&dn<(this.hard?6:4.6)&&this.bold(m)&&this.sees(m,n,7,-1)&&(crowd<(this.hard?3:2)||m.near>30/this.rule.mimicTemper)){this.boldest=this.time;m.dis=0;m.act=1.1;m.cool=1.4;m.rage=17*this.rule.search;m.st='chase';m.tgt=n.id;m.mem=10;m.sight=2;m.lure=0;(m.ls??=new V()).copy(n.head);return}
+    if(n&&dn<(this.hard?6:4.6)&&this.bold(m)&&this.sees(m,n,7,-1)&&(crowd<(this.hard?3:2)||m.near>30/this.rule.mimicTemper)){this.boldest=this.time;m.dis=0;m.act=0;m.turn=CHANGE;m.cool=CHANGE+.5;m.rage=17*this.rule.search;m.st='chase';m.tgt=n.id;m.mem=10;m.sight=2;m.lure=0;(m.ls??=new V()).copy(n.head);return}
     // luring: waits round a corner, out of sight, and calls
     if(m.lure){m.lt-=dt;if(!f||m.lt<0||df>34){m.lure=0;m.call=0;m.lc=38+this.R()*25;m.cv=null}else if(m.cv){m.call=0;if(this.steer(m,m.cv,clamp(m.pace?.[0]||1.6,1.2,2.3),dt,2)||m.fail>1){m.cv=null;m.fail=0}return}else{m.call=1;this.still(m,dt);this.face(m,f.head.x,f.head.z,dt,1.5);if((m.lm-=dt)<0){m.lm=6+this.R()*6;m.cv=this.pick(m.p,1.6,4.5,q=>P.some(p=>this.lv.world.los(p.head,{x:q.x,y:q.y+1,z:q.z},.05))?null:-d2(q,f.head)*.2+this.R()*2,12)}if(df<7&&this.R()<dt*.35)m.wave=1.9;m.wave=Math.max(0,(m.wave||0)-dt);return}}
     if(f&&m.lc<0&&df<26&&!this.watched(m,P,.5,30)){const g=this.pick(f.head,8,16,q=>{for(const p of P)if(this.lv.world.los(p.head,{x:q.x,y:q.y+1.3,z:q.z},.05))return null;const l=this.lv.vol?.lum?.(q.x,q.y+1.2,q.z)??.3;return-d2(q,m.p)*.15-l*2+Math.min(8,...P.filter(p=>p!==f).map(p=>p.head.distanceTo(q)),8)*.3},20);m.lc=8;if(g){m.lure=1;m.cv=g;m.lt=34;m.lm=7+this.R()*5;m.rp=0;return}}

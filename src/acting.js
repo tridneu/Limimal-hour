@@ -31,7 +31,7 @@ drum:[2.4,(R,u)=>{const k=bell(u,1);both(R,g=>[[g*.35,-.7,.5],[-g*.1,-.1+.5*Math
 // manner: idle habits, how the body carries itself (c: stood, w: walking, h: hunting), and preferred attacks
 const none=()=>{};
 export const STYLE={
-skinstealer:{f:['crack','spasm','sniff','flip','shrug'],h:(R,t,k)=>turn(R,HEAD,0,0,.22*S(t*2.1)*k),a:['bite','grab','swipe']},
+stalker:{f:['crack','spasm','sniff','about','crack'],h:(R,t,k)=>turn(R,HEAD,0,0,.22*S(t*2.1)*k),a:['bite','grab','swipe']},
 faceling:{f:['hands','watch','about','scratch'],c:(R,t)=>turn(R,HEAD,0,0,.32*S(t*.23)),h:(R,t,k)=>{both(R,g=>[[g*.16,-1,.02],[g*.1,-1,.06]],k*.8);turn(R,HEAD,-.05,0,.35*k)},a:['grab','slam']},
 duller:{f:['spasm','stretch'],c:(R,t)=>{turn(R,TOP,.06*S(t*.7),0,.09*S(t*.45));both(R,g=>[[g*(.2+.1*S(t*.6+g)),-1,.1*S(t*.5+g)],[g*.05,-1,.25+.2*S(t*.7+g)]],.6)},h:(R,t,k)=>turn(R,HEAD,0,0,.5*S(t*1.3)*k),a:['reach','slam']},
 silhouette:{f:['crack'],c:(R,t)=>turn(R,HEAD,.12,0,.28*S(t*.19)),h:(R,t,k)=>both(R,g=>[[g*.25,-1,-.15],[g*.2,-1,-.25]],k),a:['reach','bite']},

@@ -1,6 +1,6 @@
 // What touches what: groups of shapes that hold together, and which of those are not connected to anything that stands. Used by floating.mjs and parts.mjs
 import {near} from '../src/trimesh.js';
-export const TOL=.018;
+export const TOL=.02;
 // a handful of points on the skin of a shape, in the world; for meshes one list for each part that hangs together
 export function points(o){const R=o.r,W=(x,y,z)=>R?[o.x+R[0]*x+R[3]*y+R[6]*z,o.y+R[1]*x+R[4]*y+R[7]*z,o.z+R[2]*x+R[5]*y+R[8]*z]:[o.x+x,o.y+y,o.z+z];
   if(o.t===0){const P=[],c=h=>Math.min(40,Math.max(2,Math.ceil(h*2/.12))),a=c(o.hx),b=c(o.hy),d=c(o.hz);let st=1;while((a+1)*(b+1)*(d+1)/st>2500)st++;let q=0;for(let i=0;i<=a;i++)for(let j=0;j<=b;j++)for(let k=0;k<=d;k++)if((i===0||i===a||j===0||j===b||k===0||k===d)&&q++%st===0)P.push(W((i/a*2-1)*o.hx,(j/b*2-1)*o.hy,(k/d*2-1)*o.hz));return[[0,P]]}

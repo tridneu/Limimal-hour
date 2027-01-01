@@ -3,7 +3,7 @@
 // node tests/stuck.mjs [levels] [layouts] [minutes]
 import {level,V} from './load.mjs';import {Brain} from '../src/ai.js';import {RNG} from '../src/util.js';
 const list=process.argv[2]?process.argv[2].split(',').map(Number):Array.from({length:11},(_,i)=>i),seeds=+(process.argv[3]||3),mins=+(process.argv[4]||2);let bad=0;
-for(const n of list)for(let s=1;s<=seeds;s++){const lv=await level(n,s*104729+n),N=lv.nav,r=RNG(s*17+n),b=new Brain(lv,r),dt=1/40,ok=[];for(let k=0;k<N.y.length;k++)if(N.ok(k))ok.push(k);const edge=ok.filter(k=>N.c[k]<.34),M=['skinstealer',[1.5,4.3],'mimic'];
+for(const n of list)for(let s=1;s<=seeds;s++){const lv=await level(n,s*104729+n),N=lv.nav,r=RNG(s*17+n),b=new Brain(lv,r),dt=1/40,ok=[];for(let k=0;k<N.y.length;k++)if(N.ok(k))ok.push(k);const edge=ok.filter(k=>N.c[k]<.34),M=['stalker',[1.5,4.3],'mimic'];
   b.m=[0,1,2].map(i=>b.born(i,N.pos(ok[r()*ok.length|0],new V()),M));b.m.forEach(m=>m.rest=0);
   const P=[0,1].map(i=>({id:i,head:new V(),dir:new V(0,0,1),vel:0,lamp:true,talk:0,safe:0,ground:true})),place=p=>{const q=N.pos(ok[r()*ok.length|0],new V());p.head.set(q.x,q.y+(r()<.25?2.2:.7),q.z);p.vel=0};P.forEach(place);
   let worst=0,where='',drops=0,frees=0,walked=0,off=0,rate=0,spin=0;const S=b.m.map(m=>({p:m.p.clone(),t:0,L:m.p.clone(),y:m.yaw}));

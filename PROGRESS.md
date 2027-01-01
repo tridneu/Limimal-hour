@@ -62,3 +62,4 @@ Trial Mod, Mod, Admin: codes, panels, cheat alerts with replay, reports, limits,
 ## Done on 1 January
 - Solid shapes follow the drawn mesh: all 782 objects within 1 cm (small) or 2 cm (large), tests/hitboxes.mjs
 - New player: the hazmat suit, 15 finger joints a hand, fingers wrap around what they hold, src/fingers.js, tools/player_mesh.py
+- The mimic's true form is the Hollow Stalker. It tears out of the suit in 1.25 s (src/main.js torn, CHANGE in src/rules.js), keeps its bent posture (keep in tools/stalker_joints.json) and runs on the tips of its claws

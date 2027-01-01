@@ -22,3 +22,4 @@
 - **ONNX Runtime Web** by Microsoft, MIT, in `vendor/ort`.
 
 The player's hazmat suit was made by the owner of this game (Meshy, image to 3D). Skeleton, weights, lighter versions and cuffs: tools/player_mesh.py.
+The Unknown Presence (Grinning Nightwalker) and the mimic's true form (Hollow Stalker) were made by the owner of this game too (Meshy, image to 3D). Skeletons, weights and lighter versions: tools/monster_mesh.py.

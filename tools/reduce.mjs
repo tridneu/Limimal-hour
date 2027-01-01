@@ -1,0 +1,7 @@
+// Fewer triangles for a finished model, keeping its outline, its shading and its picture in place.
+//   NODE_DEPS=<folder with meshoptimizer> node tools/reduce.mjs <workdir> <triangles> [<triangles for the part marked in part.u8>]      reads p/n/u.f32 and i.u32, writes j.u32
+import fs from 'node:fs';import {createRequire} from 'node:module';const {MeshoptSimplifier:S}=createRequire((process.env.NODE_DEPS||process.cwd())+'/')('meshoptimizer');await S.ready;S.useExperimentalFeatures=true;
+const D=process.argv[2]+'/',rd=(f,T)=>{const b=fs.readFileSync(D+f);return new T(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))},P=rd('p.f32',Float32Array),N=rd('n.f32',Float32Array),U=rd('u.f32',Float32Array),I=rd('i.u32',Uint32Array),V=P.length/3,A=new Float32Array(V*5);
+for(let i=0;i<V;i++){A.set(N.subarray(i*3,i*3+3),i*5);A[i*5+3]=U[i*2];A[i*5+4]=U[i*2+1]}
+const cut=(L,n,f)=>{const [J,e]=S.simplifyWithAttributes(new Uint32Array(L),P,3,A,5,[.2,.2,.2,4,4],null,n*3,1,f);console.log(L.length/3,'->',J.length/3,'triangles, error',e.toFixed(5));return J};
+let J;if(process.argv[4]){const k=rd('part.u8',Uint8Array),a=[],b=[];for(let f=0;f<I.length;f+=3)(k[I[f]]&&k[I[f+1]]&&k[I[f+2]]?a:b).push(I[f],I[f+1],I[f+2]);J=new Uint32Array([...cut(b,+process.argv[3],['LockBorder']),...cut(a,+process.argv[4],['LockBorder'])])}else J=cut(I,+process.argv[3],[]);fs.writeFileSync(D+'j.u32',Buffer.from(J.buffer,J.byteOffset,J.byteLength));
