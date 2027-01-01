@@ -12,7 +12,9 @@ export class Dig{
   R(x,z,w,d){const [a,c]=this.p(x,z),[e,g]=this.p(x+w,z+d);return[Math.min(a,e),Math.min(c,g),Math.abs(e-a),Math.abs(g-c)]}
   x(i){return this.o+(i+.5)*this.S}
   k(x,z){const i=Math.floor((x-this.o)/this.S+1e-6),j=Math.floor((z-this.o)/this.S+1e-6);return i<0||j<0||i>=this.N||j>=this.N?-1:j*this.N+i}
-  each(x,z,w,d,f){const [X,Z,w2,d2]=this.R(x,z,w,d),N=this.N,i0=Math.round((X-this.o)/this.S),j0=Math.round((Z-this.o)/this.S),i1=i0+Math.round(w2/this.S),j1=j0+Math.round(d2/this.S);for(let j=Math.max(1,j0);j<Math.min(N-1,j1);j++)for(let i=Math.max(1,i0);i<Math.min(N-1,i1);i++)f(j*N+i,i,j)}
+  // everything sits on whole squares, and is rounded before the map is turned: so every turn of it is the same map
+  sn(x,z,w,d){const r=v=>Math.floor(v+.501);return[r(x),r(z),Math.max(1,r(w)),Math.max(1,r(d))]}
+  each(x,z,w,d,f){[x,z,w,d]=this.sn(x,z,w,d);const [X,Z,w2,d2]=this.R(x,z,w,d),N=this.N,i0=Math.round((X-this.o)/this.S),j0=Math.round((Z-this.o)/this.S),i1=i0+Math.round(w2/this.S),j1=j0+Math.round(d2/this.S);for(let j=Math.max(1,j0);j<Math.min(N-1,j1);j++)for(let i=Math.max(1,i0);i<Math.min(N-1,i1);i++)f(j*N+i,i,j)}
   // ---- digging. x,z: the low corner in metres, w,d: size, y: floor, h: room height, s: which set of surfaces
   room(x,z,w,d,{y=0,h=2.8,s=0,keep=0,name=''}={}){this.each(x,z,w,d,k=>{if(keep&&!this.solid[k])return;this.solid[k]=0;this.f[k]=y;this.c[k]=y+h;this.id[k]=s;this.fl[k]=0;this.hole[k]=0;this.busy[k]=0});const r={x,z,w,d,y,h,s,name,cx:x+w/2,cz:z+d/2};this.rooms.push(r);return r}
   // changes only the floor or only the ceiling of what is already dug
@@ -26,13 +28,13 @@ export class Dig{
   // a passage along the points given, w wide
   hall(pts,w=2,o={}){for(let i=1;i<pts.length;i++){const [a,c]=pts[i-1],[e,g]=pts[i],h=w/2;this.room(Math.min(a,e)-h,Math.min(c,g)-h,Math.abs(e-a)+w,Math.abs(g-c)+w,{keep:1,...o})}}
   // a slope or stairs from (x,z) on, along +x -x +z -z (d: 0..3), l long and w wide, from y0 to y1. o.steps: stairs
-  ramp(x,z,d,l,w,y0,y1,o={}){const [dx,dz]=D[d],X=dx<0?x-l:dx?x:x-w/2,Z=dz<0?z-l:dz?z:z-w/2,W=dx?l:w,L=dx?w:l,lo=Math.min(y0,y1),hi=Math.max(y0,y1),h=o.h||2.8;this.each(X,Z,W,L,k=>{this.solid[k]=0;this.f[k]=lo-(o.thin?0:.0);this.c[k]=o.flat?hi+h:hi+h;this.id[k]=o.s||0;this.fl[k]=1;this.busy[k]=1;this.hole[k]=0});this.S_.push({x,z,dx,dz,l,w,y0,y1,...o,h});return this}
+  ramp(x,z,d,l,w,y0,y1,o={}){const [dx,dz]=D[d];let X,Z,W,L;if(l>0&&w>0){[X,Z,W,L]=this.sn(dx<0?x-l:dx?x:x-w/2,dz<0?z-l:dz?z:z-w/2,dx?l:w,dx?w:l);/* the slope itself lies exactly where it was dug */l=dx?W:L;w=dx?L:W;x=dx<0?X+W:dx?X:X+W/2;z=dz<0?Z+L:dz?Z:Z+L/2}else return this;const lo=Math.min(y0,y1),hi=Math.max(y0,y1),h=o.h||2.8;this.each(X,Z,W,L,k=>{this.solid[k]=0;this.f[k]=lo-(o.thin?0:.0);this.c[k]=o.flat?hi+h:hi+h;this.id[k]=o.s||0;this.fl[k]=1;this.busy[k]=1;this.hole[k]=0});this.S_.push({x,z,dx,dz,l,w,y0,y1,...o,h});return this}
   // hideaways: a small room in the middle of the rock, and the only way in is on your belly. n of them, as far apart as they will go
   dens(n,{s=5,c=0xffd098,i=.7}={}){const {N,solid,b}=this,g=b.rng,out=this.den=[],free=(x0,z0,x1,z1)=>{for(let j=z0;j<=z1;j++)for(let a=x0;a<=x1;a++)if(a<1||j<1||a>=N-1||j>=N-1||!solid[j*N+a])return false;return true};
     for(let t=0;t<4000&&out.length<n;t++){const w=g.int(3,4),l=g.int(3,4),x=g.int(2,N-7),z=g.int(2,N-7);if(out.some(o=>Math.hypot(o.i-x,o.j-z)<(t<2500?30:14))||!free(x-1,z-1,x+w,z+l))continue;const [dx,dz]=D[g.int(0,3)],mx=x+(w>>1),mz=z+(l>>1);let a=dx>0?x+w:dx<0?x-1:mx,e=dz>0?z+l:dz<0?z-1:mz,L=0;const C=[];
       for(;L<11;L++,a+=dx,e+=dz){if(a<1||e<1||a>=N-1||e>=N-1){L=99;break}const k=e*N+a;if(!solid[k])break;if(L&&(!solid[k+(dx?N:1)]||!solid[k-(dx?N:1)])){L=99;break}C.push(k)}if(L<3||L>10)continue;const k=e*N+a;if(this.fl[k]||this.hole[k]||this.busy[k]||this.c[k]-this.f[k]<2)continue;
       /* where it comes out there has to be somewhere to stand */const q=k+dx+dz*N;if(solid[q]||this.fl[q]||this.f[q]!==this.f[k])continue;const y=this.f[k],cut=(k,h,v)=>{solid[k]=0;this.f[k]=y;this.c[k]=y+h;this.id[k]=v;this.fl[k]=this.hole[k]=this.busy[k]=0};for(const k of C)cut(k,.95,s);for(let j=z;j<z+l;j++)for(let a=x;a<x+w;a++)cut(j*N+a,2.15,this.id[k]);
-      const X=this.o+(x+w/2)*this.S,Z=this.o+(z+l/2)*this.S;out.push({i:x,j:z,x:X,z:Z,y});b.bulb(X,y+1.85,Z,c,i,5,{flicker:g()<.5})}return out}
+      const X=this.o+(x+w/2)*this.S,Z=this.o+(z+l/2)*this.S;out.push({i:x,j:z,x:X,z:Z,y});b.bulb(X,y+1.85,Z,c,i,5,{flicker:g()<.5});b.tube('plastic',[[X,y+2.15,Z],[X,y+1.88,Z]],.01,{nc:1,c:0x111111})}return out}
   // ---- pieces that are put in by hand, in the map's own directions
   at(x,y,z,ry=0){const [a,c]=this.p(x,z);this.b.at(a,y,c,this.a(ry));return this}
   end(){this.b.end()}
@@ -43,7 +45,11 @@ export class Dig{
   prop(n,x,y,z,ry=0,o){return this.piece(x,y,z,ry,b=>P[n](b,b.rng),o)}
   // ---- what the level builder wants to know
   open_(x,z){const k=this.k(x,z);return k>=0&&!this.solid[k]&&this.fl[k]!==2}
-  cells(){const r=[],N=this.N;for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;if(this.solid[k]||this.fl[k]||this.c[k]-this.f[k]<2)continue;r.push([this.x(i),this.x(j),i,j,this.f[k],this,this.c[k]-this.f[k]])}return r}
+  // a passage no wider than two metres: nothing is left standing in the middle of it
+  slim(i,j){const {N,solid:S}=this,o=(a,e)=>a<1||e<1||a>=N-1||e>=N-1||S[e*N+a]?1:0;const w=(dx,dz)=>{let n=1;for(const s of [1,-1])for(let u=1;u<3&&!o(i+dx*u*s,j+dz*u*s);u++)n++;return n};return Math.min(w(1,0),w(0,1))<3}
+  // does something this deep still leave room to walk past it, against this wall?
+  past(s,deep){const k=this.k(s.x-s.a[0]*.5,s.z-s.a[1]*.5);if(k<0)return false;const i=k%this.N,j=k/this.N|0;let n=0;for(;n<4;n++){const a=i-s.a[0]*n,e=j-s.a[1]*n;if(a<1||e<1||a>=this.N-1||e>=this.N-1||this.solid[e*this.N+a])break}return n-deep>=1.3}
+  cells(){const r=[],N=this.N;for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;if(this.solid[k]||this.fl[k]||this.c[k]-this.f[k]<2||this.slim(i,j))continue;r.push([this.x(i),this.x(j),i,j,this.f[k],this,this.c[k]-this.f[k]])}return r}
   doorways(){return[]}
   wallSpots(){return this.ws||[]}
   // ---- and now as walls, floors and ceilings

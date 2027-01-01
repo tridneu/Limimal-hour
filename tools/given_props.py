@@ -5,7 +5,7 @@ import sys,json,re,os,numpy as np
 from PIL import Image
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));OUT=ROOT+'/assets/props'
 def one(name,src,long,front,px=1024,tint=None):
-    d=np.load(f'/tmp/beasts/{src}.npz');P,N,U,I=d['P'].astype(float),d['N'].astype(float),d['U'].astype(float),d['I'].astype(int)
+    d=np.load(f'/tmp/beasts/{src}.npz');P,N,U,I=d['P'].astype(float),d['N'].astype(float),d['U'].astype(float),d['I'].reshape(-1,3).astype(int)
     key=np.round(np.c_[P*30000,U*8192,N*12]).astype(np.int64);_,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);P,N,U,I=P[fi],N[fi],U[fi],inv.ravel()[I];I=I[(I[:,0]!=I[:,1])&(I[:,1]!=I[:,2])&(I[:,0]!=I[:,2])]
     if front=='-x':
         T=lambda v:np.c_[v[:,2],v[:,1],-v[:,0]];P,N=T(P),T(N)
