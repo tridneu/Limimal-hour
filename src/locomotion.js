@@ -21,6 +21,8 @@ export class Locomotion{
   // turning only turns you, around your own head: where you are and where you are flying stay exactly as they were. A hand that would
   // be swung into a wall stops in front of it, so that turning can never push or throw you either
   turn(ang){this.rig.updateMatrixWorld(true);this.headPos(this.head);up.set(0,1,0);const r=v=>v.sub(this.head).applyAxisAngle(up,ang).add(this.head);r(this.rig.position);this.rig.rotation.y+=ang;for(const h of this.hands){r(h.raw);r(h.prevRaw);r(h.last);d.subVectors(h.last,this.head);const l=d.length(),t=l>.05&&this.world?this.world.cast(this.head.x,this.head.y,this.head.z,d.x/l,d.y/l,d.z/l,l,PHYS.hand*.9):-1;if(t>=0&&t<l-.03&&Math.abs(this.world.hit.ny)<.6){h.last.copy(this.head).addScaledVector(d,Math.max(0,t-.005)/l);h.was=h.touch=false;h.mute=true}h.vis.copy(h.last)}this.rig.updateMatrixWorld(true);this.headPos(a);this.rig.position.add(a.subVectors(this.head,a));this.rig.updateMatrixWorld(true);this.lastPos.copy(this.rig.position);this.lastHead.copy(this.head)}
+  // a gentle push to one side, hands and all, as far as there is room
+  nudge(x,z){const l=Math.hypot(x,z);if(l<1e-6||!this.world)return;const h=this.head,t=this.world.cast(h.x,h.y,h.z,x/l,0,z/l,l,PHYS.chest);if(t>=0&&t<l){x*=t/l;z*=t/l}for(const v of [this.rig.position,this.lastPos,this.lastHead]){v.x+=x;v.z+=z}for(const q of this.hands){q.last.x+=x;q.last.z+=z}this.rig.updateMatrixWorld(true)}
   // sphere cast with slide; mirrors what a palm on a surface should do
   sweep(from,r,move,out,single){const w=this.world,l=move.length();if(l<1e-6){const h=w.closest(from.x,from.y,from.z);if(h.d<r*1.01){out.copy(from);return true}return false}
     const t=w.cast(from.x,from.y,from.z,move.x/l,move.y/l,move.z/l,l,r*.995);

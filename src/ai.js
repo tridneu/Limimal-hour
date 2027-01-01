@@ -46,7 +46,7 @@ export class Brain{
     for(const o of this.m)if(o!==m&&!o.hide&&d2(o.p,m.p)<m.rad+o.rad+.5&&Math.abs(o.p.y-m.p.y)<1.5&&(o.i<m.i)){const a=turn(Math.atan2(o.p.x-m.p.x,o.p.z-m.p.z),m.yaw);if(Math.abs(a)<1.2)want*=.35}
     m.sv+=clamp(want-m.sv,-10*dt*(m.opt.quick||this.rule.quick),(sp>2.2?7:3.5)*(m.opt.quick||this.rule.quick)*dt);this.slip(m,Math.sin(m.yaw)*m.sv*dt,Math.cos(m.yaw)*m.sv*dt)||(m.sv*=.5);m.v=m.sv;return false}
   // one small move, sliding along whatever is in the way; keeps the feet on the floor
-  slip(m,dx,dz){const N=this.lv.nav,y=m.p.y,ok=(x,z)=>{const k=N.idx(x,z,y);return N.ok(k)&&Math.abs(N.y[k]-y)<.8};let x=m.p.x+dx,z=m.p.z+dz;if(!ok(x,z)){if(Math.abs(dx)>1e-5&&ok(x,m.p.z))z=m.p.z;else if(Math.abs(dz)>1e-5&&ok(m.p.x,z))x=m.p.x;else return false}m.p.x=x;m.p.z=z;const h=N.height(x,z,y);if(h!=null)m.p.y+=clamp(h-y,-5*dt_(this),5*dt_(this));return true}
+  slip(m,dx,dz){const N=this.lv.nav,y=m.p.y,ok=(x,z)=>{const k=N.idx(x,z,y);return N.ok(k)&&!(N.low&&N.low[k])&&Math.abs(N.y[k]-y)<.8};let x=m.p.x+dx,z=m.p.z+dz;if(!ok(x,z)){if(Math.abs(dx)>1e-5&&ok(x,m.p.z))z=m.p.z;else if(Math.abs(dz)>1e-5&&ok(m.p.x,z))x=m.p.x;else return false}m.p.x=x;m.p.z=z;const h=N.height(x,z,y);if(h!=null)m.p.y+=clamp(h-y,-5*dt_(this),5*dt_(this));return true}
   // Nothing may ever stay stuck. Wants to move but gets nowhere, paces up and down on one spot, or is somewhere it cannot be:
   // first another way round, then a few steps back into the open, then another errand, and at last a quiet change of place.
   free(m,dt){const N=this.lv.nav,p=m.p;
@@ -55,7 +55,7 @@ export class Brain{
     if(m.type==='burrow')return;
     const k=N.idx(p.x,p.z,p.y);if(N.ok(k)&&Math.abs(N.y[k]-p.y)<1){if((m.sk=(m.sk||0)-dt)<0){m.sk=.5;(m.safe??=new V()).copy(p)}m.lost=0}else if((m.lost=(m.lost||0)+dt)>.15){const q=N.near(p.x,p.z,p.y,12),g=q>=0?N.pos(q,t0):m.safe;if(g){const d=p.distanceTo(g),s=Math.min(1,dt*Math.max(4,2/Math.max(.05,d)));if(m.lost>2)p.copy(g);else p.lerp(g,s);m.way=null}}
     // a closed-off pocket is no place to be either: back to the floor everybody else walks on
-    if(!this.main)this.main=N.flow(N.near(this.lv.spawn.x,this.lv.spawn.z,this.lv.spawn.y-.8)).slice();
+    if(!this.main)this.main=N.flow(N.near(this.lv.spawn.x,this.lv.spawn.z,this.lv.spawn.y-.8),null,true).slice();
     if(N.ok(k)&&this.main[k]===FAR){if((m.cut_=(m.cut_||0)+dt)>.5){let b=-1,bd=1e9;const c=k%N.nn,x=c%N.n,z=c/N.n|0;for(let r=1;r<40&&b<0;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j+=Math.abs(i)===r?1:2*r){const X=x+i,Z=z+j;if(X<0||Z<0||X>=N.n||Z>=N.n)continue;for(let l=0;l<N.L;l++){const q=Z*N.n+X+l*N.nn;if(this.main[q]===FAR||!N.ok(q))continue;const e=Math.hypot(i,j)*.5+Math.abs(N.y[q]-p.y);if(e<bd){bd=e;b=q}}}if(b>=0&&(bd<2.5||!this.watched(m,this.all)||m.cut_>2)){p.copy(N.pos(b,t0));m.way=null;m.cut_=0;m.esc=null}}}else m.cut_=0;
     // stepping clear: walks itself to an open spot, whatever it was up to
     if(m.esc){m.esc.t-=dt;const g=m.esc.p,l=d2(p,g);if(l<.25||m.esc.t<0){m.esc=null;m.way=null;m.rp=0}else{const y=Math.atan2(g.x-p.x,g.z-p.z),e=turn(y,m.yaw);m.yaw+=clamp(e,-5*dt,5*dt);const v=Math.min(1.5,l*3)*clamp(Math.cos(e),.15,1);this.slip(m,Math.sin(m.yaw)*v*dt,Math.cos(m.yaw)*v*dt);m.sv=m.v=v}}
@@ -72,7 +72,7 @@ export class Brain{
   face(m,x,z,dt,r=3.2){m.yaw+=clamp(turn(Math.atan2(x-m.p.x,z-m.p.z),m.yaw),-r*dt,r*dt)}
   still(m,dt){m.sv=Math.max(0,m.sv-dt*7);if(m.sv>.02)this.slip(m,Math.sin(m.yaw)*m.sv*dt,Math.cos(m.yaw)*m.sv*dt);m.v=m.sv;m.want=0}
   // a place to stand. f(pos,node) gives a mark, higher is better, null never
-  pick(c,lo,hi,f,tries=26){const N=this.lv.nav,A=this.lv.placer?.all;let b=null,v=-1e9;for(let i=0;i<tries;i++){let k;if(c){const a=this.R()*6.283,r=lo+this.R()*(hi-lo);k=N.near(c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,this.floor(c.y)+(this.R()<.3&&N.L>1?(this.R()-.5)*7:0),5)}else k=A?A[this.R()*A.length|0]:N.near((this.R()-.5)*2*N.s,(this.R()-.5)*2*N.s);if(!N.ok(k)||this.lv.flow&&this.lv.flow[k]===FAR||N.c[k]<.34)continue;const q=N.pos(k,new V()),s=f?f(q,k):0;if(s==null)continue;if(s>v){v=s;b=q}}return b}
+  pick(c,lo,hi,f,tries=26){const N=this.lv.nav,A=this.lv.placer?.all;let b=null,v=-1e9;for(let i=0;i<tries;i++){let k;if(c){const a=this.R()*6.283,r=lo+this.R()*(hi-lo);k=N.near(c.x+Math.cos(a)*r,c.z+Math.sin(a)*r,this.floor(c.y)+(this.R()<.3&&N.L>1?(this.R()-.5)*7:0),5)}else k=A?A[this.R()*A.length|0]:N.near((this.R()-.5)*2*N.s,(this.R()-.5)*2*N.s);if(!N.ok(k)||(this.lv.walk||this.lv.flow)?.[k]===FAR||N.c[k]<.34)continue;const q=N.pos(k,new V()),s=f?f(q,k):0;if(s==null)continue;if(s>v){v=s;b=q}}return b}
   // ---- what they do
   // goes its rounds: somewhere it has not been for a while, on any floor, drifting towards people when nothing has happened for long
   wander(m,dt,P){m.t-=dt;if(m.pause>0){m.pause-=dt;this.still(m,dt);m.yaw+=Math.sin(this.time*.9+m.i*2)*dt*.55;return}

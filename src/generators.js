@@ -126,4 +126,5 @@ export function hub(b){const H=b.H=2.8,W=14,D=11,w=W/2,d=D/2;b.gy=()=>0;b.navTop
   for(const x of [-1.12,1.12])b.box('metal',x,1.2,-d-.05,.16,2.4,.4,{c:0x8d8f92});b.box('metal',0,2.42,-d-.05,2.4,.14,.4,{c:0x8d8f92});b.box('metal',0,1.2,-d-2.3,2.4,2.4,.1,{c:0xb0b2b4});for(const x of [-1.15,1.15])b.box('metal',x,1.2,-d-1.2,.1,2.4,2.2,{c:0xb0b2b4});b.box('metal',0,2.45,-d-1.2,2.4,.1,2.3,{c:0x9a9c9e});b.box('checker',0,.005,-d-1.2,2.2,.03,2.2,{nc:1});b.panel(0,2.38,-d-1.2,1.1,.8,0xfff2d8,.9,6,{bare:1});
   for(const [x,z,i] of [[-4.6,-2.4,.62],[0,-2.4,.7],[4.6,-2.4,.55],[-4.6,2.4,.3],[0,2.6,.55],[4.6,2.4,.42]])b.panel(x,H,z,1.2,.6,0xffe2a0,i,8,{flicker:x<0&&z>0});b.box('wallpaper',.5,2.56,d+.1,2.1,.48,.2);shop(b);b.light(5.6,1.2,4,0xff9a40,.45,4,{halo:.6});b.spawnAt=[0,1.45,2.6];b.exitAt=[0,0,-d-1.2];b.plan=null}
 import {storeys,ocean,house,border,bulkhead} from './maps.js';import {build as shop} from './shop.js';
-export const GEN={hub,rooms,corr,cave,land,city,storeys,ocean};
+import {threshold} from './places.js';
+export const GEN={threshold,hub,rooms,corr,cave,land,city,storeys,ocean};
