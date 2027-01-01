@@ -1,6 +1,7 @@
 // One lobby. Players only ever talk to this relay, never to each other, so nobody can see anyone else's IP address.
 // It is also the referee: it decides who hosts, which level may be played, who is wounded, and who gets removed.
 // levels 0 to LAST; having finished them all counts as DONE
+import {Staff} from './staff.js';
 export const PROTO=3,MAX=8,FIELDS=26,LAST=10,DONE=LAST+1;
 // raise this together with the text in src/terms.js, and everybody is asked again
 export const TERMS=1;
@@ -21,11 +22,11 @@ export class Signer{constructor(raw){this.raw=raw;this.k=crypto.subtle.importKey
 // Everything that belongs to an account rather than to a lobby: who owns the game, who may play the beta, who agreed to which terms
 // and when, who is banned or muted, and what the owner has done. store: {get,put,delete,list(prefix) -> Map}
 // An account is the scrambled form of a secret that only the player's own save holds, so a new name or a new lobby changes nothing.
-const FOREVER=8e15,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',LOGS=400;
+export const FOREVER=8e15;const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',LOGS=400;
 export const okUid=u=>typeof u==='string'&&/^[\w-]{22}$/.test(u);
-const okId=id=>typeof id==='string'&&id.length>=20&&id.length<=80,plain=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''),until=m=>{m=Math.floor(+m||0);return m>0?Date.now()+Math.min(m,525600)*6e4:FOREVER},left=u=>u>=FOREVER?0:Math.max(1,Math.ceil((u-Date.now())/6e4)),span=m=>!(m>0)?'for good':m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d';
+const okId=id=>typeof id==='string'&&id.length>=20&&id.length<=80,plain=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');export const until=m=>{m=Math.floor(+m||0);return m>0?Date.now()+Math.min(m,525600)*6e4:FOREVER},left=u=>u>=FOREVER?0:Math.max(1,Math.ceil((u-Date.now())/6e4)),span=m=>!(m>0)?'for good':m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d';
 export class Registry{
-  constructor(store,signer,hash,push=async()=>{}){this.s=store;this.g=signer;this.h=[].concat(hash||[]).flatMap(x=>String(x).split(',')).filter(Boolean);this.k='own:'+this.h.map(x=>x.slice(0,6)).join('');this.push=push;this.tries=new Bucket(.5,20);this.guess=new Bucket(8,300);this.net_=new Map();this.q=Promise.resolve();this.dir=null}
+  constructor(store,signer,hash,push=async()=>{}){this.s=store;this.g=signer;this.h=[].concat(hash||[]).flatMap(x=>String(x).split(',')).filter(Boolean);this.k='own:'+this.h.map(x=>x.slice(0,6)).join('');this.push=push;this.tries=new Bucket(.5,20);this.guess=new Bucket(8,300);this.net_=new Map();this.q=Promise.resolve();this.dir=null;this.staff=new Staff(this)}
   // one change at a time: two people entering the same code at the same moment are handled one after the other
   one(f){const r=this.q.then(f,f);this.q=r.catch(()=>{});return r}
   slow(net){if(!net)return false;if(this.net_.size>3000)this.net_.clear();let b=this.net_.get(net);if(!b)this.net_.set(net,b=new Bucket(.15,12));return !b.take()}
@@ -42,8 +43,8 @@ export class Registry{
   async banned(uid,net){const now=Date.now(),b=await this.s.get('ban:'+uid);if(b){if(b.until>now)return b.until;await this.s.delete('ban:'+uid)}const k='bnet:'+await this.net(net),n=net&&await this.s.get(k);if(n){if(n.until>now)return n.until;await this.s.delete(k)}return 0}
   async here(uid,code){const k='sb:'+code+':'+uid,b=code&&await this.s.get(k);if(!b)return 0;if(b.until>Date.now())return b.until;await this.s.delete(k);return 0}
   // what stands between this account and the game, in the order it is dealt with
-  async gate(uid,own){const a=await this.s.get('a:'+uid);return{need:a?.terms?.v!==TERMS?'terms':!own&&!(a?.code&&!a.rev)?'code':'',terms:a?.terms?.v||0,at:a?.terms?.at||0,rev:!!a?.rev,mute:a?.mute>Date.now()?a.mute:0}}
-  async account(id,tok,net=''){if(!okId(id))return{error:'no'};const uid=await sha(id),own=await this.isOwner(uid,tok),ban=own?0:await this.banned(uid,net),g=await this.gate(uid,own);return{now:TERMS,need:g.need,terms:g.terms,at:g.at,rev:g.rev,own:own?1:0,ban:ban?{left:left(ban)}:null,mute:g.mute?{left:left(g.mute)}:null}}
+  async gate(uid,own){const a=await this.s.get('a:'+uid);return{need:a?.terms?.v!==TERMS?'terms':!own&&!(a?.code&&!a.rev)&&!await this.staff.rank(uid)?'code':'',terms:a?.terms?.v||0,at:a?.terms?.at||0,rev:!!a?.rev,mute:a?.mute>Date.now()?a.mute:0}}
+  async account(id,tok,net=''){if(!okId(id))return{error:'no'};const uid=await sha(id),own=await this.isOwner(uid,tok),ban=own?0:await this.banned(uid,net),g=await this.gate(uid,own);return{now:TERMS,need:g.need,terms:g.terms,at:g.at,rev:g.rev,own:own?1:0,ban:ban?{left:left(ban),why:(await this.s.get('ban:'+uid))?.why||'',ap:await this.s.get('ap:'+uid)?1:0}:null,mute:g.mute?{left:left(g.mute)}:null,st:own?0:await this.staff.rank(uid),notes:await this.s.get('nt:'+uid)||[]}}
   // all three have to be said: which version, that it was read to the end, and that the voice may be copied
   async agree(id,d){if(!okId(id))return{error:'no'};const uid=await sha(id);return this.one(async()=>{const a=await this.acct(uid,d?.n);
       if(d?.off){delete a.terms;(a.past??=[]).push({off:1,at:Date.now()});a.past=a.past.slice(-12);await this.put(uid,a);await this.tell(uid,{op:'out',why:'You withdrew from the terms.'});return{ok:1,terms:0}}
@@ -51,7 +52,7 @@ export class Registry{
   async redeem(id,code,n,net=''){if(!okId(id))return{error:'no'};if(this.slow(net)||!this.guess.take())return{error:'slow down'};const c=plain(code),uid=await sha(id);if(!/^[A-Z0-9]{10}$/.test(c))return{error:'bad'};
     return this.one(async()=>{const a=await this.acct(uid,n),k=await this.s.get('c:'+c);if(a.code&&!a.rev)return{ok:1,had:1};if(!k)return{error:'bad'};if(k.rev)return{error:'revoked'};if(k.uid)return{error:'used'};if(await this.banned(uid,''))return{error:'banned'};k.uid=uid;k.n=a.n;k.used=Date.now();await this.s.put('c:'+c,k);a.code=c;a.rev=false;await this.put(uid,a);return{ok:1}})}
   // a lobby asks this before it lets anybody in
-  async enter(uid,tok,net,code,n){const own=await this.isOwner(uid,tok);if(!own){const b=await this.banned(uid,net);if(b)return{no:'banned',left:left(b)};const h=await this.here(uid,code);if(h)return{no:'server ban',left:left(h)}}const g=await this.gate(uid,own);if(g.need)return{no:g.need};const a=await this.acct(uid,n);await this.put(uid,a);return{own,mute:g.mute}}
+  async enter(uid,tok,net,code,n){const own=await this.isOwner(uid,tok);if(!own){const b=await this.banned(uid,net);if(b)return{no:'banned',left:left(b)};const h=await this.here(uid,code);if(h)return{no:'server ban',left:left(h)}}const g=await this.gate(uid,own);if(g.need)return{no:g.need};const a=await this.acct(uid,n),k=(await this.net(net)).slice(0,16);/* which accounts come from the same place: a scrambled mark that cannot be turned back into an address */if(k&&!(a.nh||[]).includes(k))a.nh=[...(a.nh||[]),k].slice(-4);await this.put(uid,a);const m=own?null:await this.staff.rec(uid);return{own,mute:g.mute,mwhy:a.mwhy||'',st:m&&!m.sus?m.r:0,tag:m?.tag?1:0}}
   async progress(id,tok,level,own){if(!okId(id))return{error:'bad'};const uid=await sha(id),o=await this.isOwner(uid,own);if(!o&&await this.banned(uid,''))return{error:'banned'};if((await this.gate(uid,o)).need)return{error:'gate'};return this.g.advance(uid,tok,level)}
   // ---- what only the owner can do. Every call is checked here, and written down
   async log(what,who='',more=''){const at=Date.now(),k='l:'+String(at).padStart(15,'0')+Math.random().toString(36).slice(2,6);await this.s.put(k,{at,what,who,more});if(!(this.ln=((this.ln||0)+1)%25)){const all=[...(await this.s.list('l:')).keys()].sort();for(const x of all.slice(0,-LOGS))await this.s.delete(x)}}
@@ -74,25 +75,39 @@ export class Registry{
     case'rooms':return{l:(this.dir?.all()||[]).map(({code,pub,lv,host,l,players})=>({code,pub,lv,host,players,l:(l||[]).map(p=>p.n)}))};
     case'bans':return{l:(await this.bans())};
     case'log':return{l:[...(await this.s.list('l:')).values()].sort((a,b)=>b.at-a.at).slice(0,200)};
-    default:return{error:'no'}}}
+    default:return await this.staff.owner({...d,me})??{error:'no'}}}
   async ban({uid,net,n,hours}){return this.punish(uid,'ban',(hours|0)*60,{net,n})}
   async unban(uid){return this.punish(uid,'unban')}
   async bans(){const now=Date.now(),o=[];for(const [k,b] of await this.s.list('ban:'))if(b.until>now)o.push({uid:k.slice(4),n:b.n,left:b.until>=FOREVER?0:Math.ceil((b.until-now)/36e5),at:b.at});return o.sort((a,b)=>b.at-a.at).slice(0,40)}
-  async call(op,a){return['enter','isOwner','ban','unban','bans','punish','log'].includes(op)?this[op](...a):null}}
+  async alert(x){return this.staff.alert(x)}
+  async call(op,a){return['alert','enter','isOwner','ban','unban','bans','punish','log'].includes(op)?this[op](...a):null}}
 // what the owner may change about how a player looks or sounds, and about the level itself: name -> highest value allowed
 const FX={god:1,hide:1,morph:1,big:1,size:3,hat:8,suit:5,pitch:3,glow:1},SELF=['god','hide','morph','size','hat','suit','glow'];
 const WORLD={grav:2,light:4,wx:10,fog:3,mspd:4,msize:2,slow:1,mus:16,mfree:1};
 export const cleanSay=s=>String(s??'').normalize('NFKC').replace(/[^\p{L}\p{N} .,!?'":;()+=\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,80);
 const within=(v,max)=>{v|=0;return v>=0&&v<=max?v:0};
-const NOREG={enter:async()=>({own:false,mute:0}),isOwner:async()=>false,ban:async()=>{},unban:async()=>{},bans:async()=>[],punish:async()=>true,log:async()=>{}};
+const NOREG={enter:async()=>({own:false,mute:0}),isOwner:async()=>false,ban:async()=>{},unban:async()=>{},bans:async()=>[],punish:async()=>true,log:async()=>{},alert:async()=>{}};
 const VLINES=23,DEEDS={lv:'changed the level',solve:'solved the level',fx:'changed a player',heal:'healed',top:'unlocked levels for',host:'changed the host to',pub:'changed who can see it',shut:'opened or closed it',each:'did something to everybody',say:'announced',world:'changed the world',items:'put items back',mon:'used the monsters',mix:'swapped everybody round',moon:'changed gravity',dark:'put the lights out',tr:'played a trick on'};
-class Bucket{constructor(rate,cap){this.r=rate;this.c=this.v=cap;this.t=Date.now()}take(n=1){const t=Date.now();this.v=Math.min(this.c,this.v+(t-this.t)/1000*this.r);this.t=t;if(this.v<n)return false;this.v-=n;return true}}
+export class Bucket{constructor(rate,cap){this.r=rate;this.c=this.v=cap;this.t=Date.now()}take(n=1){const t=Date.now();this.v=Math.min(this.c,this.v+(t-this.t)/1000*this.r);this.t=t;if(this.v<n)return false;this.v-=n;return true}}
 export class Room{
   constructor({code,signer,reg=NOREG,onChange=()=>{}}){this.reg=reg;this.mk=-1;this.moon=false;this.w={};this.shut=false;this.code=code;this.signer=signer;this.onChange=onChange;this.P=new Map();this.pub=false;this.hard=false;this.lv=-1;this.sd=1;this.sp=null;this.lvAt=Date.now();this.items=new Set();this.bans=new Map();this.host=-1}
   get size(){return this.P.size}
   info(){const h=this.P.get(this.host);return{code:this.code,pub:this.pub,hard:this.hard,players:this.P.size,max:MAX,lv:this.lv,host:h?.n||'',l:[...this.P.values()].map(p=>({uid:p.uid,n:p.n}))}}
   // word from the accounts side about somebody who is in here
-  tell(m){for(const p of [...this.P.values()])if(p.uid===m.uid){if(m.op==='out')this.drop(p.slot,String(m.why||'removed by the owner').slice(0,80));else if(m.op==='mute'){p.mute=m.until;this.send(p,{k:'mut',m:m.until?m.until>=FOREVER?-1:left(m.until):0});for(const q of this.P.values())if(q.own)this.send(q,{k:'mt',slot:p.slot,v:m.until?1:0})}}}
+  tell(m){for(const p of [...this.P.values()])if(p.uid===m.uid){if(m.op==='out')this.drop(p.slot,String(m.why||'removed by the owner').slice(0,80));else if(m.op==='mute'){p.mute=m.until;this.send(p,{k:'mut',m:m.until?m.until>=FOREVER?-1:left(m.until):0,why:m.why});for(const q of this.P.values())if(q.own||q.st)this.send(q,{k:'mt',slot:p.slot,v:m.until?1:0})}else this.staff(p,m)}
+    if(m.op==='say')this.all({k:'say',t:cleanSay(m.t),one:0});else if(m.op==='clear'){this.items.clear();this.all({k:'items'})}else if(m.op==='close'){this.shut=true;for(const p of [...this.P.values()])if(!p.own)this.drop(p.slot,String(m.why).slice(0,120))}}
+  // what the accounts side has already checked and allowed, done to somebody who is in here. Whoever uses a tool in a match earns nothing in it
+  staff(p,m){const now=Date.now(),t=m.to?[...this.P.values()].find(q=>q.uid===m.to):null;switch(m.op){
+    case'rank':{const was=p.st;p.st=m.r|0;p.tag=m.tag?1:0;this.send(p,{k:'rank',r:p.st,tag:p.tag,pause:m.pause?1:0});if(!p.st&&p.spec!=null)this.spec(p,null);this.all({k:'tag',slot:p.slot,st:p.tag?p.st:0},p);return was}
+    case'note':return this.send(p,{k:'note',m:{k:m.k,t:String(m.t).slice(0,200)}});
+    case'kick':this.bans.set(p.uid,now+3e5);return this.drop(p.slot,String(m.why).slice(0,120));
+    case'freeze':p.ice=m.v&&p.pose?{at:[p.pose[4],p.pose[5],p.pose[6]],until:now+3e5}:null;for(const q of this.P.values())if(q.uid===m.by)q.norew=1;return this.all({k:'tr',c:'hold',slot:p.slot,v:m.v?1:0});
+    case'goto':if(!t?.pose)return;p.norew=1;if(p.pose)p.home=[p.pose[4],p.pose[5],p.pose[6]];p.free=now+4000;return this.all({k:'tr',c:'bring',slot:p.slot,v:[t.pose[4],t.pose[5],t.pose[6]]});
+    case'back':if(!p.home)return;p.free=now+4000;this.all({k:'tr',c:'bring',slot:p.slot,v:p.home});p.home=null;return;
+    case'spec':return this.spec(p,t);
+    case'move':return this.send(p,{k:'go',code:m.code})}}
+  // watching somebody: the watcher cannot be seen, heard or hurt, and earns nothing
+  spec(p,t){p.norew=1;p.spec=t?t.slot:null;p.free=t?FOREVER:Date.now()+5000;p.fx={...p.fx,hide:t?1:0,god:t?1:0};if(t&&p.home==null&&p.pose)p.home=[p.pose[4],p.pose[5],p.pose[6]];this.all({k:'fx',slot:p.slot,fx:p.fx});this.send(p,{k:'spec',slot:t?t.slot:-1})}
   send(p,o){try{p.sock.send(typeof o==='string'?o:o instanceof Uint8Array?o:JSON.stringify(o))}catch{}}
   all(o,but=null){const s=JSON.stringify(o);for(const p of this.P.values())if(p!==but)this.send(p,s)}
   refuse(sock,why,x={}){try{sock.send(JSON.stringify({k:'no',why,...x}));sock.close(4000,why)}catch{}}
@@ -103,18 +118,23 @@ export class Room{
     if(this.shut&&this.P.size&&!own)return this.refuse(sock,'shut');if(fresh&&this.P.size)return this.refuse(sock,'taken');if(this.P.size>=MAX+(own?1:0))return this.refuse(sock,'full');if(net&&[...this.P.values()].filter(p=>p.net===net).length>=6)return this.refuse(sock,'too many connections');
     for(const p of [...this.P.values()])if(p.uid===uid)this.drop(p.slot,'joined from another window');
     const c=hello.tok?await this.signer.progress(hello.tok,uid):null,top=c?.top??0,tok=c?hello.tok:await this.signer.make(uid,0,0);if(this.P.size>=MAX+(own?1:0))return this.refuse(sock,'full');if(this.P.size===0){this.shut=false;this.w={};this.pub=!!pub;this.lv=-1;this.items.clear();this.host=-1}if(this.lv>top&&!own)return this.refuse(sock,'locked',{lv:this.lv,top});
-    let slot=0;while(this.P.has(slot))slot++;const p={slot,uid,sock,net,n:cleanName(hello.n),c:cleanColor(hello.c),b:String(hello.b||'').slice(0,20),top,tok,at:now,pose:null,hp:0,inv:0,score:0,sT:now,why:{},grace:now+9000,ev:new Bucket(8,30),pk:new Bucket(26,90),vo:new Bucket(60,160),votes:new Set(),flags:new Map(),clock:null,downAt:0,own,fx:{},free:0,mute:gate.mute||0,vb:new Bucket(.4,5),scared:0};
+    let slot=0;while(this.P.has(slot))slot++;const p={slot,uid,sock,net,n:cleanName(hello.n),c:cleanColor(hello.c),b:String(hello.b||'').slice(0,20),top,tok,at:now,pose:null,hp:0,inv:0,score:0,sT:now,why:{},grace:now+9000,ev:new Bucket(8,30),pk:new Bucket(26,90),vo:new Bucket(60,160),votes:new Set(),flags:new Map(),clock:null,downAt:0,own,fx:{},free:0,tr:[],st:gate.st||0,tag:gate.tag||0,mute:gate.mute||0,vb:new Bucket(.4,5),scared:0};
     const h=this.P.get(this.host);if(h&&p.b!==h.b)return this.refuse(sock,'build');
     this.P.set(slot,p);if(!h)this.host=slot;
-    this.send(p,{k:'hi',slot,uid,host:this.host,code:this.code,pub:this.pub,hard:this.hard,lv:this.lv,sd:this.sd,top,tok:p.tok,peers:[...this.P.values()].filter(q=>q!==p).map(q=>this.card(q)),items:[...this.items],own:own?1:0,moon:this.moon?1:0,w:this.w,shut:this.shut?1:0});if(p.mute>now)this.send(p,{k:'mut',m:p.mute>=FOREVER?-1:left(p.mute)});this.all({k:'join',p:this.card(p)},p);this.onChange();return p}
-  card(p){return{slot:p.slot,uid:p.uid,n:p.n,c:p.c,top:p.own?DONE:p.top,hp:p.hp,own:p.own?1:0,fx:p.fx,mt:p.mute>Date.now()?1:0}}
+    this.send(p,{k:'hi',slot,uid,host:this.host,code:this.code,pub:this.pub,hard:this.hard,lv:this.lv,sd:this.sd,top,tok:p.tok,peers:[...this.P.values()].filter(q=>q!==p).map(q=>this.card(q)),items:[...this.items],own:own?1:0,moon:this.moon?1:0,w:this.w,shut:this.shut?1:0,st:p.st,tag:p.tag});if(p.mute>now)this.send(p,{k:'mut',m:p.mute>=FOREVER?-1:left(p.mute)});this.all({k:'join',p:this.card(p)},p);this.onChange();return p}
+  card(p){return{slot:p.slot,uid:p.uid,n:p.n,c:p.c,top:p.own?DONE:p.top,hp:p.hp,own:p.own?1:0,fx:p.fx,mt:p.mute>Date.now()?1:0,st:p.tag?p.st:0}}
   drop(slot,why='',ban=0){const p=this.P.get(slot);if(!p)return;this.P.delete(slot);if(ban){const t=Date.now()+ban*36e5;this.bans.set(p.uid,t);if(p.net)this.bans.set('n'+p.net,Math.min(t,Date.now()+36e5))}if(why){this.send(p,{k:'no',why});this.all({k:'kick',slot,why,n:p.n})}else this.all({k:'leave',slot});try{p.sock.close(4001,why||'bye')}catch{}
     for(const q of this.P.values()){q.votes.delete(p.uid);q.flags.delete(p.uid)}if(this.host===slot){let b=null;for(const q of this.P.values())if(!b||q.at<b.at)b=q;this.host=b?b.slot:-1;if(b)this.all({k:'host',slot:b.slot})}this.onChange()}
-  flag(p,why,w){if(p.own)return;const now=Date.now();p.score=Math.max(0,p.score-(now-p.sT)/1000*LIM.decay)+w;p.sT=now;p.why[why]=(p.why[why]||0)+1;if(p.score>=LIM.kick)this.drop(p.slot,'cheating: '+Object.entries(p.why).sort((a,b)=>b[1]-a[1])[0][0],6)}
+  // something that should not be possible. It is taken back where that can be done, and told to the staff with a few seconds of movement.
+  // Nobody is banned by this. Only somebody who keeps at it is put out of the lobby, so that the others can go on playing
+  flag(p,why,w){if(p.own||p.spec!=null)return;const now=Date.now();p.score=Math.max(0,p.score-(now-p.sT)/1000*LIM.decay)+w;p.sT=now;p.why[why]=(p.why[why]||0)+1;if(w>=.6)this.tellStaff(p,why,w);if(p.score>=LIM.kick){const y=Object.entries(p.why).sort((a,b)=>b[1]-a[1])[0][0];this.tellStaff(p,y,w,1);this.bans.set(p.uid,now+6e4);this.drop(p.slot,'cheating: '+y)}}
+  tellStaff(p,why,w,end=0){const now=Date.now(),o=(p.say??={})[why]??={w:0,t:0,n:0};o.w=o.w*Math.exp(-(now-(o.l||now))/6e4)+w;o.l=now;o.n++;if(!end&&(now-o.t<6000||o.w<2.4))return;o.t=now;const lag=p.gap>.45;this.reg.alert({uid:p.uid,n:p.n,why,lv:this.lv,room:this.code,conf:Math.round(Math.max(end?70:0,100*(1-Math.exp(-o.w/(w>=4?6:7)))*(lag?.55:1))),lag,path:p.tr.slice(-45),done:end?'put out of the lobby':/teleport|speed|jump/.test(why)?'sent back':'refused'})?.catch?.(()=>{})}
+  // back to the last place that was fine
+  undo(p){const now=Date.now();if(!p.ok||now<(p.un||0))return;p.un=now+900;p.free=now+700;this.all({k:'tr',c:'bring',slot:p.slot,v:p.ok,soft:1})}
   async message(p,data){if(!this.P.has(p.slot)||this.P.get(p.slot)!==p)return;
     if(typeof data==='string'){if(data.length>6000)return this.flag(p,'malformed data',4);if(!p.own&&!p.ev.take())return this.flag(p,'message flood',.6);let d;try{d=JSON.parse(data)}catch{return this.flag(p,'malformed data',4)}if(!d||typeof d!=='object')return this.flag(p,'malformed data',4);return this.control(p,d)}
     this.binary(p,data instanceof Uint8Array?data:new Uint8Array(data))}
-  begin(n,sd,sp=null){const now=Date.now();this.lv=n;/* the last bit of the map number is the mode: the server writes it, whatever the host sends */this.sd=((sd&~1)|(this.hard&&n>=0?1:0))>>>0;this.sp=sp;this.lvAt=now;this.moon=false;this.w={};this.items.clear();for(const q of this.P.values()){q.hp=0;q.inv=now+6000;q.grace=now+12000;q.last=null;q.pose=null;q.downAt=0}this.all({k:'lv',n,sd:this.sd});this.onChange()}
+  begin(n,sd,sp=null){const now=Date.now();this.lv=n;/* the last bit of the map number is the mode: the server writes it, whatever the host sends */this.sd=((sd&~1)|(this.hard&&n>=0?1:0))>>>0;this.sp=sp;this.lvAt=now;this.moon=false;this.w={};this.items.clear();this.at=null;for(const q of this.P.values()){if(q.spec==null)q.norew=0;q.ok=null;q.air=null;q.hp=0;q.inv=now+6000;q.grace=now+12000;q.last=null;q.pose=null;q.downAt=0}this.all({k:'lv',n,sd:this.sd});this.onChange()}
   // everything the owner panel can do to other people happens here, and only for a connection whose owner pass was checked
   async owner(p,d){const now=Date.now(),t=this.P.get(d.slot|0),on=t&&t!==p&&!t.own;const say=DEEDS[d.c];if(say)this.reg.log('In lobby '+this.code+': '+say,d.slot==null?'':t&&t!==p?t.n:d.slot===-1?'everybody':'',d.c==='say'?cleanSay(d.t):d.c==='lv'?'level '+(d.n|0):d.c==='world'||d.c==='fx'?String(d.key).slice(0,8)+' '+(d.v|0):d.c==='tr'?String(d.t).slice(0,12):'');switch(d.c){
     // m: minutes, 0 for good. Lobby bans, game bans and mutes are kept with the account, not here
@@ -165,15 +185,17 @@ export class Room{
       return this.begin(n,d.sd,sp)}
     case'sp':if(isHost&&Array.isArray(d.v)&&d.v.length===3&&d.v.every(Number.isFinite))this.sp=d.v;return;
     case'done':{ // the host reports a level finished: everyone in the room earns the next one
-      if(!isHost)return this.flag(p,'fake host',4);if(this.lv<0||now-this.lvAt<12000)return;const nx=Math.min(DONE,this.lv+1);for(const q of [...this.P.values()])if(q.top<nx&&q.top===this.lv){q.top=nx;q.tok=await this.signer.make(q.uid,nx);this.send(q,{k:'tok',tok:q.tok,top:nx})}this.lvAt=now;return this.all({k:'done',n:this.lv})}
+      if(!isHost)return this.flag(p,'fake host',4);if(this.lv<0||now-this.lvAt<12000)return;const nx=Math.min(DONE,this.lv+1);if(now-this.lvAt<40000){const h=this.P.get(this.host);if(h&&!h.own)this.tellStaff(h,'finished a level too fast',now-this.lvAt<22000?8:4,1)}for(const q of [...this.P.values()])if(q.top<nx&&q.top===this.lv&&!q.norew){q.top=nx;q.tok=await this.signer.make(q.uid,nx);this.send(q,{k:'tok',tok:q.tok,top:nx})}this.lvAt=now;return this.all({k:'done',n:this.lv})}
     case'hit':{ // wounds are kept here, not on the player's own machine
       if(!isHost)return this.flag(p,'fake host',4);const t=this.P.get(d.to|0);if(!t||t.fx.god||now<t.inv||now<t.grace-9000)return;t.inv=now+3000;if(t.hp===0){t.hp=1;this.all({k:'hp',slot:t.slot,v:1,m:d.m|0})}else{t.hp=0;t.inv=now+7000;t.downAt=now;t.grace=now+6500;this.all({k:'hp',slot:t.slot,v:2,m:d.m|0})}return}
-    case'it':{const i=d.i|0;if(i<0||i>11||this.items.has(i)||!p.pose)return;this.items.add(i);p.hp=0;this.all({k:'it',i,slot:p.slot});return this.all({k:'hp',slot:p.slot,v:0})}
+    // where the host's level has put the bottles: nobody picks one up from across the room
+    case'ip':if(isHost&&Array.isArray(d.v)&&d.v.length<=12)this.at=d.v.map(x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite)?x:null);return;
+    case'it':{const i=d.i|0;if(i<0||i>11||this.items.has(i)||!p.pose)return;{const a=this.at?.[i];if(a&&Math.hypot(a[0]-p.pose[4],a[1]-p.pose[5],a[2]-p.pose[6])>4.5)return this.flag(p,'picked up from far away',5)}this.items.add(i);p.hp=0;this.all({k:'it',i,slot:p.slot});return this.all({k:'hp',slot:p.slot,v:0})}
     case'down':if(now-p.downAt>3000){p.downAt=now;p.hp=0;p.grace=now+6000;p.inv=now+4000}return;
     // which player's device makes the copied voice: the host picks
     case'mk':if(isHost)this.mk=this.P.has(d.slot|0)?d.slot|0:-1;return;
     case'vote':{const t=this.P.get(d.slot|0);if(!t||t===p||t.own)return;t.votes.add(p.uid);if(isHost&&!this.pub||t.votes.size>=2&&t.votes.size>(this.P.size-1)/2)this.drop(t.slot,'voted out',1);return}
-    case'flag':{const t=this.P.get(d.slot|0);if(!t||t===p||t.own||t.free>now-3000||t.slot===this.host&&this.P.size<3)return;t.flags.set(p.uid,now);let c=0;for(const x of t.flags.values())if(now-x<60000)c++;if(c>=2&&c>=Math.ceil((this.P.size-1)/2))this.drop(t.slot,'cheating: '+String(d.why||'').replace(/[^a-z \-]/gi,'').slice(0,24),6);return}
+    case'flag':{const t=this.P.get(d.slot|0);if(!t||t===p||t.own||t.free>now-3000||t.slot===this.host&&this.P.size<3)return;t.flags.set(p.uid,now);let c=0;for(const x of t.flags.values())if(now-x<60000)c++;if(c>=2&&c>=Math.ceil((this.P.size-1)/2)){const w=String(d.why||'').replace(/[^a-z \-]/gi,'').slice(0,24)||'movement';this.tellStaff(t,w,7,1);this.undo(t);t.flags.clear();t.out=(t.out||0)+1;/* the others' games hide them straight away; who keeps at it has to leave */if(t.out>1)this.drop(t.slot,'cheating: '+w)}return}
     case'e':{if(!d.d||typeof d.d!=='object'||typeof d.d.k!=='string')return this.flag(p,'malformed data',2);const o={k:'e',f:p.slot,d:d.d};if(d.to!=null){const t=this.P.get(d.to|0);if(t)this.send(t,o)}else this.all(o,p);return}
     default:return this.flag(p,'malformed data',1)}}
   // binary frames are lists of [type u8][length u16][payload]; type 1 pose, 2 monsters (host), 3 voice, 4 a copied voice
@@ -184,18 +206,22 @@ export class Room{
       else if(t===3){if(l<=700&&p.vo.take()&&!(p.mute>Date.now()))vo.push([3,body])}
       else if(t===4){const w=this.P.get(body[0]);if(p.slot!==this.host&&p.slot!==this.mk)return this.flag(p,'fake host',3);if(l>60&&l<7000&&body[1]<VLINES&&w&&!(w.mute>Date.now())&&p.vb.take())out.push([4,body])}else return this.flag(p,'malformed data',2);o+=3+l}
     if(!out.length&&!vo.length)return;const A=pack(p.slot,out),B=vo.length?pack(p.slot,[...out,...vo]):A;for(const q of this.P.values()){if(q===p)continue;const hear=vo.length&&(this.lv<0||p.pose&&q.pose&&p.pose[2]===q.pose[2]&&Math.hypot(p.pose[4]-q.pose[4],p.pose[5]-q.pose[5],p.pose[6]-q.pose[6])<26);const m=hear?B:A;if(m.length)this.send(q,m)}}
-  pose(p,f){const now=Date.now();for(let i=0;i<FIELDS;i++)if(!Number.isFinite(f[i])||Math.abs(f[i])>1e7){this.flag(p,'malformed data',3);return false}if(f[2]!==this.lv)return false;const h=[f[4],f[5],f[6]];if(p.own||now<p.free){p.last=p.pose=f;p.clock=null;return true}
+  pose(p,f){const now=Date.now();p.gap=p.lastAt?Math.max((now-p.lastAt)/1000,(p.gap||0)*.97):0;p.lastAt=now;for(let i=0;i<FIELDS;i++)if(!Number.isFinite(f[i])||Math.abs(f[i])>1e7){this.flag(p,'malformed data',3);return false}if(f[2]!==this.lv)return false;const h=[f[4],f[5],f[6]];if(p.own||now<p.free){p.last=p.pose=f;p.clock=null;return true}
+    if(p.ice){if(now>p.ice.until)p.ice=null;else if(Math.hypot(h[0]-p.ice.at[0],h[1]-p.ice.at[1],h[2]-p.ice.at[2])>1.2){p.pose=p.last=f;if(now>(p.iu||0)){p.iu=now+700;this.all({k:'tr',c:'bring',slot:p.slot,v:p.ice.at,soft:1})}return false}}
     const ql=Math.hypot(f[7],f[8],f[9],f[10]);if(ql<.9||ql>1.1){this.flag(p,'malformed data',2);return false}for(const o of [11,18]){const d=Math.hypot(f[o]-h[0],f[o+1]-h[1],f[o+2]-h[2]);if(d>LIM.reach){this.flag(p,'long arms',d>LIM.reach+.6?2:.7);return false}}
     const L=p.last,ok=now<p.grace,atSpawn=!this.sp||Math.hypot(h[0]-this.sp[0],h[1]-this.sp[1],h[2]-this.sp[2])<8;
-    const lead=f[1]-now/1000;if(!p.clock||ok)p.clock={from:now,max:lead,prev:null,run:0};else{const k=p.clock;k.max=Math.max(k.max,lead);if(now-k.from>4000){if(k.prev!==null&&k.max-k.prev>.4){if(++k.run>=2)this.flag(p,'speed hack',6)}else k.run=0;k.prev=k.max;k.max=-1e9;k.from=now}}
-    if(L){if(f[0]<=L[0])return false;const dt=Math.max(.012,Math.min(1.5,f[1]-L[1])),dx=h[0]-L[4],dy=h[1]-L[5],dz=h[2]-L[6],g=Math.hypot(dx,dz);if(ok){if(g>4.5&&!atSpawn)this.flag(p,'teleport',4)}else{if(g>LIM.tele+LIM.speed*dt){if(!atSpawn){this.flag(p,'teleport',4);p.last=f;return false}}else{if(g>LIM.speed*dt+.38)this.flag(p,'speed',.9);if(dy>LIM.rise*dt+.38)this.flag(p,'super jump',.9)}}}
+    const lead=f[1]-now/1000;if(!p.clock||ok)p.clock={from:now,max:lead,prev:null,run:0};else{const k=p.clock;k.max=Math.max(k.max,lead);if(now-k.from>4000){if(k.prev!==null&&k.max-k.prev>.4){if(++k.run>=2)this.flag(p,'speed hack',6)}else k.run=0;k.prev=k.max;k.max=-Infinity;k.from=now}}
+    if(L){if(f[0]<=L[0])return false;const dt=Math.max(.012,Math.min(1.5,f[1]-L[1])),dx=h[0]-L[4],dy=h[1]-L[5],dz=h[2]-L[6],g=Math.hypot(dx,dz);if(ok){if(g>4.5&&!atSpawn)this.flag(p,'teleport',4)}else{if(g>LIM.tele+LIM.speed*dt){if(!atSpawn){this.flag(p,'teleport',4);p.last=f;this.undo(p);return false}}else{const a=p.score;if(g>LIM.speed*dt+.38)this.flag(p,'speed',.9);if(dy>LIM.rise*dt+.38)this.flag(p,'super jump',.9);if(p.score>a&&p.score>3)this.undo(p);else if(p.score<=a)p.ok=h;
+      /* flying: staying up without coming down and without anything to hold on to cannot be seen from here, but never falling for a long time while moving up and about can */const A=p.air??={y:h[1],t:now,up:0};if(dy>.02)A.up+=dy;if(dy<-.05||g<.02*dt){A.up=Math.max(0,A.up-Math.abs(dy)*2-dt*.5)}if(A.up>16){A.up=6;this.flag(p,'flying',2.6)}}}}
     if(p.downAt&&now-p.downAt>5500&&this.lv>=0){if(!atSpawn&&now-p.downAt<9000&&L&&!p.back)this.flag(p,'god mode',5);if(atSpawn)p.back=1;if(now-p.downAt>9000){p.downAt=0;p.back=0}}else if(p.downAt&&atSpawn)p.back=1;
-    p.last=f;p.pose=f;return true}
+    {const T=p.tr[p.tr.length-1];if(!T||now-T[0]>190){p.tr.push([now,+h[0].toFixed(2),+h[1].toFixed(2),+h[2].toFixed(2)]);if(p.tr.length>50)p.tr.shift()}}p.last=f;p.pose=f;return true}
 }
 function pack(slot,a){let n=0;for(const [,b] of a)n+=4+b.length;const u=new Uint8Array(n);let o=0;for(const [t,b] of a){u[o]=t;u[o+1]=slot;u[o+2]=b.length&255;u[o+3]=b.length>>8;u.set(b,o+4);o+=4+b.length}return u}
-export class Directory{constructor(){this.m=new Map()}all(){const t=Date.now();for(const [k,v] of this.m)if(t-v.at>100000)this.m.delete(k);return[...this.m.values()].sort((a,b)=>b.players-a.players)}put(i){if(!i.players)this.m.delete(i.code);else this.m.set(i.code,{...i,at:Date.now()})}list(){return this.all().filter(r=>r.pub).slice(0,40).map(({at,pub,l,...i})=>i)}}
+export class Directory{constructor(){this.m=new Map()}all(){const t=Date.now();for(const [k,v] of this.m)if(t-v.at>100000)this.m.delete(k);return[...this.m.values()].sort((a,b)=>b.players-a.players)}put(i){const t=Date.now(),h=this.h??=new Map();let r=h.get(i.code);if(!r){if(h.size>3000)h.clear();h.set(i.code,r=new Map())}for(const p of i.l||[])r.set(p.uid,t);for(const [u,x] of r)if(t-x>9e5)r.delete(u);if(!i.players)this.m.delete(i.code);else this.m.set(i.code,{...i,at:t})}
+  // have these two been in a lobby together lately?
+  met(a,b){for(const r of (this.h||new Map()).values())if(r.has(a)&&r.has(b))return true;return false}list(){return this.all().filter(r=>r.pub).slice(0,40).map(({at,pub,l,...i})=>i)}}
 export const okCode=c=>/^[A-Z0-9]{1,10}$/.test(c);
 export const okOrigin=(o,list)=>{if(!o)return false;try{const h=new URL(o);return h.hostname==='localhost'||h.hostname==='127.0.0.1'||String(list||'').split(',').map(s=>s.trim()).filter(Boolean).includes(h.origin)}catch{return false}};
 
 // the questions a game may ask about its own account, and the owner about everybody
-export async function ask(reg,path,d,net=''){if(!d||typeof d!=='object')return{error:'bad'};switch(path){case'/owner':return reg.claim(d.id,d.code,d.tok,net);case'/account':return reg.account(d.id,d.own,net);case'/terms':return reg.agree(d.id,d);case'/redeem':return reg.redeem(d.id,d.code,d.n,net);case'/progress':return reg.progress(d.id,d.tok,d.level,d.own);case'/admin':return reg.admin(d.id,d.own,d)}return null}
+export async function ask(reg,path,d,net=''){if(!d||typeof d!=='object')return{error:'bad'};switch(path){case'/owner':return reg.claim(d.id,d.code,d.tok,net);case'/account':return reg.account(d.id,d.own,net);case'/terms':return reg.agree(d.id,d);case'/redeem':return reg.redeem(d.id,d.code,d.n,net);case'/progress':return reg.progress(d.id,d.tok,d.level,d.own);case'/admin':return reg.admin(d.id,d.own,d);case'/staff':return typeof d.id==='string'&&d.id.length>=20&&d.id.length<=80?reg.staff.ask(d.id,d,net):{error:'no'}}return null}
