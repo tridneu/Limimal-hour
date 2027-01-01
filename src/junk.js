@@ -5,7 +5,7 @@ const V=THREE.Vector3,Q=THREE.Quaternion,t0=new V(),t1=new V(),q0=new Q();
 const build=f=>{const b=new Builder({n:0,p:{},m:[],f:[0,0]},RNG(5),1);b.air=1;b.gy=()=>0;f(b);const g=b.finish();g.traverse(o=>{o.matrixAutoUpdate=true});return g};
 const MAKE={
   can:b=>{b.at(0,0,0);b.lathe('steel',[[0,-.055],[.03,-.055],[.033,-.048],[.033,.046],[.027,.055],[0,.053]],{seg:12,nc:1,c:0xb04030});},
-  bottle:b=>{b.at(0,0,0);b.lathe('glass',[[0,-.11],[.034,-.11],[.036,-.1],[.036,.02],[.014,.07],[.013,.115],[0,.115]],{seg:12,nc:1,c:0x5a8a50})},
+  bottle:b=>{b.at(0,0,0);b.lathe('plastic',[[0,-.11],[.034,-.11],[.036,-.1],[.036,.02],[.014,.07],[.013,.115],[0,.115]],{seg:12,nc:1,c:0x5a8a50})},
   flare:b=>{b.at(0,0,0);b.lathe('plastic',[[0,-.11],[.016,-.11],[.016,.08],[.012,.09],[0,.09]],{seg:10,nc:1,c:0xc02818})}};
 export class Junk{
   constructor(lv,o){Object.assign(this,o);this.lv=lv;this.L=[];this.g=new THREE.Group();this.held=[null,null];this.mem=[{p:new V(),v:new V()},{p:new V(),v:new V()}];const n=lv.n,r=RNG((Math.imul(lv.seed^0x3a71,2654435761)^n)>>>0),N=lv.nav,A=lv.placer?.all;if(n<1||n>10||!A)return;
