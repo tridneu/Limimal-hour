@@ -21,19 +21,20 @@ export class Signer{constructor(raw){this.raw=raw;this.k=crypto.subtle.importKey
 // Everything that belongs to an account rather than to a lobby: who owns the game, who may play the beta, who agreed to which terms
 // and when, who is banned or muted, and what the owner has done. store: {get,put,delete,list(prefix) -> Map}
 // An account is the scrambled form of a secret that only the player's own save holds, so a new name or a new lobby changes nothing.
-const DEVICES=2,FOREVER=8e15,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',LOGS=400;
+const FOREVER=8e15,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',LOGS=400;
 export const okUid=u=>typeof u==='string'&&/^[\w-]{22}$/.test(u);
 const okId=id=>typeof id==='string'&&id.length>=20&&id.length<=80,plain=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''),until=m=>{m=Math.floor(+m||0);return m>0?Date.now()+Math.min(m,525600)*6e4:FOREVER},left=u=>u>=FOREVER?0:Math.max(1,Math.ceil((u-Date.now())/6e4)),span=m=>!(m>0)?'for good':m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d';
 export class Registry{
-  constructor(store,signer,hash,push=async()=>{}){this.s=store;this.g=signer;this.h=hash||'';this.push=push;this.tries=new Bucket(.5,20);this.guess=new Bucket(8,300);this.net_=new Map();this.q=Promise.resolve();this.dir=null}
+  constructor(store,signer,hash,push=async()=>{}){this.s=store;this.g=signer;this.h=[].concat(hash||[]).flatMap(x=>String(x).split(',')).filter(Boolean);this.k='own:'+this.h.map(x=>x.slice(0,6)).join('');this.push=push;this.tries=new Bucket(.5,20);this.guess=new Bucket(8,300);this.net_=new Map();this.q=Promise.resolve();this.dir=null}
   // one change at a time: two people entering the same code at the same moment are handled one after the other
   one(f){const r=this.q.then(f,f);this.q=r.catch(()=>{});return r}
   slow(net){if(!net)return false;if(this.net_.size>3000)this.net_.clear();let b=this.net_.get(net);if(!b)this.net_.set(net,b=new Bucket(.15,12));return !b.take()}
   // ---- the owner
-  async claim(id,code,tok,net=''){if(!okId(id)||!this.h)return{error:'no'};const uid=await sha(id);if(tok)return await this.isOwner(uid,tok)?{tok}:{error:'no'};if(!this.tries.take()||this.slow(net))return{error:'slow down'};const c=plain(code);if(c.length<16||c.length>40||await sha('owner:'+c)!==this.h)return{error:'no'};
-    return this.one(async()=>{const k='own:'+this.h,l=await this.s.get(k)||[];if(!l.includes(uid)){if(l.length>=DEVICES)return{error:'used'};l.push(uid);await this.s.put(k,l)}return{tok:await this.g.make(uid,k)}})}
-  async isOwner(uid,tok){if(!tok||!this.h)return false;const k='own:'+this.h,c=await this.g.read(tok,uid);return c?.top===k&&(await this.s.get(k)||[]).includes(uid)}
-  async owns(uid){return !!this.h&&(await this.s.get('own:'+this.h)||[]).includes(uid)}
+  async claim(id,code,tok,net=''){if(!okId(id)||!this.h.length)return{error:'no'};const uid=await sha(id);if(tok)return await this.isOwner(uid,tok)?{tok}:{error:'no'};if(!this.tries.take()||this.slow(net))return{error:'slow down'};const c=plain(code);if(c.length<16||c.length>40)return{error:'no'};const f=await sha('owner:'+c);if(!this.h.includes(f))return{error:'no'};
+    // one code, one account, once
+    return this.one(async()=>{const by=await this.s.get('once:'+f);if(by&&by!==uid)return{error:'used'};const l=await this.s.get(this.k)||[];if(!by)await this.s.put('once:'+f,uid);if(!l.includes(uid)){l.push(uid);await this.s.put(this.k,l)}return{tok:await this.g.make(uid,this.k)}})}
+  async isOwner(uid,tok){if(!tok||!this.h.length)return false;const k=this.k,c=await this.g.read(tok,uid);return c?.top===k&&(await this.s.get(k)||[]).includes(uid)}
+  async owns(uid){return !!this.h.length&&(await this.s.get(this.k)||[]).includes(uid)}
   // ---- accounts
   async acct(uid,n){const a=await this.s.get('a:'+uid)||{n:'Wanderer',at:Date.now()};if(n!=null)a.n=cleanName(n);a.seen=Date.now();return a}
   put(uid,a){return this.s.put('a:'+uid,a)}
