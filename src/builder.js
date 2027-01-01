@@ -74,7 +74,7 @@ export class Builder{
   // ---- lamps
   light(x,y,z,c,i=1,r=9,o={}){_v.set(x,y,z).applyMatrix4(this.T);this.lights.push({x:_v.x,y:_v.y,z:_v.z,c:col(c),i,r,down:o.down,s:o.s&&[o.s[0]*Math.abs(this.T.elements[0])+o.s[1]*Math.abs(this.T.elements[8]),o.s[0]*Math.abs(this.T.elements[2])+o.s[1]*Math.abs(this.T.elements[10])]});if(o.halo)this.halos.push([_v.x,_v.y,_v.z,o.halo,...col(c)]);return this}
   panel(x,y,z,sx,sz,c,i=1,r=9,o={}){const C=col(c),f=o.flicker?.1+.38*this.rng():1;if(!o.dead){this.box('$glow',x,y-.012,z,sx,.026,sz,{c:C,a:f,nc:1});this.light(x,y-.25,z,C,i,r,{down:1,s:[sx,sz]});_v.set(x,y,z).applyMatrix4(this.T);this.panels.push([_v.x,_v.z,sx,sz,C]);this.halos.push([_v.x,_v.y-.12,_v.z,Math.max(sx,sz)*1.5,...C.map(c=>c*.55*(f<1?.6:1))])}else this.box('$glow',x,y-.012,z,sx,.02,sz,{c:[.02,.02,.022],a:1,nc:1});if(!o.bare)for(const [dx,dz,w,d] of [[0,-sz/2-.012,sx+.05,.026],[0,sz/2+.012,sx+.05,.026],[-sx/2-.012,0,.026,sz],[sx/2+.012,0,.026,sz]])this.box('plastic',x+dx,y-.002,z+dz,w,.012,d,{nc:1,c:0xd8d6cc});return this}
-  bulb(x,y,z,c,i=1,r=8,o={}){this.box('$glow',x,y,z,o.s||.12,o.s||.12,o.s||.12,{c,a:o.flicker?.3:1,nc:1});this.light(x,y,z,c,i,r,{halo:o.halo??.5});return this}
+  bulb(x,y,z,c,i=1,r=8,o={}){this.ball('$glow',x,y,z,(o.s||.12)*.55,{c,a:o.flicker?.3:1,nc:1,d:2,sy:1.15});this.cyl('plastic',x,y+(o.s||.12)*.72,z,(o.s||.12)*.26,(o.s||.12)*.5,{nc:1,seg:10,c:0x2a2a2a});this.light(x,y,z,c,i,r,{halo:o.halo??.5});return this}
   sign(text,x,y,z,ry,w,h,o={}){const X=this.T.clone().multiply(new M4().makeRotationY(ry).setPosition(x,y,z));this.signs.push({text,X,w,h,o});return this}
   // instanced foliage
   scatter(kind,list,o={}){this.inst.push({kind,list,o});return this}

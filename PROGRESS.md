@@ -13,13 +13,17 @@ Work happens on the `closed-beta` branch. `main` is the live game and is not tou
 
 - Creature materials redrawn (wet black, muscle, skin); Skin-Stealer, Hound, Clump, Wretch, Faceling and Duller baked again without splatter or noise.
 
+- All monsters for levels 0 to 10 rebuilt or cleaned, pictured in their own levels except level 7.
+- Props further away use about a third of the triangles (`tools/lods.mjs`). Heaviest view per eye, headset settings, seed 5: 31k, 187k, 79k, 100k, 133k, 103k, 60k, 45k, 233k, 133k, 238k triangles for levels 0 to 10 (was up to 493k). Measured with `tests/perf.html` on an RTX 5070, which says nothing about a headset's own speed.
+- Second picture round done for levels 2, 3, 4, 5, 8 and 10.
+
 ## Checked
 - 200 layouts per level, every spawn good, on all 11 levels. The last fix (ankle-height check) came after the runs for every level but 8; the others were sampled again with 12 layouts each.
 - Every level can be finished (2 layouts each). Server and owner checks pass.
 - Not yet checked: frame rate in a real headset, movement test on the new maps, several players at once on the new maps.
 
 ## Next, in this order
-1. Graphics: remaining monsters (level 5 host, level 7, level 8 spider, level 10 worm teeth), checked in their own levels; rounds two and three of the level pictures, triangle counts on levels 8 and 9 (about 540,000 and 690,000 drawn, far too many for a headset).
+1. Graphics: second picture round for levels 0, 1, 6, 7 and 9, third round for all; before and after sheets; other players' movement smoothing.
 2. Part 4 mimic and copied voice, part 5 creature behaviour, parts 7 to 10 (beta codes, owner panel, server checks, terms), part 11 full test.
 3. Money, levels, cosmetics, shop (asked for after the graphics). A cat that sits on the head is on the list for cosmetics.
 

@@ -115,7 +115,7 @@ bones:[.3,(b,r)=>{for(let i=0;i<9;i++){const a=r()*3.14,x=r.range(-.4,.4),z=r.ra
 // ---- out on the floor
 const O={
 glass(b,r){for(let i=0;i<12;i++){const a=r()*6,d=r.range(.05,.6);b.at(Math.cos(a)*d,.004,Math.sin(a)*d,r()*6);b.lathe('ice',[[r.range(.02,.09),0,1],[0,.003]],{seg:3,nc:1});b.end()}},
-leaves(b,r){b.decal(11,0,.004,0,0,1,0,r.range(1.2,2.4),r.range(1.2,2.4),r()*6,1,b.L.k?.lvC)},scraps(b,r){b.decal(12,0,.004,0,0,1,0,1.2,1.2,r()*6,1)},steps(b,r){for(let i=0;i<7;i++)b.decal(9,(i%2?.1:-.1),.004,-1.4+i*.45,0,1,0,.16,.3,r.range(-.15,.15),.9)},bloodsteps(b,r){for(let i=0;i<6;i++)b.decal(8,(i%2?.1:-.1),.004,-1.4+i*.45,0,1,0,.17,.3,r.range(-.15,.15),1-i*.13)},
+leaves(b,r){b.decal(11,0,.004,0,0,1,0,r.range(1.2,2.4),r.range(1.2,2.4),r()*6,1,b.L.k?.lvC)},scraps(b,r){for(let i=0,n=r.int(2,5);i<n;i++)b.box('plastic',r.range(-.6,.6),.007+i*.0008,r.range(-.6,.6),.21,.0015,.297,{ry:r()*6,nc:1,c:r()<.75?0xe9e3d0:0xd2c79f})},steps(b,r){for(let i=0;i<7;i++)b.decal(9,(i%2?.1:-.1),.004,-1.4+i*.45,0,1,0,.16,.3,r.range(-.15,.15),.9)},bloodsteps(b,r){for(let i=0;i<6;i++)b.decal(8,(i%2?.1:-.1),.004,-1.4+i*.45,0,1,0,.17,.3,r.range(-.15,.15),1-i*.13)},
 cable(b,r){const p=[];let x=-1.6,z=0,a=0;for(let i=0;i<10;i++){p.push([x,.012,z]);a+=r.range(-.5,.5);x+=Math.cos(a)*.34;z+=Math.sin(a)*.34}b.tube('plastic',p,.013,{nc:1,seg:5,c:r.pick([0x141414,0xc05818,0x141414])})},
 drain(b,r){S(b,'manhole',0,.003,0,r()*6,.8,NC);b.decal(7,0,.002,0,0,1,0,1.8,1.8,r()*6,.8)},
 mat(b,r){b.rbox('fabric',0,.012,0,1.3,.02,.8,.008,{nc:1,c:b.L.k?.matC??0x5a5048,ry:r()<.5?0:1.57})},
