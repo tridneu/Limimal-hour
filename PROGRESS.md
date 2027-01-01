@@ -79,5 +79,7 @@ Trial Mod, Mod, Admin: codes, panels, cheat alerts with replay, reports, limits,
 - Hard: `chances` by level and team size, `seize` (levels 3, 7, 8: a mimic that reaches you has you), `leap`, `few` (small teams are left alone for longer). `tests/match.mjs` plays whole teams through; people there miss a wall now and then and slow down in corners
 - three.js only hides what has visible === false. A 0 is drawn. That is how a mimic's spare body came to stand at the start
 
+- Fixes after the first release: everybody arrives inside the break room (`tests/hub.mjs`), a mimic looks like you when you play alone, its true form stands and walks upright and then runs, all creatures see 60 m (`FAR`), Hard is faster, the suit takes your colour, running builds up to 3.4 m/s extra (`stride` in src/locomotion.js, `tests/running.mjs`)
+
 ## Waiting for a real headset
 Frame rate, comfort of the new speeds, catching money with real hands, loading time with the packed pictures. Everything else on the lists is built and tested by script.

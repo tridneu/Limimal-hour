@@ -3,14 +3,19 @@
 import * as THREE from '../vendor/three.module.js';
 import {clamp} from './util.js';
 const V=()=>new THREE.Vector3();
-export const PHYS=Object.freeze({hand:.05,head:.14,body:.13,chest:.155,bodyDrop:.54,bodyLow:.28,arm:1.4,unstick:1,slip:.03,velLimit:.4,maxJump:6.6,maxRun:7,jumpMul:1.14,history:.11,maxFall:30,walk:3.9});
+export const PHYS=Object.freeze({hand:.05,head:.14,body:.13,chest:.155,bodyDrop:.54,bodyLow:.28,arm:1.4,unstick:1,slip:.03,velLimit:.4,maxJump:6.6,maxRun:7.6,rush:3.4,jumpMul:1.14,glide:1.18,drive:.7,history:.11,maxFall:30,walk:3.9});
 const a=V(),b=V(),c=V(),d=V(),e=V(),mv=V(),end=V(),first=V(),up=V();
 export class Locomotion{
-  constructor(rig,cam){this.rig=rig;this.cam=cam;this.vel=V();this.hands=[0,1].map(()=>({raw:V(),last:V(),touch:false,was:false,off:V(),vis:V(),n:V(),surf:0,hv:V(),prevRaw:V(),cool:0}));this.lastHead=V();this.head=V();this.hist=[];this.ht=0;this.g=9.81;this.world=null;this.lastPos=V();this.grounded=false;this.onTouch=null;this.swim=false;this.frozen=false;this.drop=PHYS.bodyDrop;this.still=0;this.pow={fly:0,ghost:0,speed:1,arms:1,jump:1};this.slick=false}
-  get run(){return PHYS.maxRun*this.pow.speed} get armLen(){return PHYS.arm*this.pow.arms}
+  constructor(rig,cam){this.rig=rig;this.cam=cam;this.vel=V();this.hands=[0,1].map(()=>({raw:V(),last:V(),touch:false,was:false,off:V(),vis:V(),n:V(),surf:0,hv:V(),prevRaw:V(),cool:0}));this.lastHead=V();this.head=V();this.hist=[];this.ht=0;this.g=9.81;this.world=null;this.lastPos=V();this.grounded=false;this.onTouch=null;this.swim=false;this.frozen=false;this.drop=PHYS.bodyDrop;this.still=0;this.pow={fly:0,ghost:0,speed:1,arms:1,jump:1};this.slick=false;this.flow=0;this.fs=this.newStride()}
+  get run(){return(PHYS.maxRun+PHYS.rush*this.flow)*this.pow.speed}
+  newStride(){return{t:0,i:-1,at:-9,good:-9,x:0,z:0,dx:0,dz:0,sum:0,pair:0,pull:0,pt:0}}
+  // proper running builds speed: one hand after the other, pulling hard, each one landing further along than the last. Hopping with both hands, strolling
+  // or rocking on the spot costs nothing, it just does not build anything up. Stop running and the extra fades within a second or two
+  stride(i){const f=this.fs;if((i===f.i||f.pair)&&f.t-f.at<.3)return;/* the same hand brushing along something */const gap=f.t-f.at,x=this.head.x-f.x,z=this.head.z-f.z,l=Math.hypot(x,z);if(gap<.1&&i!==f.i){f.pair=1;f.i=-1;return}
+    f.dx=f.dx*.6+x;f.dz=f.dz*.6+z;f.sum=f.sum*.6+l;if(f.i>=0&&i!==f.i&&!f.pair&&gap<1&&l>.3&&Math.hypot(f.dx,f.dz)>f.sum*.6){const effort=clamp((f.pull/Math.max(.03,f.pt)-1.7)/1.9,0,1);this.flow+=clamp(effort-this.flow,-.1,.25);f.good=f.t}f.i=i;f.at=f.t;f.x=this.head.x;f.z=this.head.z;f.pair=0;f.pull=f.pt=0} get armLen(){return PHYS.arm*this.pow.arms}
   setWorld(w,g=9.81){this.world=w;this.g=g}
   teleport(p,yaw=0){this.rig.position.set(0,0,0);this.rig.rotation.set(0,yaw,0);this.rig.updateMatrixWorld(true);this.headPos(a);this.rig.position.set(p.x-a.x,p.y-a.y,p.z-a.z);this.vel.set(0,0,0);this.reset()}
-  reset(){this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);for(const h of this.hands){this.clampHand(h,h.last);h.prevRaw.copy(h.raw);h.touch=h.was=false;h.vis.copy(h.last)}this.hist.length=0;this.lastPos.copy(this.rig.position)}
+  reset(){this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);for(const h of this.hands){this.clampHand(h,h.last);h.prevRaw.copy(h.raw);h.touch=h.was=false;h.vis.copy(h.last)}this.hist.length=0;this.lastPos.copy(this.rig.position);this.flow=0;this.fs=this.newStride()}
   headPos(o){return o.setFromMatrixPosition(this.cam.matrixWorld)}
   clampHand(h,o){o.copy(h.raw).sub(this.head);const l=o.length();if(l>this.armLen)o.multiplyScalar(this.armLen/l);return o.add(this.head)}
   turn(ang){this.rig.updateMatrixWorld(true);this.headPos(this.head);up.set(0,1,0);const r=v=>v.sub(this.head).applyAxisAngle(up,ang).add(this.head);r(this.rig.position);this.rig.rotation.y+=ang;for(const h of this.hands){r(h.last);r(h.raw);r(h.prevRaw)}this.vel.applyAxisAngle(up,ang);for(const v of this.hist)v.applyAxisAngle(up,ang);this.rig.updateMatrixWorld(true);this.lastPos.copy(this.rig.position)}
@@ -25,8 +30,8 @@ export class Locomotion{
   step(dt,opt={}){const w=this.world;if(!w)return;w.dyn=this.near||w.dyn;try{return this.move(dt,opt)}finally{w.dyn=[]}}
   // where your solid parts are: head, chest, hips, hands
   parts(){const h=this.head,D=this.drop;return[[h.x,h.y,h.z,PHYS.head],[h.x,h.y-D*.52,h.z,PHYS.chest],[h.x,h.y-D,h.z,PHYS.body],...this.hands.map(q=>[q.vis.x,q.vis.y,q.vis.z,PHYS.hand])]}
-  move(dt,opt){const w=this.world;dt=Math.min(dt,.05);const n=Math.ceil(dt/.0125);this.rig.updateMatrixWorld(true);
-    const moving=!this.frozen;if(this.pow.fly&&moving)return this.fly(dt,opt);
+  move(dt,opt){const w=this.world;dt=Math.min(dt,.05);const n=Math.max(1,Math.ceil(dt/.0125),Math.ceil(this.vel.length()*dt/.08));this.rig.updateMatrixWorld(true);
+    const moving=!this.frozen;{const f=this.fs;f.t+=dt;if(f.t-f.good>.9||!moving)this.flow=Math.max(0,this.flow-dt*.7)}if(this.pow.fly&&moving)return this.fly(dt,opt);
     // the body tucks up out of the way whenever the arms are down or pushing, so it hangs from the hands and never
     // scrapes along the floor. With both hands raised for a moment it stands tall again, slowly, for reading and typing
     if(opt.hands!==false){const y=this.headPos(this.head).y,arms=this.hands.some(h=>!h.gh&&y-h.raw.y>.42);this.still=this.ht>0||arms||Math.hypot(this.vel.x,this.vel.z)>.5?0:this.still+dt;if(this.tall?.(this.head)&&!(Math.hypot(this.vel.x,this.vel.z)>1))this.still=9;const low=Math.max(PHYS.bodyLow,w.waterY>0?w.waterY+.05:0),to=this.still>.7?PHYS.bodyDrop:low;this.drop+=Math.max(-5*dt,Math.min(.4*dt,to-this.drop));opt.drop??=this.drop}
@@ -36,10 +41,12 @@ export class Locomotion{
     if(opt.walk&&moving)this.walk(dt,opt.walk);
     this.rig.updateMatrixWorld(true);this.headPos(this.head);
     const mvs=[e.set(0,0,0).clone(),V()];let cnt=0;
-    if(opt.hands!==false)for(let i=0;i<2;i++){const h=this.hands[i];this.clampHand(h,a);h.cur=(h.cur||V()).copy(a);mv.copy(a).sub(h.last);mv.y-=2*9.8*dt*dt;h.hit=false;h.gh=this.ghost?.(a);if(h.gh){h.last.copy(a);h.was=false;continue}
+    if(opt.hands!==false)for(let i=0;i<2;i++){const h=this.hands[i];this.clampHand(h,a);h.cur=(h.cur||V()).copy(a);/* how hard this arm pulls, whatever the body makes of it */{const x=h.raw.x-this.head.x,z=h.raw.z-this.head.z,l=Math.hypot(x-h.rx,z-h.rz);if(h.was&&l<.3){this.fs.pull+=l;this.fs.pt+=dt}h.rx=x;h.rz=z}mv.copy(a).sub(h.last);mv.y-=2*9.8*dt*dt;h.hit=false;h.gh=this.ghost?.(a);if(h.gh){h.last.copy(a);h.was=false;continue}
       if(this.sweep(h.last,PHYS.hand,mv,end,true)){if(h.was)mvs[i].copy(h.last).sub(a);else mvs[i].copy(end).sub(a);h.hit=true;h.n.fromArray(this._n);h.surf=this._s;cnt++;this.vel.set(0,0,0)}}
     const both=this.hands.every(h=>h.hit||h.was);mv.copy(mvs[0]).add(mvs[1]);if(both)mv.multiplyScalar(.5);
     if(!moving)mv.set(0,0,0);
+    // at a run the body carries on further than the arms pull it, and the planted hand slides along with it
+    let gx=0,gz=0;if(cnt&&this.flow>0&&this.hands.every(h=>!h.hit||h.n.y>.6)){const k=PHYS.drive*this.flow;gx=(mv.x+this.rig.position.x-this.lastPos.x)*k;gz=(mv.z+this.rig.position.z-this.lastPos.z)*k;mv.x+=gx;mv.z+=gz}
     // arms can only drag the body so fast, however hard they are swung
     {const l=Math.hypot(mv.x,mv.z),cap=this.run*1.12*dt;if(l>cap){mv.x*=cap/l;mv.z*=cap/l}const up=PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump*1.15*dt;if(mv.y>up)mv.y=up;if(this.slick){mv.x*=.28;mv.z*=.28}}
     this.ht=cnt?.4:Math.max(0,this.ht-dt);
@@ -47,15 +54,16 @@ export class Locomotion{
     a.copy(this.head).add(mv).sub(this.lastHead);
     if(this.sweep(this.lastHead,PHYS.head,a,end,false))mv.copy(end).sub(this.head);
     if(mv.lengthSq()>0)this.rig.position.add(mv);
+    if(gx||gz)for(const h of this.hands)if(h.hit){const q=Math.hypot(gx,gz);if(q>1e-5){const u=w.cast(h.last.x,h.last.y+.01,h.last.z,gx/q,0,gz/q,q,PHYS.hand*.9),m=u<0?1:Math.max(0,u-.005)/q;h.last.x+=gx*m;h.last.z+=gz*m}}
     this.collide(dt,opt);this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);
     if(opt.hands!==false)for(let i=0;i<2;i++){const h=this.hands[i];h.raw.add(mv);this.clampHand(h,h.cur);if(h.gh){h.last.copy(h.cur);h.raw.sub(mv);continue}a.copy(h.cur).sub(h.last);
       if(this.sweep(h.last,PHYS.hand,a,end,!both)){h.last.copy(end);h.hit=true;h.n.fromArray(this._n);h.surf=this._s}else h.last.copy(h.cur);h.raw.sub(mv)}
     // momentum on release
     const vNow=b.copy(this.rig.position).sub(this.lastPos).divideScalar(dt);this.lastPos.copy(this.rig.position);if(vNow.length()<14*this.pow.speed){const v=vNow.clone();v.dt=dt;this.hist.push(v);let T=0;for(const o of this.hist)T+=o.dt;while(T>PHYS.history&&this.hist.length>3)T-=this.hist.shift().dt}
-    if(opt.hands!==false){const any=this.hands[0].hit||this.hands[1].hit;if(any&&moving){c.set(0,0,0);let T=0;for(const v of this.hist){c.addScaledVector(v,v.dt);T+=v.dt}c.divideScalar(T||1);const l=c.length();if(l>PHYS.velLimit)this.vel.copy(c).multiplyScalar(Math.min(PHYS.jumpMul*(1+.35*(this.pow.speed-1))*this.pow.jump,PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump/l));this.capRun(1)}
+    if(opt.hands!==false){const any=this.hands[0].hit||this.hands[1].hit;if(any&&moving){c.set(0,0,0);let T=0;for(const v of this.hist){c.addScaledVector(v,v.dt);T+=v.dt}c.divideScalar(T||1);const l=c.length();if(l>PHYS.velLimit)this.vel.copy(c).multiplyScalar(Math.min(PHYS.jumpMul*(1+.35*(this.pow.speed-1))*this.pow.jump,PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump*(1+.7*this.flow)/l));this.vel.y=Math.min(this.vel.y,PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump);{const k=PHYS.glide;if(l>PHYS.velLimit){this.vel.x*=k;this.vel.z*=k}}this.capRun(1)}
       for(const h of this.hands){if(h.hit){a.copy(h.cur).sub(h.last);if(a.length()>PHYS.unstick&&w.los(this.head,h.cur,.04)){h.last.copy(h.cur);h.hit=false}}
         h.hv.copy(h.raw).sub(h.prevRaw).divideScalar(dt);h.prevRaw.copy(h.raw);h.cool-=dt;
-        if(h.hit&&!h.was&&h.cool<0){h.cool=.09;this.onTouch?.(h,Math.min(1,h.hv.length()/4))}h.was=h.hit;h.touch=h.hit;h.vis.copy(h.last);
+        if(h.hit&&!h.was&&h.cool<0){h.cool=.09;this.stride(h===this.hands[0]?0:1);this.onTouch?.(h,Math.min(1,h.hv.length()/4))}h.was=h.hit;h.touch=h.hit;h.vis.copy(h.last);
         if(under&&moving&&!h.hit){a.copy(h.hv).sub(this.vel);const l=a.length();if(l>.5&&l<9)this.vel.addScaledVector(a,-dt*.42*Math.min(1,l/2))}}
       if(this.swim)this.vel.clampLength(0,5)}
     if(this.head.y<w.yMin||!Number.isFinite(this.head.y))this.onFall?.()}

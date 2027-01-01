@@ -1,7 +1,7 @@
 // Peer-side referee. There is no game server on GitHub Pages, so every player independently re-checks every other
 // player's movement against the same physics limits and the same level geometry, and ignores anyone who breaks them.
 import {PHYS} from './locomotion.js';
-const LIM=Object.freeze({speed:PHYS.maxRun*1.28,rise:PHYS.maxJump*1.35,fall:PHYS.maxFall*1.15,reach:PHYS.arm+.35,tele:3.2,pose:45,burst:140,event:12,kick:10,decay:.35,pen:-.1});
+const LIM=Object.freeze({speed:(PHYS.maxRun+PHYS.rush)*1.2,rise:PHYS.maxJump*1.35,fall:PHYS.maxFall*1.15,reach:PHYS.arm+.35,tele:3.2,pose:45,burst:140,event:12,kick:10,decay:.35,pen:-.1});
 const BAN='bk_bans_v1';const bans=()=>{try{return JSON.parse(localStorage.getItem(BAN)||'{}')}catch{return{}}};
 export const isBanned=id=>{const b=bans()[id];return !!b&&b>Date.now()};
 export const ban=(id,h=6)=>{try{const b=bans();b[id]=Date.now()+h*36e5;localStorage.setItem(BAN,JSON.stringify(b))}catch{}};

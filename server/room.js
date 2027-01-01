@@ -5,7 +5,7 @@ import {Staff} from './staff.js';import {Bank} from './bank.js';import {mode,sei
 export const PROTO=3,MAX=8,FIELDS=26,LAST=10,DONE=LAST+1;
 // raise this together with the text in src/terms.js, and everybody is asked again
 export const TERMS=1;
-const LIM={speed:9,rise:9.2,fall:36,reach:1.78,kick:10,decay:.35,tele:3.4};
+const LIM={speed:13.2,rise:9.2,fall:36,reach:1.78,kick:10,decay:.35,tele:3.4};
 const enc=new TextEncoder(),dec=new TextDecoder();
 export const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 export const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
