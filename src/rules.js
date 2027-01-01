@@ -1,7 +1,7 @@
 // Every number that decides how hard the game is, for Normal and Hard, in one place.
 // The mode of a match is the last bit of its seed: everybody who knows the map knows the mode, and nobody can change it half way.
 export const isHard=seed=>(seed&1)===1,withMode=(seed,hard)=>((seed&~1)|(hard?1:0))>>>0;
-const CHANCES=[[11,3,9,9,11,7,6,2,4,8,6],[8,1,9,7,6,8,9,1,2,9,6],[3,0,5,0,5,2,2,0,0,4,1],[1,0,3,0,1,2,3,0,0,3,0]];
+const CHANCES=[[11,3,9,9,11,7,6,2,4,8,6],[8,1,9,7,6,8,9,1,2,9,6],[3,0,5,0,5,2,2,0,0,4,1],[0,0,0,0,0,0,0,0,0,0,0]];
 export const MODES={
   normal:{name:'NORMAL',mimics:[1,3,1,1,1,1,1,1,1,1,1],others:1,
     notice:1,      // how far away monsters notice you
@@ -22,7 +22,9 @@ export const MODES={
     // longer, so they get more. Set so that about one good team in four gets somebody out (tests/match.mjs plays them through)
     chances:(n,l=0)=>{const T=CHANCES,k=[1,2,4,8],i=n<2?0:n<4?1:2,t=Math.min(1,Math.max(0,(n-k[i])/(k[i+1]-k[i])));return Math.min(9,Math.round(T[i][l]+(T[i+1][l]-T[i][l])*t))}}};
 // Hard, on the levels where little else hunts you: a mimic that reaches you has you, there is no first wound. i: which creature, mimics come first
-export const seizes=(hard,n,i)=>!!hard&&i<MODES.hard.mimics[n]&&!!MODES.hard.seize[n];
+// with a big team (BIG or more) that goes for every level: so many people cover each other too well
+export const BIG=6;
+export const seizes=(hard,n,i,team=1)=>!!hard&&i<MODES.hard.mimics[n]&&(team>=BIG||!!MODES.hard.seize[n]);
 export const mode=h=>h?MODES.hard:MODES.normal;
 // walking and running speed of each creature, metres a second. Before 1 January 2027: Unknown Presence 1.1 / 4.5, clump 0 / 4.4
 export const SPEED={stalker:[1.1,4.5],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};
