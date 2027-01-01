@@ -75,3 +75,6 @@ Trial Mod, Mod, Admin: codes, panels, cheat alerts with replay, reports, limits,
 - `src/shop.js`: the room, stands, price cards (buying is a press of one second), locker, outfits, mirror, clerk
 - Owner panel, PEOPLE, MONEY: give, take, history, start afresh, switch a thing off for everybody
 - Hard: the team shares `chances` (src/rules.js); who is caught after that stays behind. All lost: back to the break room
+- `src/squeeze.js`: on a headset every picture is packed again on the graphics chip itself (ASTC 4x4), a quarter of the memory: a level held 370 to 750 MB of pictures before. A strong headset (8 GB) gets the sharp 2K pictures as well. Checked against a decoder that knows nothing of it: 40 to 53 dB for colours, about 35 for bumps. `?pack` does the same on a computer (BC7). `tools/alpha.py` after adding pictures
+- Hard: `chances` by level and team size, `seize` (levels 3, 7, 8: a mimic that reaches you has you), `leap`, `few` (small teams are left alone for longer). `tests/match.mjs` plays whole teams through; people there miss a wall now and then and slow down in corners
+- three.js only hides what has visible === false. A 0 is drawn. That is how a mimic's spare body came to stand at the start
