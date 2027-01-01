@@ -216,7 +216,12 @@ vec3 t=normalize(cross(N,vec3(.31,.9,.29)));N=normalize(N+t*dn.x+cross(N,t)*dn.y
   {vec2 gx=max(abs(dFdx(u)),abs(dFdy(u)));if(c.a*(1.+.3*max(0.,log2(max(gx.x,gx.y)*512.)))<.42)discard;}
 #endif
 #ifdef SUIT
-  al=mix(c.rgb,uTint*(.5+2.2*dot(c.rgb,vec3(.333))),clamp((1.-c.a)*2.,0.,1.)); // the arm band has the player's colour
+#ifdef KIT
+  // whatever is yellow cloth in the picture takes the colour the player picked, with its folds and its dirt; the arm band stays pale so that it can be seen
+  {float hi=max(c.r,c.g),ye=smoothstep(.16,.36,(min(c.r,c.g)-c.b)/(hi+.02))*smoothstep(.03,.09,hi);al=mix(c.rgb,uTint*hi*1.22,ye);al=mix(al,mix(vec3(.8),uTint,.2)*(.35+1.6*dot(c.rgb,vec3(.333))),clamp((1.-c.a)*2.,0.,1.));}
+#else
+  al=c.rgb;
+#endif
   al*=vC.rgb;
 #ifdef SPLIT
   // wet and dark on the inside, and along the edge
@@ -277,7 +282,7 @@ export function surface(name,o={}){const m=new THREE.ShaderMaterial({name,vertex
 export function propMat(name,M,tint,mv){const m=new THREE.ShaderMaterial({name:'prop',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{NOMAC:1,...(mv==='spin'?{SPIN:1}:mv==='swing'?{SWING:1}:{}),...(M.al?{CUT:1}:{GLOSS:1}),...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(name,'c',1)},tN:{value:tex(name,'n',1)},uS:{value:1},uRo:{value:1},uMe:{value:M.me??0},uNs:{value:1},uEm:{value:0},uFlat:{value:0},uTint:{value:new THREE.Color(tint?+tint:0xffffff)}}});return m}
 // o: {c: another picture for the same shape, tint, me: how much of it is metal, em: glow, ro}
 export const wearMat=(name,o={})=>new THREE.ShaderMaterial({name:'wear',vertexShader:VERT,fragmentShader:FRAG,side:o.one?THREE.FrontSide:THREE.DoubleSide,defines:{WEAR:1,NOMAC:1,GLOSS:1,...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(o.c||name,'c','wear')},tN:{value:tex(name,'n','wear')},uS:{value:1},uRo:{value:o.ro??1},uMe:{value:o.me??0},uNs:{value:o.ns??1},uEm:{value:o.em??0},uFlat:{value:0},uTk:{value:o.tint!=null?1:0},uTint:{value:new THREE.Color(o.tint??0xffffff)}}});
-const worn=o=>new THREE.ShaderMaterial({name:'suit',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{SUIT:1,NOMAC:1,GLOSS:1,...(o.split?{SPLIT:1}:{}),...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},uS:{value:1},uRo:{value:o.ro||1},uMe:{value:0},uNs:{value:1},uEm:{value:o.em??1.5},uFlat:{value:0},uFade:{value:1},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uBr:{value:0}}});
+const worn=o=>new THREE.ShaderMaterial({name:'suit',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{SUIT:1,NOMAC:1,GLOSS:1,...(o.tex==='suit'?{KIT:1}:{}),...(o.split?{SPLIT:1}:{}),...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},uS:{value:1},uRo:{value:o.ro||1},uMe:{value:0},uNs:{value:1},uEm:{value:o.em??1.5},uFlat:{value:0},uFade:{value:1},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uBr:{value:0}}});
 export function creature(o){if(o.uv)return worn(o);/* bodies with pictures of their own */return new THREE.ShaderMaterial({name:'creature',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{TRI:1,TWO:1,...(o.gloss||o.skin||o.skin2?{GLOSS:1}:{}),...(o.skin||o.skin2?{SKIN:1}:{}),...(o.shell?{SHELL:1}:{}),},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},tC2:{value:tex(o.tex2||o.tex,'c')},tN2:{value:tex(o.tex2||o.tex,'n')},uS:{value:o.scale||.55},uS2:{value:o.scale2||.7},uFade:{value:1},uRo:{value:o.rough??1},uMe:{value:o.metal??0},uNs:{value:o.bump??.85},uEm:{value:o.em??1.5},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uSk:{value:new THREE.Vector2(o.skin||0,o.skin2||0)},uBr:{value:0},uWet:{value:o.wet??.8},...(o.shell?{uK:{value:o.k},uLen:{value:o.len},uAll:{value:o.all?1:0}}:{})}})}
 export function fur(o){const m=creature({...o,shell:1,bump:.2});if(o.fade)m.uniforms.uFade=o.fade;return m}
 // grime, cracks, leaks and prints: one transparent sheet laid over the level

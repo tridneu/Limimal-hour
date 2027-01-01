@@ -9,7 +9,8 @@ export const MODES={
     presence:1,    // extra speed of the Unknown Presences
     speed:1,       // extra speed of everything else, but never past TOP (what is faster already only gets a twentieth)
     quick:1,       // how sharply they turn and how fast they get going
-    rest:2.3,      // how long they leave you alone after a catch or a long chase, times `rest` below
+    even:1,        // extra speed of those that are marked even below
+    rest:1,      // how long they leave you alone after a catch or a long chase, times `rest` below
     leap:0,        // seconds between the leaps a mimic makes once it is close (0: never)
     wind:.42,lunge:1.12, // how long a mimic's arm is on its way, and how much faster it moves meanwhile
     mimicTemper:1, // how quickly a mimic dares to show itself. On Hard also eager: more of that on the levels where little else lives, and pack: how many may have shown themselves at once
@@ -17,7 +18,7 @@ export const MODES={
     light:1,cutoff:0,reward:1,
     lead:0,        // after this many quiet seconds something is drawn to a player (0: never); near: times this, level by level
     chances:null}, // how often a team may be caught in all before those who are caught stay behind (null: as often as they like)
-  hard:{name:'HARD',mimics:[3,3,3,3,3,3,3,3,3,3,3],others:2,notice:1.25,search:1.6,presence:1.15,speed:1.4,quick:1.35,rest:1,leap:3.5,wind:.33,lunge:1.4,mimicTemper:2.3,eager:[1,3,1,1.6,1,1,1,3.5,1.8,1,2],pack:[1,2,1,1,1,1,1,2,2,1,2],hides:.55,light:.72,cutoff:1,reward:2,seize:[0,0,0,1,0,0,0,1,1,0,0],lead:16,near:[1,1,1,.5,1,1,1,.4,.4,1,.8],
+  hard:{name:'HARD',mimics:[3,3,3,3,3,3,3,3,3,3,3],others:2,notice:1.25,search:1.6,presence:1.25,speed:1.6,quick:1.35,rest:1,even:1.12,leap:3.5,wind:.33,lunge:1.4,mimicTemper:2.3,eager:[1,3,1,1.6,1,1,1,3.5,1.8,1,2],pack:[1,2,1,1,1,1,1,2,2,1,2],hides:.55,light:.72,cutoff:1,reward:2,seize:[0,0,0,1,0,0,0,1,1,0,0],lead:16,near:[1,1,1,.5,1,1,1,.4,.4,1,.8],
     // how many times a team may be caught in all, level by level, for one, two, four and eight people. One or two draw everything that hunts there and need
     // longer, so they get more. Set so that about one good team in four gets somebody out (tests/match.mjs plays them through)
     chances:(n,l=0)=>{const T=CHANCES,k=[1,2,4,8],i=n<2?0:n<4?1:2,t=Math.min(1,Math.max(0,(n-k[i])/(k[i+1]-k[i])));return Math.min(9,Math.round(T[i][l]+(T[i+1][l]-T[i][l])*t))}}};
@@ -27,28 +28,30 @@ export const BIG=6;
 export const seizes=(hard,n,i,team=1)=>!!hard&&i<MODES.hard.mimics[n]&&(team>=BIG||!!MODES.hard.seize[n]);
 export const mode=h=>h?MODES.hard:MODES.normal;
 // walking and running speed of each creature, metres a second. Before 1 January 2027: Unknown Presence 1.1 / 4.5, clump 0 / 4.4
-export const SPEED={stalker:[1.1,4.5],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};
+export const SPEED={stalker:[1.5,5.6],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};
+// how far off everything that lives here sees you, in metres, as long as nothing is in the way
+export const FAR=60;
 // what lives where besides the mimics: [model, name, behaviour, options, how many in Normal]
-// even: already as bad as it gets, Hard only brings more of them. rest: how long it leaves everybody alone after a catch or a long chase
-const PRESENCE={range:21,stalk:.25,cut:.45,ramp:1,quick:1.6,apart:1,rest:22},CLUMP={range:38,fov:-.75,keen:2.4,stalk:0,cut:.2,memory:20,searchFor:30,quick:1.7,ramp:.4,even:1,rest:30};
+// even: already as bad as it gets, Hard only brings more of them. rest: how long it leaves everybody alone after a catch, unless somebody walks right past it
+const PRESENCE={range:FAR,stalk:.25,cut:.45,ramp:1,quick:1.6,apart:1,rest:26},CLUMP={range:FAR,fov:-.75,keen:2.4,stalk:0,cut:.2,memory:20,searchFor:30,quick:1.7,ramp:.4,even:1,rest:30};
 export const CAST=[
   [['nightwalker','Unknown Presence','hunt',PRESENCE,2]],
   [],
   [['clump','Clump','hunt',CLUMP,2]],
   [['wretch','Wretch','blind',{},1]],
-  [['duller','Duller','wall',{rest:22},1]],
+  [['duller','Duller','wall',{rest:34},1]],
   [['beast5','The Beast of Level 5','hunt',{stalk:.5,cut:.3,lumber:.85},1]],
-  [['smiler','Smiler','dark',{rest:17},2]],
+  [['smiler','Smiler','dark',{rest:28},2]],
   [['thing7','The Thing on Level 7','swim',{},1]],
   [['aranea','Aranea Membri','ambush',{},1]],
-  [['hound','Hound','eyes',{rest:16},2]],
+  [['hound','Hound','eyes',{rest:28},2]],
   [['worm','Bumper Crop Worm','burrow',{},1]]];
 // how long a mimic takes to change from one of you into itself, in seconds: it stands still all that time
 export const CHANGE=1.9;
-export const MIMIC=['stalker','Mimic','mimic',{}];
+export const MIMIC=['stalker','Mimic','mimic',{scale:.82}];
 // one or two people draw everything that hunts there: they are left alone for longer. On Hard a big team gets less rest
-export const few=(n,hard)=>n<2?3:n<3?1.9:n<4?1.3:!hard?1:n<5?.8:n<7?.55:.35;
-export const TOP=6.3;
+export const few=(n,hard)=>n<2?1.25:n<3?1.15:n<4?1.05:!hard?1:n<5?.8:n<7?.55:.35;
+export const TOP=7.6;
 export const GRACE=60,      // seconds before any mimic may show itself
   CHASERS=2,                // how many may run after the same player at once
   PUZZLE={levers:5,fuses:5};
