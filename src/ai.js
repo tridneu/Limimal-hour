@@ -10,7 +10,7 @@ export class Brain{
   constructor(lv,rnd=Math.random){this.lv=lv;this.R=rnd;this.ks=1;this.kb=1;this.noise=[];this.power=1;this.time=0;this.track=new Map();this.plans=0;this.all=[];this.hard=!!lv.hard;this.rule=mode(lv.hard);this.boldest=-99;const e0=lv.L.e;
     this.m=lv.mons.map((p,i)=>this.born(i,p,p.e||e0));
     this.m.forEach((m,i)=>{if(m.type==='swim'){m.a=i*1.7;m.r=lv.size*(.25+.12*i);m.p.y=(lv.world.waterY??0)-3}})}
-  born(i,p,e){const o=e[3]||{},b=bodyOf(e[0]),k=o.scale||1;const sp=(SPEED[e[0]]||[1,4]).map(v=>v*(e[0]==='nightwalker'?this.rule.presence:1));return{i,e,name:e[0],type:e[2],opt:o,sp,box:[b[0]*k,b[1]*k,b[2]*clamp(k,.8,1.3)],rad:Math.min(.34,b[0]),p:p.clone(),yaw:this.R()*6,v:0,sv:0,hunt:0,act:0,st:'patrol',t:this.R()*4,goal:null,tgt:null,hide:0,frozen:0,un:0,dis:e[2]==='mimic'?1:0,cool:3,rest:9+i*3,way:null,wi:0,rp:0,jam:0,been:[]}}
+  born(i,p,e){const o=e[3]||{},b=bodyOf(e[0]),k=o.scale||1;const sp=(SPEED[e[0]]||[1,4]).map(v=>v*(e[0]==='nightwalker'?this.rule.presence:this.rule.speed));return{i,e,name:e[0],type:e[2],opt:o,sp,box:[b[0]*k,b[1]*k,b[2]*clamp(k,.8,1.3)],rad:Math.min(.34,b[0]),p:p.clone(),yaw:this.R()*6,v:0,sv:0,hunt:0,act:0,st:'patrol',t:this.R()*4,goal:null,tgt:null,hide:0,frozen:0,un:0,dis:e[2]==='mimic'?1:0,cool:3,rest:9+i*3,way:null,wi:0,rp:0,jam:0,been:[]}}
   has(t){return this.m.some(m=>m.type===t)}
   hear(p,l){this.noise.push({p:p.clone(),l,t:this.time});if(this.noise.length>40)this.noise.shift()}
   // ---- senses
@@ -20,7 +20,7 @@ export class Brain{
     if(d>1.25&&this.hidden(p)&&!(m.saw===p.id&&this.time-m.sawT<2.2)&&!(m.st==='search'&&d<1.9))return false;
     const dx=q.x-m.p.x,dz=q.z-m.p.z,l=Math.hypot(dx,dz)||1;if(d>3&&(dx*Math.sin(m.yaw)+dz*Math.cos(m.yaw))/l<fov)return false;if(!this.lv.world.los({x:m.p.x,y:m.p.y+1.35,z:m.p.z},q))return false;m.saw=p.id;m.sawT=this.time;return true}
   watched(m,P,dot=.55,max=32){for(const p of P){const dx=m.p.x-p.head.x,dy=m.p.y+1.1-p.head.y,dz=m.p.z-p.head.z,l=Math.hypot(dx,dy,dz);if(l>max)continue;if((dx*p.dir.x+dy*p.dir.y+dz*p.dir.z)/l>dot&&this.lv.world.los(p.head,{x:m.p.x,y:m.p.y+1.4,z:m.p.z},.05))return p}return null}
-  loud(m,k=1){let b=null,s=0;for(const n of this.noise){if(this.time-n.t>2.5)continue;const d=n.p.distanceTo(m.p)+Math.max(0,Math.abs(n.p.y-m.p.y)-2)*1.5,v=n.l*26*k*this.rule.notice-d;if(v>s){s=v;b=n}}return b}
+  loud(m,k=1){let b=null,s=0;for(const n of this.noise){if(this.time-n.t>2.5||n.only!=null&&n.only!==m.i)continue;const d=n.p.distanceTo(m.p)+Math.max(0,Math.abs(n.p.y-m.p.y)-2)*1.5,v=n.l*26*k*this.rule.notice-d;if(v>s){s=v;b=n}}return b}
   lone(p,P){let b=99;for(const q of P)if(q!==p)b=Math.min(b,q.head.distanceTo(p.head));return b}
   nearest(m,P){let b=null,v=1e9;for(const p of P){const d=m.p.distanceTo(p.head);if(d<v){v=d;b=p}}return[b,v]}
   // whoever it can see, and would rather have: close, noisy, and above all alone
@@ -163,8 +163,10 @@ export class Brain{
   reach(m){return m.box[2]*Math.min(1.5,this.kb)}
   facing(m,p){if(m.type==='swim'||m.type==='burrow'||m.type==='lurk')return true;const dx=p.head.x-m.p.x,dz=p.head.z-m.p.z,l=Math.hypot(dx,dz);return l<.5||(dx*Math.sin(m.yaw)+dz*Math.cos(m.yaw))/l>.3}
   clear(m,p){return m.type==='wall'||m.type==='swim'||this.lv.world.los({x:m.p.x,y:Math.max(m.p.y+.6,p.head.y-.5),z:m.p.z},p.head,.01)}
+  // on Hard the place itself works against you: when nothing has been after anybody for a while, one of them is drawn to where somebody is
+  lead(dt,all){if(!this.rule.lead||this.time<GRACE||(this.ld=(this.ld??6)-dt)>0)return;this.ld=3;if(this.time-(this.lastHunt??-99)<this.rule.lead)return;const P=all.filter(p=>!p.safe);if(!P.length)return;const p=P[this.R()*P.length|0];let b=null,v=1e9;for(const m of this.m){if(m.hunt||m.hide||m.dis||m.rage>0||['swim','burrow'].includes(m.type)||m.led>this.time)continue;const d=m.p.distanceTo(p.head);if(d<v&&d>9){v=d;b=m}}if(!b)return;this.ld=this.rule.lead*.6;b.led=this.time+25;this.noise.push({p:p.head.clone().add({x:(this.R()-.5)*7,y:0,z:(this.R()-.5)*7}),l:9,t:this.time,only:b.i})}
   // P: [{id,head:Vector3,dir:Vector3,vel:number,lamp:bool,talk:0..1,safe:bool,ground:bool}]
-  update(dt,all,power=1){this.time+=dt;this.dt=dt;this.power=power;this.all=all;this.plans=2;const P=all.filter(p=>!p.safe),hits=[];
+  update(dt,all,power=1){this.time+=dt;this.dt=dt;this.lead(dt,all);this.power=power;this.all=all;this.plans=2;const P=all.filter(p=>!p.safe),hits=[];
     for(const p of all){let T=this.track.get(p.id);if(!T)this.track.set(p.id,T={p:p.head.clone(),v:new V()});t1.copy(p.head).sub(T.p).divideScalar(Math.max(dt,.004)).setY(0);if(t1.length()<14)T.v.lerp(t1,1-Math.exp(-dt*3));T.p.copy(p.head)}
     for(const p of P)if(p.talk>.12)this.hear(p.head,Math.min(1,p.talk*1.2));
     const go=m=>this['b_'+m.type]||this.b_hunt;
