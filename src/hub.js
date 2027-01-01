@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.js';import {Avatar} from './avata
 const WHITE=new THREE.Color(1,1,1),GLOW=new THREE.Color(.55,1.25,.75),V=THREE.Vector3,ROWS=['1234567890','QWERTYUIOP','ASDFGHJKL<','ZXCVBNM-_>'];
 export const COLORS=['#e0b92e','#d8622a','#b8322e','#d85a90','#8a5ab8','#4a58c8','#3a86b8','#38a8a0','#5a9a4a','#d8d4c8','#7a6a58','#3a3e44'];
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return{c,x:c.getContext('2d'),t}};
-const HARD='HARD: three mimics, twice the monsters, less light. Not for a first visit.';
+const HARD='HARD: faster monsters that see and hear more, less light. Not for a first visit.';
 export class Hub{
   constructor(lv,api){this.a=api;this.g=new THREE.Group();this.things=[];this.tab='LOBBY';this.field=null;this.code='';this.list=null;this.msg='';this.hot=null;this.sel=Math.min(LAST,api.save.d.top);this.t=0;this.lt=0;const s=api.save.d;this.name=s.name;if(!s.name){this.tab='PLAYER';this.field='name'}
     // --- computer. origin on the west desk, facing +x

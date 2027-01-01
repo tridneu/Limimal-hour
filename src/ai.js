@@ -5,6 +5,8 @@ const V=THREE.Vector3,d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),turn=(a,b)=>Math.ata
 // hitboxes: body radius, height and how far past the body an attack reaches, in metres
 const BODY={stalker:[.37,2.5,.8],thing7:[2.9,3,.5],worm:[1,1.2,.6],hound:[.42,1.2,.5],aranea:[.75,1.5,.6],clump:[.6,1.3,.65],smiler:[.35,1.9,.45],duller:[.32,2.4,.95]};
 export const bodyOf=n=>BODY[n]||[.3,1.95,.62];
+const A_=(P,R)=>P.length?P[R()*P.length|0]:null;
+const AGAIN=1.5; // seconds from one blow to the start of the next, for as long as it can reach you
 const WIND=.42; // seconds between a creature committing to a strike and the strike landing: the time you have to get away
 export class Brain{
   constructor(lv,rnd=Math.random){this.lv=lv;this.R=rnd;this.ks=1;this.kb=1;this.noise=[];this.power=1;this.time=0;this.track=new Map();this.plans=0;this.all=[];this.hard=!!lv.hard;this.rule=mode(lv.hard);this.temper=this.rule.mimicTemper*(this.rule.eager?.[lv.n]??1);this.boldest=-99;const e0=lv.L.e;
@@ -110,6 +112,18 @@ export class Brain{
   // the places worth a look: cabinets close by first, then corners in the direction they were running
   around(m,c=m.ls||m.p){const o=[];for(const h of this.lv.hides||[])if(Math.abs(h.y-this.floor(c.y))<1.8&&Math.hypot(h.x-c.x,h.z-c.z)<9&&this.R()<.6)o.push(new V(h.x,h.y,h.z));o.length=Math.min(o.length,2);while(o.length<4){const q=this.pick(c,3.5,9.5,q=>{if(o.some(u=>u.distanceTo(q)<3))return null;const v=m.lv;return this.R()*2+(v&&v.lengthSq()>1?((q.x-c.x)*v.x+(q.z-c.z)*v.z)*.12:0)},9);if(!q)break;o.push(q)}return o}
   search(m,dt){m.t-=dt;m.hunt=m.t>12?1:0;const g=m.spots?.[0];if(!g||m.t<0){m.st='patrol';m.mem=0;m.goal=null;m.spots=null;return this.still(m,dt)}if(this.steer(m,g,m.sp[0]*1.9*this.ks,dt,1.5,1.25)||m.fail>1){m.look=(m.look||0)+dt;this.still(m,dt);this.face(m,g.x,g.z,dt,2);m.yaw+=Math.sin(m.look*3)*dt*1.1;if(m.look>1.3||m.fail>1){m.look=0;m.fail=0;m.spots.shift()}}}
+  // The Unknown Presence stands off and watches you. Look at it and it is gone, and later it stands somewhere else. Do not look, and it comes for you
+  seen(m,P){for(const p of P){const dx=m.p.x-p.head.x,dy=m.p.y+1.3-p.head.y,dz=m.p.z-p.head.z,l=Math.hypot(dx,dy,dz);if(l>50||(dx*p.dir.x+dy*p.dir.y+dz*p.dir.z)/l<(l<3?.6:.8))continue;for(const y of [1.9,1.1])if(this.lv.world.los(p.head,{x:m.p.x,y:m.p.y+y,z:m.p.z},.05))return p}return null}
+  // a place to appear: nobody is looking there, and it can see the one it is after
+  stand(m,t,P){const ok=(q,see)=>{for(const p of P){const dx=q.x-p.head.x,dz=q.z-p.head.z,l=Math.hypot(dx,dz);if(l<8)return null;const h=Math.hypot(p.dir.x,p.dir.z)||1,c=(dx*p.dir.x+dz*p.dir.z)/l/h,v=this.lv.world.los(p.head,{x:q.x,y:q.y+1.5,z:q.z},.05);if(v&&c>.25)return null;if(p===t&&see&&!v)return null}return this.R()*3-Math.abs(d2(q,t.head)-15)*.25};return this.pick(t.head,9,26,q=>ok(q,1),30)||this.pick(t.head,12,30,q=>ok(q,0),30)}
+  b_gaze(m,P,n,dn,dt){const o=m.opt;
+    if(m.gone>0){m.hide=1;m.act=0;m.hunt=0;m.v=m.sv=0;m.gone-=dt;if(m.gone<=0){const t=P.length?P[this.R()*P.length|0]:null,q=t?this.stand(m,t,this.all):null;if(!q){m.gone=.7;return}m.p.copy(q);m.yaw=t?Math.atan2(t.head.x-q.x,t.head.z-q.z):m.yaw;m.way=null;m.goal=null;m.hide=0;m.look_=0;m.tgt=t?.id;m.wait=2.5+this.R()*4}return}
+    const w=this.seen(m,this.all);if(w&&!(m.wind>0)){m.look_=(m.look_||0)+dt;if(m.look_>.3){m.gone=(this.hard?2.5:5)+this.R()*(this.hard?3:6);m.hide=1;m.hunt=0;m.mem=0;m.st='patrol';m.cv=null;return}this.still(m,dt);this.face(m,w.head.x,w.head.z,dt,6);return}m.look_=Math.max(0,(m.look_||0)-dt);
+    if(!n)return this.wander(m,dt,P);const t=P.find(p=>p.id===m.tgt)||n,s=this.sees(m,t,SIGHT,-1);if(s){(m.ls??=new V()).copy(t.head);m.mem=12;m.sight=1.1}else m.mem=(m.mem||0)-dt;
+    // it gives you a few seconds of being watched first
+    if(s&&(m.wait=(m.wait??4)-dt)>0){this.still(m,dt);this.face(m,t.head.x,t.head.z,dt,4);return}
+    if(m.mem>0&&m.ls){if(s)return this.chase(m,t,dt);m.hunt=1;if(this.steer(m,m.ls,m.sp[1]*.8*this.ks,dt,.8,.8)||m.fail>1){m.mem=0;m.wait=2+this.R()*3;m.fail=0}return}
+    if((m.t=(m.t??12)-dt)<0){/* lost you: it turns up somewhere near you again */m.t=14+this.R()*10;if(dn>16&&!w)m.gone=.6;return}this.wander(m,dt,P)}
   // keeps an eye on the ways between the floors and would rather follow than run, until you are on your own
   b_watch(m,P,n,dn,dt){this.b_hunt(m,P,n,dn,dt)}
   // sits still where you are about to come past
@@ -123,7 +137,10 @@ export class Brain{
       if(m.rage>0&&m.prowl>0){const p=P.find(q=>q.id===m.tgt);m.prowl-=dt;if(p&&m.p.distanceTo(p.head)>2.6&&this.sees(m,p,SIGHT,-1)){m.hunt=1;m.mem=10;m.sight=1.1;(m.ls??=new V()).copy(p.head);this.steer(m,p.head,1.9,dt,.4,.3);return}m.prowl=0}if(m.rage>0&&m.rest<=0)return this.b_hunt(m,P,n,dn,dt);
       if(m.spare)return this.b_spare(m,P,n,dn,dt);
       // the game is up: out of sight first, and only then somebody else
-      const A=this.all;if(!this.watched(m,A,.2,40)&&!A.some(p=>p.head.distanceTo(m.p)<7)){m.un+=dt;if(m.un>1.2){m.dis=1;m.near=0;m.st='patrol';m.cv=null;m.un=0;m.lc=14+this.R()*10;return}}else m.un=0;if(!m.cv||m.fail>1){m.cv=this.cover(m,A,20);m.fail=0;if(!m.cv)return this.wander(m,dt,[])}if(this.steer(m,m.cv,m.sp[1]*.8*this.ks,dt,2)){if(this.watched(m,A))m.cv=null;this.still(m,dt)}return}
+      if(m.gone>0){m.hide=1;m.act=0;m.v=m.sv=0;m.gone-=dt;if(m.gone<=0){const t=A_(this.all,this.R),q=t&&(this.pick(t.head,14,34,q=>{for(const p of this.all)if(p.head.distanceTo(q)<11||this.lv.world.los(p.head,{x:q.x,y:q.y+1.4,z:q.z},.05))return null;return this.R()*3-Math.abs(d2(q,t.head)-20)*.1},34));if(!q){m.gone=.5;return}m.p.copy(q);m.way=null;m.goal=null;m.cv=null;m.hide=0;m.dis=1;m.near=0;m.st='patrol';m.un=0;m.back=0;m.lc=14+this.R()*10}return}
+      // (it fades away where it stands, and somebody new comes round a corner)
+      if((m.back=(m.back||0)+dt)>7){m.gone=2.5;m.back=0;m.hide=1;return}
+      const A=this.all;if(!this.watched(m,A,.2,40)&&!A.some(p=>p.head.distanceTo(m.p)<7)){m.un+=dt;if(m.un>1.2){m.dis=1;m.near=0;m.st='patrol';m.cv=null;m.un=0;m.back=0;m.lc=14+this.R()*10;return}}else m.un=0;if(!m.cv||m.fail>1){m.cv=this.cover(m,A,20);m.fail=0;if(!m.cv)return this.wander(m,dt,[])}if(this.steer(m,m.cv,m.sp[1]*.8*this.ks,dt,2)){if(this.watched(m,A))m.cv=null;this.still(m,dt)}return}
     // the friend it has picked: whoever is furthest from the others
     if(!m.pt||this.time>m.pt||!P.some(p=>p.id===m.who)){let b=null,v=-1e9;for(const p of P){const s=clamp(this.lone(p,P),0,14)*1.2-m.p.distanceTo(p.head)*.6-(this.m.some(o=>o!==m&&o.dis&&o.who===p.id)?20:0);if(s>v){v=s;b=p}}m.who=b?.id;m.pt=this.time+12}const f=P.find(p=>p.id===m.who)||n,df=f?m.p.distanceTo(f.head):1e9,crowd=n?P.filter(p=>p.head.distanceTo(m.p)<9).length:0;m.lc=(m.lc??24+m.i*13)-dt*this.temper;
     if(m.spare){m.dis=0;m.act=0;return}
@@ -172,16 +189,19 @@ export class Brain{
     for(const p of all){let T=this.track.get(p.id);if(!T)this.track.set(p.id,T={p:p.head.clone(),v:new V()});t1.copy(p.head).sub(T.p).divideScalar(Math.max(dt,.004)).setY(0);if(t1.length()<14)T.v.lerp(t1,1-Math.exp(-dt*3));T.p.copy(p.head)}
     for(const p of P)if(p.talk>.12)this.hear(p.head,Math.min(1,p.talk*1.2));
     const go=m=>this['b_'+m.type]||this.b_hunt;
-    for(let u=0;u<this.m.length;u++){const m=this.m[(u+(this.turn_=(this.turn_||0)))%this.m.length];m.cool-=dt;m.act=Math.max(0,m.act-dt);m.v=0;m.hunt=0;if(m.rest>0){m.rest-=dt;m.rested=(m.rested||0)+dt;/* somebody who walks right past wakes it */{const soft=!this.hard&&this.all.length<3;if(m.rested>(this.hard?6:soft?45:11)){const [q,d]=this.nearest(m,P),r=soft?5:13;if(q&&d<r&&this.sees(m,q,r))m.rest=0}}go(m).call(this,m,[],null,1e9,dt);this.free(m,dt);this.stroke(m,dt);continue}const [n,dn]=this.nearest(m,P);m.near_=dn;const away=(m.outT=(m.outT||0)-dt)>0&&P.find(p=>p.id===m.out);if(away&&!(m.wind>0))this.flank(m,away,P,dt);else go(m).call(this,m,P,n,dn,dt);if(m.type!=='swim'&&m.type!=='wall')this.free(m,dt);
+    for(let u=0;u<this.m.length;u++){const m=this.m[(u+(this.turn_=(this.turn_||0)))%this.m.length];m.cool-=dt;m.act=Math.max(0,m.act-dt);m.v=0;m.hunt=0;if(m.rest>0){m.rest-=dt;m.rested=(m.rested||0)+dt;/* somebody who walks right past wakes it */{const soft=!this.hard&&this.all.length<3;if(m.rested>(this.hard?6:soft?45:11)){const [q,d]=this.nearest(m,P),r=soft?5:13;if(q&&d<r&&this.sees(m,q,r))m.rest=0}}go(m).call(this,m,[],null,1e9,dt);this.free(m,dt);this.stroke(m,dt);continue}/* the one it hit is down and back at the start: now it leaves everybody alone for a while */if(m.struck!=null){const q=all.find(q=>q.id===m.struck);if(!q||q.safe){m.struck=null;this.done(m);continue}if(this.time-m.struckT>6)m.struck=null}const [n,dn]=this.nearest(m,P);m.near_=dn;const away=(m.outT=(m.outT||0)-dt)>0&&P.find(p=>p.id===m.out);if(away&&!(m.wind>0))this.flank(m,away,P,dt);else go(m).call(this,m,P,n,dn,dt);if(m.type!=='swim'&&m.type!=='wall')this.free(m,dt);
       // skin-stealers move the way players do: every bit of speed comes from a hand hitting the floor
       this.stroke(m,dt);
       // tension comes in waves: nothing hunts for ever, and nothing hits twice without letting you run
       if(!m.hunt)m.up=Math.max(0,(m.up||0)-dt*.6);m.long=m.hunt?(m.long||0)+dt:Math.max(0,(m.long||0)-dt*.5);if(m.long>42&&dn>4){m.long=0;m.rest=8;m.rested=0;m.mem=0;m.goal=null;m.st='patrol';continue}
-      if(m.wind>0){m.wind-=dt;if(m.hide){m.wind=0;m.act=0;m.cool=.6}else if(m.wind<=0){const p=P.find(q=>q.id===m.vic);if(p&&this.gap(m,p)<this.reach(m)&&this.facing(m,p)&&this.clear(m,p)){m.cool=3.2;m.mem=0;m.goal=null;m.st='patrol';if(m.type==='mimic')m.rage=0;if(m.type!=='burrow')m.rest=(m.opt.rest||26)*this.rule.rest*few(this.all.length,this.hard);m.rested=0;/* somebody on their own is not handed from one creature to the next: the others hold off for a moment as well */if(this.all.length<3)for(const o of this.m)if(o!==m&&!(o.rage>0)&&o.type!=='burrow'&&!(o.rest>0)){o.rest=(this.hard?14:42)/this.all.length;o.rested=0;o.mem=0;o.goal=null;o.st='patrol'}hits.push({m:m.i,id:p.id})}else m.cool=1.05}}
+      if(m.wind>0){m.wind-=dt;if(m.hide){m.wind=0;m.act=0;m.cool=.6}else if(m.wind<=0){const p=P.find(q=>q.id===m.vic);if(p&&this.gap(m,p)<this.reach(m)&&this.facing(m,p)&&this.clear(m,p)){/* it does not stop at one: it goes on for as long as it has you in sight. Only when you are really caught does it leave off */m.cool=m.type==='burrow'?4:AGAIN;m.mem=Math.max(m.mem||0,10);m.sight=1.1;m.tgt=p.id;(m.ls??=new V()).copy(p.head);if(m.type==='mimic')m.rage=Math.max(m.rage,9);if(!(m.st==='strike'))m.st='chase';m.struck=p.id;m.struckT=this.time;hits.push({m:m.i,id:p.id})}else m.cool=1.05}}
       else if(n&&m.cool<0&&!m.hide&&!m.dis){const ok=m.type==='passive'?m.mad>0:m.type==='burrow'?m.st==='strike':true;let b=null,g=this.reach(m)*.85;if(ok)for(const p of P){const d=this.gap(m,p);if(d<g){g=d;b=p}}if(b&&this.clear(m,b)){m.wind=m.type==='mimic'?this.rule.wind:WIND;m.vic=b.id;m.act=1.1}}}
     // whatever they made of it themselves: the third one behind the same player is sent round
     for(const p of P){let L=null;for(const m of this.m)if(m.hunt&&!m.dis&&m.tgt===p.id&&!['swim','burrow','wall'].includes(m.type))(L??=[]).push(m);if(L&&L.length>CHASERS){L.sort((a,b)=>a.p.distanceToSquared(p.head)-b.p.distanceToSquared(p.head));for(const m of L.slice(CHASERS)){m.out=p.id;m.outT=4;m.hunt=0}}}
     this.turn_++;return hits}
+  done(m){m.cool=3.2;m.mem=0;m.goal=null;m.st='patrol';m.act=0;m.wind=0;if(m.type==='mimic')m.rage=0;if(m.type==='gaze'){m.gone=1;m.hide=1}if(m.type!=='burrow')m.rest=(m.opt.rest||26)*this.rule.rest*few(this.all.length,this.hard);m.rested=0;
+    /* somebody on their own is not handed from one creature to the next: the others hold off for a moment as well */
+    if(this.all.length<3)for(const o of this.m)if(o!==m&&!(o.rage>0)&&o.type!=='burrow'&&!(o.rest>0)){o.rest=(this.hard?14:42)/this.all.length;o.rested=0;o.mem=0;o.goal=null;o.st='patrol'}}
   stroke(m,dt){if(m.type==='mimic'){stroke(m,m.v,dt,m.dis?m.sty:REAL);m.pitch=m.st2||0}}
 }
 const dt_=b=>b.dt||.016;

@@ -1,9 +1,9 @@
 // Every number that decides how hard the game is, for Normal and Hard, in one place.
 // The mode of a match is the last bit of its seed: everybody who knows the map knows the mode, and nobody can change it half way.
 export const isHard=seed=>(seed&1)===1,withMode=(seed,hard)=>((seed&~1)|(hard?1:0))>>>0;
-const CHANCES=[[12,7,18,7,16,5,4,9,6,8,14],[9,3,13,5,10,4,3,4,5,6,9],[4,0,7,1,4,2,0,0,2,3,4],[0,0,0,0,0,0,0,0,0,0,0]];
+const CHANCES=[[4,2,8,3,9,3,2,2,3,4,5],[2,1,6,2,8,2,1,1,2,3,3],[0,0,4,1,5,1,0,0,1,2,1],[0,0,0,0,0,0,0,0,0,0,0]];
 export const MODES={
-  normal:{name:'NORMAL',mimics:[1,3,1,1,1,1,1,1,1,1,1],others:1,
+  normal:{name:'NORMAL',mimics:[1,1,1,1,1,1,1,1,1,1,1],others:1, // one of each, never more
     notice:1,      // how far away monsters notice you
     search:1,      // how long they keep looking
     presence:1,    // extra speed of the Unknown Presences
@@ -18,7 +18,7 @@ export const MODES={
     light:1,cutoff:0,reward:1,
     lead:0,        // after this many quiet seconds something is drawn to a player (0: never); near: times this, level by level
     chances:null}, // how often a team may be caught in all before those who are caught stay behind (null: as often as they like)
-  hard:{name:'HARD',mimics:[3,3,3,3,3,3,3,3,3,3,3],others:2,notice:1.25,search:1.6,presence:1.25,speed:1.6,quick:1.35,rest:1.9,even:1.1,leap:3.5,wind:.33,lunge:1.4,mimicTemper:2.3,eager:[1,3,1,1.6,1,1,1,3.5,1.8,1,2],pack:[1,2,1,1,1,1,1,2,2,1,2],hides:.55,light:.72,cutoff:1,reward:2,seize:[0,0,0,1,0,0,0,1,1,0,0],lead:16,near:[1,1,1,.5,1,1,1,.4,.4,1,.8],
+  hard:{name:'HARD',mimics:[1,1,1,1,1,1,1,1,1,1,1],others:1,notice:1.25,search:1.6,presence:1.25,speed:1.6,quick:1.35,rest:1.9,even:1.1,leap:3.5,wind:.33,lunge:1.4,mimicTemper:2.3,eager:[1,3,1,1.6,1,1,1,3.5,1.8,1,2],pack:[1,2,1,1,1,1,1,2,2,1,2],hides:.55,light:.72,cutoff:1,reward:2,seize:[0,0,0,1,0,0,0,1,1,0,0],lead:16,near:[1,1,1,.5,1,1,1,.4,.4,1,.8],
     // how many times a team may be caught in all, level by level, for one, two, four and eight people. One or two draw everything that hunts there and need
     // longer, so they get more. Set so that about one good team in four gets somebody out (tests/match.mjs plays them through)
     chances:(n,l=0)=>{const T=CHANCES,k=[1,2,4,8],i=n<2?0:n<4?1:2,t=Math.min(1,Math.max(0,(n-k[i])/(k[i+1]-k[i])));return Math.min(18,Math.round(T[i][l]+(T[i+1][l]-T[i][l])*t))}}};
@@ -35,16 +35,16 @@ export const FAR=60;
 // even: already as bad as it gets, Hard only brings more of them. rest: how long it leaves everybody alone after a catch, unless somebody walks right past it
 const PRESENCE={range:FAR,stalk:.25,cut:.45,ramp:1,quick:1.6,apart:1,rest:26},CLUMP={range:FAR,fov:-.75,keen:2.4,stalk:0,cut:.2,memory:20,searchFor:30,quick:1.7,ramp:.4,even:1,rest:30};
 export const CAST=[
-  [['nightwalker','Unknown Presence','hunt',PRESENCE,2]],
+  [['nightwalker','Unknown Presence','gaze',PRESENCE,1]],
   [],
-  [['clump','Clump','hunt',CLUMP,2]],
+  [['clump','Clump','hunt',CLUMP,1]],
   [['wretch','Wretch','blind',{},1]],
   [['duller','Duller','wall',{rest:34},1]],
   [['beast5','The Beast of Level 5','hunt',{stalk:.5,cut:.3,lumber:.85},1]],
-  [['smiler','Smiler','dark',{rest:28},2]],
+  [['smiler','Smiler','dark',{rest:28},1]],
   [['thing7','The Thing on Level 7','swim',{},1]],
   [['aranea','Aranea Membri','ambush',{},1]],
-  [['hound','Hound','eyes',{rest:28},2]],
+  [['hound','Hound','eyes',{rest:28},1]],
   [['worm','Bumper Crop Worm','burrow',{},1]]];
 // how long a mimic takes to change from one of you into itself, in seconds: it stands still all that time
 export const CHANGE=1.9;
