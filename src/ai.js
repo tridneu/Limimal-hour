@@ -166,13 +166,15 @@ export class Brain{
     for(const p of all){let T=this.track.get(p.id);if(!T)this.track.set(p.id,T={p:p.head.clone(),v:new V()});t1.copy(p.head).sub(T.p).divideScalar(Math.max(dt,.004)).setY(0);if(t1.length()<14)T.v.lerp(t1,1-Math.exp(-dt*3));T.p.copy(p.head)}
     for(const p of P)if(p.talk>.12)this.hear(p.head,Math.min(1,p.talk*1.2));
     const go=m=>this['b_'+m.type]||this.b_hunt;
-    for(let u=0;u<this.m.length;u++){const m=this.m[(u+(this.turn_=(this.turn_||0)))%this.m.length];m.cool-=dt;m.act=Math.max(0,m.act-dt);m.v=0;m.hunt=0;if(m.rest>0){m.rest-=dt;go(m).call(this,m,[],null,1e9,dt);this.free(m,dt);this.stroke(m,dt);continue}const [n,dn]=this.nearest(m,P);m.near_=dn;go(m).call(this,m,P,n,dn,dt);if(m.type!=='swim'&&m.type!=='wall')this.free(m,dt);
+    for(let u=0;u<this.m.length;u++){const m=this.m[(u+(this.turn_=(this.turn_||0)))%this.m.length];m.cool-=dt;m.act=Math.max(0,m.act-dt);m.v=0;m.hunt=0;if(m.rest>0){m.rest-=dt;go(m).call(this,m,[],null,1e9,dt);this.free(m,dt);this.stroke(m,dt);continue}const [n,dn]=this.nearest(m,P);m.near_=dn;const away=(m.outT=(m.outT||0)-dt)>0&&P.find(p=>p.id===m.out);if(away&&!(m.wind>0))this.flank(m,away,P,dt);else go(m).call(this,m,P,n,dn,dt);if(m.type!=='swim'&&m.type!=='wall')this.free(m,dt);
       // skin-stealers move the way players do: every bit of speed comes from a hand hitting the floor
       this.stroke(m,dt);
       // tension comes in waves: nothing hunts for ever, and nothing hits twice without letting you run
       if(!m.hunt)m.up=Math.max(0,(m.up||0)-dt*.6);m.long=m.hunt?(m.long||0)+dt:Math.max(0,(m.long||0)-dt*.5);if(m.long>42&&dn>4){m.long=0;m.rest=11;m.mem=0;m.goal=null;m.st='patrol';continue}
       if(m.wind>0){m.wind-=dt;if(m.hide){m.wind=0;m.act=0;m.cool=.6}else if(m.wind<=0){const p=P.find(q=>q.id===m.vic);if(p&&this.gap(m,p)<this.reach(m)&&this.facing(m,p)&&this.clear(m,p)){m.cool=3.2;m.mem=0;m.goal=null;m.st='patrol';if(m.type==='mimic')m.rage=0;if(m.type!=='burrow')m.rest=9;hits.push({m:m.i,id:p.id})}else m.cool=1.05}}
       else if(n&&m.cool<0&&!m.hide&&!m.dis){const ok=m.type==='passive'?m.mad>0:m.type==='burrow'?m.st==='strike':true;let b=null,g=this.reach(m)*.85;if(ok)for(const p of P){const d=this.gap(m,p);if(d<g){g=d;b=p}}if(b&&this.clear(m,b)){m.wind=WIND;m.vic=b.id;m.act=1.1}}}
+    // whatever they made of it themselves: the third one behind the same player is sent round
+    for(const p of P){let L=null;for(const m of this.m)if(m.hunt&&!m.dis&&m.tgt===p.id&&!['swim','burrow','wall'].includes(m.type))(L??=[]).push(m);if(L&&L.length>CHASERS){L.sort((a,b)=>a.p.distanceToSquared(p.head)-b.p.distanceToSquared(p.head));for(const m of L.slice(CHASERS)){m.out=p.id;m.outT=4;m.hunt=0}}}
     this.turn_++;return hits}
   stroke(m,dt){if(m.type==='mimic'){stroke(m,m.v,dt,m.dis?m.sty:REAL);m.pitch=m.st2||0}}
 }
