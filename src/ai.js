@@ -7,20 +7,20 @@ const BODY={thing7:[2.9,3,.5],worm:[1,1.2,.6],hound:[.42,1.2,.5],aranea:[.75,1.5
 export const bodyOf=n=>BODY[n]||[.3,1.95,.62];
 const WIND=.42; // seconds between a creature committing to a strike and the strike landing: the time you have to get away
 export class Brain{
-  constructor(lv,rnd=Math.random){this.lv=lv;this.R=rnd;this.ks=1;this.kb=1;this.noise=[];this.power=1;this.time=0;this.track=new Map();this.plans=0;this.all=[];this.hard=!!lv.hard;this.rule=mode(lv.hard);this.boldest=-99;const e0=lv.L.e;
+  constructor(lv,rnd=Math.random){this.lv=lv;this.R=rnd;this.ks=1;this.kb=1;this.noise=[];this.power=1;this.time=0;this.track=new Map();this.plans=0;this.all=[];this.hard=!!lv.hard;this.rule=mode(lv.hard);this.temper=this.rule.mimicTemper*(this.rule.eager?.[lv.n]??1);this.boldest=-99;const e0=lv.L.e;
     this.m=lv.mons.map((p,i)=>this.born(i,p,p.e||e0));
     this.m.forEach((m,i)=>{if(m.type==='swim'){m.a=i*1.7;m.r=lv.size*(.25+.12*i);m.p.y=(lv.world.waterY??0)-3}})}
-  born(i,p,e){const o=e[3]||{},b=bodyOf(e[0]),k=o.scale||1;const sp=(SPEED[e[0]]||[1,4]).map(v=>v*(e[0]==='nightwalker'?this.rule.presence:(this.rule.speed>1?Math.max(1.05,Math.min(this.rule.speed,TOP/v)):1)));return{i,e,name:e[0],type:e[2],opt:o,sp,box:[b[0]*k,b[1]*k,b[2]*clamp(k,.8,1.3)],rad:Math.min(.34,b[0]),p:p.clone(),yaw:this.R()*6,v:0,sv:0,hunt:0,act:0,st:'patrol',t:this.R()*4,goal:null,tgt:null,hide:0,frozen:0,un:0,dis:e[2]==='mimic'?1:0,cool:3,rest:9+i*3,way:null,wi:0,rp:0,jam:0,been:[]}}
+  born(i,p,e){const o=e[3]||{},b=bodyOf(e[0]),k=o.scale||1;const sp=(SPEED[e[0]]||[1,4]).map(v=>v*(e[0]==='nightwalker'?this.rule.presence:(this.rule.speed>1&&!o.even?Math.max(1.05,Math.min(this.rule.speed,TOP/v)):1)));return{i,e,name:e[0],type:e[2],opt:o,sp,box:[b[0]*k,b[1]*k,b[2]*clamp(k,.8,1.3)],rad:Math.min(.34,b[0]),p:p.clone(),yaw:this.R()*6,v:0,sv:0,hunt:0,act:0,st:'patrol',t:this.R()*4,goal:null,tgt:null,hide:0,frozen:0,un:0,dis:e[2]==='mimic'?1:0,cool:3,rest:9+i*3,way:null,wi:0,rp:0,jam:0,been:[]}}
   has(t){return this.m.some(m=>m.type===t)}
   hear(p,l){this.noise.push({p:p.clone(),l,t:this.time});if(this.noise.length>40)this.noise.shift()}
   // ---- senses
   hidden(p){if(p.vel>.7||p.talk>.15||p.lamp)return false;for(const h of this.lv.hides||[])if(Math.abs(h.x-p.head.x)<h.r&&Math.abs(h.z-p.head.z)<h.r&&p.head.y>h.y-.2&&p.head.y<h.y+2.2)return true;return false}
-  sees(m,p,r,fov=m.opt.fov??-.2){r*=this.rule.notice;const q=p.head,d=m.p.distanceTo(q);if(d>r)return false;
+  sees(m,p,r,fov=m.opt.fov??-.2){r*=m.opt.even?1:this.rule.notice;const q=p.head,d=m.p.distanceTo(q);if(d>r)return false;
     // somebody sitting still and quiet in a cabinet is only found by a creature that saw them go in, or that looks inside
     if(d>1.25&&this.hidden(p)&&!(m.saw===p.id&&this.time-m.sawT<2.2)&&!(m.st==='search'&&d<1.9))return false;
     const dx=q.x-m.p.x,dz=q.z-m.p.z,l=Math.hypot(dx,dz)||1;if(d>3&&(dx*Math.sin(m.yaw)+dz*Math.cos(m.yaw))/l<fov)return false;if(!this.lv.world.los({x:m.p.x,y:m.p.y+1.35,z:m.p.z},q))return false;m.saw=p.id;m.sawT=this.time;return true}
   watched(m,P,dot=.55,max=32){for(const p of P){const dx=m.p.x-p.head.x,dy=m.p.y+1.1-p.head.y,dz=m.p.z-p.head.z,l=Math.hypot(dx,dy,dz);if(l>max)continue;if((dx*p.dir.x+dy*p.dir.y+dz*p.dir.z)/l>dot&&this.lv.world.los(p.head,{x:m.p.x,y:m.p.y+1.4,z:m.p.z},.05))return p}return null}
-  loud(m,k=1){let b=null,s=0;for(const n of this.noise){if(this.time-n.t>2.5||n.only!=null&&n.only!==m.i)continue;const d=n.p.distanceTo(m.p)+Math.max(0,Math.abs(n.p.y-m.p.y)-2)*1.5,v=n.l*26*k*this.rule.notice-d;if(v>s){s=v;b=n}}return b}
+  loud(m,k=1){let b=null,s=0;for(const n of this.noise){if(this.time-n.t>2.5||n.only!=null&&n.only!==m.i)continue;const d=n.p.distanceTo(m.p)+Math.max(0,Math.abs(n.p.y-m.p.y)-2)*1.5,v=n.l*26*k*(m.opt.even?1:this.rule.notice)-d;if(v>s){s=v;b=n}}return b}
   lone(p,P){let b=99;for(const q of P)if(q!==p)b=Math.min(b,q.head.distanceTo(p.head));return b}
   nearest(m,P){let b=null,v=1e9;for(const p of P){const d=m.p.distanceTo(p.head);if(d<v){v=d;b=p}}return[b,v]}
   // whoever it can see, and would rather have: close, noisy, and above all alone
@@ -36,11 +36,11 @@ export class Brain{
     while(m.wi<W.length-1&&(d2(m.p,W[m.wi])<.3+m.sv*.05||N.line(m.p,W[m.wi+1],m.rad+.04)))m.wi++;
     const last=m.wi>=W.length-1,q=last&&end?goal:W[m.wi],dx=q.x-m.p.x,dz=q.z-m.p.z,l=Math.hypot(dx,dz);
     if(last&&l<arrive){m.sv=Math.max(0,m.sv-dt*9);m.v=m.sv;return true}
-    const y=Math.atan2(dx,dz),e=turn(y,m.yaw),rate=(sp>2.2?4.6:2.9)*(m.opt.lumber||1)*(m.opt.quick||1);m.yaw+=clamp(e,-rate*dt,rate*dt);
+    const y=Math.atan2(dx,dz),e=turn(y,m.yaw),rate=(sp>2.2?4.6:2.9)*(m.opt.lumber||1)*(m.opt.quick||this.rule.quick);m.yaw+=clamp(e,-rate*dt,rate*dt);
     let want=sp*clamp(Math.cos(e)*1.15-.1,.08,1);if(!last&&l<1.1){const u=W[m.wi+1],c=Math.abs(turn(Math.atan2(u.x-q.x,u.z-q.z),y));want*=clamp(1.15-c*.45,.4,1)}if(last)want=Math.min(want,Math.max(.5,l*3.2));
     // they give each other room
     for(const o of this.m)if(o!==m&&!o.hide&&d2(o.p,m.p)<m.rad+o.rad+.5&&Math.abs(o.p.y-m.p.y)<1.5&&(o.i<m.i)){const a=turn(Math.atan2(o.p.x-m.p.x,o.p.z-m.p.z),m.yaw);if(Math.abs(a)<1.2)want*=.35}
-    m.sv+=clamp(want-m.sv,-10*dt*(m.opt.quick||1),(sp>2.2?7:3.5)*(m.opt.quick||1)*dt);this.slip(m,Math.sin(m.yaw)*m.sv*dt,Math.cos(m.yaw)*m.sv*dt)||(m.sv*=.5);m.v=m.sv;return false}
+    m.sv+=clamp(want-m.sv,-10*dt*(m.opt.quick||this.rule.quick),(sp>2.2?7:3.5)*(m.opt.quick||this.rule.quick)*dt);this.slip(m,Math.sin(m.yaw)*m.sv*dt,Math.cos(m.yaw)*m.sv*dt)||(m.sv*=.5);m.v=m.sv;return false}
   // one small move, sliding along whatever is in the way; keeps the feet on the floor
   slip(m,dx,dz){const N=this.lv.nav,y=m.p.y,ok=(x,z)=>{const k=N.idx(x,z,y);return N.ok(k)&&Math.abs(N.y[k]-y)<.8};let x=m.p.x+dx,z=m.p.z+dz;if(!ok(x,z)){if(Math.abs(dx)>1e-5&&ok(x,m.p.z))z=m.p.z;else if(Math.abs(dz)>1e-5&&ok(m.p.x,z))x=m.p.x;else return false}m.p.x=x;m.p.z=z;const h=N.height(x,z,y);if(h!=null)m.p.y+=clamp(h-y,-5*dt_(this),5*dt_(this));return true}
   // Nothing may ever stay stuck. Wants to move but gets nowhere, paces up and down on one spot, or is somewhere it cannot be:
@@ -76,7 +76,7 @@ export class Brain{
       m.goal=post?new V(post.x,post.y,post.z):this.pick(near,6+4*(1-bored),22-10*bored,q=>{let s=this.R()*3;for(const b of m.been)s-=Math.max(0,8-b.distanceTo(q));const d=q.distanceTo(m.p);return d<5?null:s-Math.abs(d-16)*.12},12);m.t=34;m.brisk=bored;m.pause=0;if(!m.goal)return this.still(m,dt)}
     if(this.steer(m,m.goal,(m.sp[0]||.8)*this.ks*(1+(m.brisk||0)*.7),dt,2)||m.fail>2){m.been.push(m.goal);m.goal=null;m.fail=0;m.pause=this.R()<.6?1.2+this.R()*3:0}}
   // straight for them
-  chase(m,p,dt,k=1){m.hunt=1;this.lastHunt=this.time;if(m.opt.ramp){/* builds up: a moment to react */m.up=Math.min(1,(m.up||0)+dt/m.opt.ramp);k*=.42+.58*m.up}if(m.wind>0)k*=1.12;this.steer(m,p.head,m.sp[1]*this.ks*k,dt,.35,.2)}
+  chase(m,p,dt,k=1){m.hunt=1;this.lastHunt=this.time;if(m.opt.ramp){/* builds up: a moment to react */m.up=Math.min(1,(m.up||0)+dt/m.opt.ramp);k*=.42+.58*m.up}if(m.wind>0)k*=m.type==='mimic'?this.rule.lunge:1.12;if(this.rule.leap&&m.type==='mimic'){/* close enough: one leap, then it has to gather itself */m.lp=(m.lp??0)-dt;if(m.lp<-this.rule.leap&&m.p.distanceTo(p.head)<3.6&&m.sight>.9)m.lp=.75;if(m.lp>0)k*=1.45}this.steer(m,p.head,m.sp[1]*this.ks*k,dt,.35,.2)}
   // somewhere along the way they are running, reached without them seeing it come
   ahead(m,t){const N=this.lv.nav,T=this.track.get(t.id),v=T?.v,s=v?Math.hypot(v.x,v.z):0;if(s<1.2)return null;const ux=v.x/s,uz=v.z/s;if(this.plans<1)return null;const c=this.pick(t.head,6,12,q=>{const dx=q.x-t.head.x,dz=q.z-t.head.z,l=Math.hypot(dx,dz)||1,f=(dx*ux+dz*uz)/l;return f<.35?null:f*3-Math.abs(l-9)*.2-d2(q,m.p)*.12},14);if(!c)return null;this.plans--;const a=N.near(m.p.x,m.p.z,m.p.y,6),b=N.near(c.x,c.z,c.y-.0,4),W=a>=0&&b>=0?N.path(a,b,{avoid:[{x:t.head.x,y:this.floor(t.head.y),z:t.head.z,r:4.5,w:7}]}):null;if(!W)return null;return W.length*.5/(m.sp[1]*this.ks)<d2(c,t.head)/Math.max(1.5,s)+1.4?c:null}
   // a hunt with a bit of thought: the nearest one drives you, the others get in front of you
@@ -87,7 +87,7 @@ export class Brain{
   // out of everybody's sight, and not far
   cover(m,P,far=14){return this.pick(m.p,3.5,far,q=>{for(const p of P)if(p.head.distanceTo(q)<5||this.lv.world.los(p.head,{x:q.x,y:q.y+1.3,z:q.z},.05))return null;return-q.distanceTo(m.p)},22)}
   b_hunt(m,P,n,dn,dt){const o=m.opt,t_=m.type==='mimic'?0:o.stalk??.35,s=this.prey(m,P,o.range||19);if(s&&this.crowded(m,s))return this.flank(m,s,P,dt);m.fl=null;
-    if(s){const T=this.track.get(s.id);if(!(m.mem>0))m.st=dn>7.5&&this.R()<t_?'stalk':'chase';if(m.st==='search'||m.st==='trail'||m.st==='patrol'||m.st==='look')m.st='chase';if(m.st==='stalk'&&m.tgt!==s.id)m.pat=7+this.R()*13;m.tgt=s.id;m.mem=(o.memory||10)*this.rule.search;m.sight=1.1;(m.ls??=new V()).copy(s.head);(m.lv??=new V()).copy(T?T.v:t0.set(0,0,0))}else{m.mem=(m.mem||0)-dt;m.sight=(m.sight||0)-dt}
+    if(s){const T=this.track.get(s.id);if(!(m.mem>0))m.st=dn>7.5&&this.R()<t_?'stalk':'chase';if(m.st==='search'||m.st==='trail'||m.st==='patrol'||m.st==='look')m.st='chase';if(m.st==='stalk'&&m.tgt!==s.id)m.pat=7+this.R()*13;m.tgt=s.id;m.mem=(o.memory||10)*(o.even?1:this.rule.search);m.sight=1.1;(m.ls??=new V()).copy(s.head);(m.lv??=new V()).copy(T?T.v:t0.set(0,0,0))}else{m.mem=(m.mem||0)-dt;m.sight=(m.sight||0)-dt}
     const t=P.find(p=>p.id===m.tgt);
     if(t&&m.mem>0&&(m.st==='chase'||m.st==='trail')&&this.crowded(m,t))return this.flank(m,t,P,dt);
     if(t&&m.mem>0){const d=m.p.distanceTo(t.head);
@@ -97,7 +97,7 @@ export class Brain{
         else{if(d>11||m.sight<0){this.steer(m,m.sight>0?t.head:m.ls,m.sp[0]*1.7*this.ks,dt,.8);if(m.sight<-5)m.st='trail'}else{this.still(m,dt);this.face(m,t.head.x,t.head.z,dt)}return}}
       if(m.st==='hide'){if(m.cv&&!this.steer(m,m.cv,m.sp[1]*.8*this.ks,dt,1.5)){if(d<3.5)m.st='chase';return}this.still(m,dt);m.t-=dt;if(m.ls)this.face(m,m.ls.x,m.ls.z,dt,2);if(d<4.5)m.st='chase';else if(m.t<0){m.st='stalk';m.cv=null;m.mem=Math.max(m.mem,6)}return}
       if(m.st==='chase'){if(m.sight>0){(m.ls??=new V()).copy(t.head);return this.press(m,t,P,dt)}m.st='trail';m.cut=null;const g=m.ls.clone();if(m.lv)g.addScaledVector(m.lv,1.1);const k=this.lv.nav.near(g.x,g.z,this.floor(g.y),3);m.tr=this.lv.nav.ok(k)?this.lv.nav.pos(k,new V()):m.ls.clone();m.t=7}
-      if(m.st==='trail'){m.hunt=1;m.t-=dt;if(!this.steer(m,m.tr||m.ls,m.sp[1]*.85*this.ks,dt,.8,.7)&&m.t>0)return;m.st='search';m.spots=this.around(m);m.t=(o.searchFor||17)*this.rule.search;m.look=0}
+      if(m.st==='trail'){m.hunt=1;m.t-=dt;if(!this.steer(m,m.tr||m.ls,m.sp[1]*.85*this.ks,dt,.8,.7)&&m.t>0)return;m.st='search';m.spots=this.around(m);m.t=(o.searchFor||17)*(o.even?1:this.rule.search);m.look=0}
       if(m.st==='search')return this.search(m,dt)}
     else if(m.st==='search'&&m.t>0)return this.search(m,dt);
     if(m.st!=='look')m.st='patrol';const q=this.loud(m,o.keen||1);if(q&&(!m.at||q.p.distanceTo(m.at)>2)){m.at=q.p.clone();m.st='look';m.t=12;m.look=0;m.rp=0}
@@ -123,9 +123,9 @@ export class Brain{
       // the game is up: out of sight first, and only then somebody else
       const A=this.all;if(!this.watched(m,A,.2,40)&&!A.some(p=>p.head.distanceTo(m.p)<7)){m.un+=dt;if(m.un>1.2){m.dis=1;m.near=0;m.st='patrol';m.cv=null;m.un=0;m.lc=14+this.R()*10;return}}else m.un=0;if(!m.cv||m.fail>1){m.cv=this.cover(m,A,20);m.fail=0;if(!m.cv)return this.wander(m,dt,[])}if(this.steer(m,m.cv,m.sp[1]*.8*this.ks,dt,2)){if(this.watched(m,A))m.cv=null;this.still(m,dt)}return}
     // the friend it has picked: whoever is furthest from the others
-    if(!m.pt||this.time>m.pt||!P.some(p=>p.id===m.who)){let b=null,v=-1e9;for(const p of P){const s=clamp(this.lone(p,P),0,14)*1.2-m.p.distanceTo(p.head)*.6-(this.m.some(o=>o!==m&&o.dis&&o.who===p.id)?20:0);if(s>v){v=s;b=p}}m.who=b?.id;m.pt=this.time+12}const f=P.find(p=>p.id===m.who)||n,df=f?m.p.distanceTo(f.head):1e9,crowd=n?P.filter(p=>p.head.distanceTo(m.p)<9).length:0;m.lc=(m.lc??24+m.i*13)-dt*this.rule.mimicTemper;
+    if(!m.pt||this.time>m.pt||!P.some(p=>p.id===m.who)){let b=null,v=-1e9;for(const p of P){const s=clamp(this.lone(p,P),0,14)*1.2-m.p.distanceTo(p.head)*.6-(this.m.some(o=>o!==m&&o.dis&&o.who===p.id)?20:0);if(s>v){v=s;b=p}}m.who=b?.id;m.pt=this.time+12}const f=P.find(p=>p.id===m.who)||n,df=f?m.p.distanceTo(f.head):1e9,crowd=n?P.filter(p=>p.head.distanceTo(m.p)<9).length:0;m.lc=(m.lc??24+m.i*13)-dt*this.temper;
     if(m.spare){m.dis=0;m.act=0;return}
-    if(n&&dn<(this.hard?8.5:4.6)&&this.bold(m)&&this.sees(m,n,this.hard?9:7,-1)&&(crowd<(this.hard?3:2)||m.near>30/this.rule.mimicTemper)){this.boldest=this.time;m.dis=0;m.act=0;m.turn=CHANGE;m.cool=CHANGE+.5;m.rage=17*this.rule.search;m.st='chase';m.tgt=n.id;m.mem=10;m.sight=2;m.lure=0;(m.ls??=new V()).copy(n.head);return}
+    if(n&&dn<(this.hard?8.5:4.6)&&this.bold(m)&&this.sees(m,n,this.hard?9:7,-1)&&(crowd<(this.hard?3:2)||m.near>30/this.temper)){this.boldest=this.time;m.dis=0;m.act=0;m.turn=CHANGE;m.cool=CHANGE+.5;m.rage=17*this.rule.search;m.st='chase';m.tgt=n.id;m.mem=10;m.sight=2;m.lure=0;(m.ls??=new V()).copy(n.head);return}
     // luring: waits round a corner, out of sight, and calls
     if(m.lure){m.lt-=dt;if(!f||m.lt<0||df>34){m.lure=0;m.call=0;m.lc=38+this.R()*25;m.cv=null}else if(m.cv){m.call=0;if(this.steer(m,m.cv,clamp(m.pace?.[0]||1.6,1.2,2.3),dt,2)||m.fail>1){m.cv=null;m.fail=0}return}else{m.call=1;this.still(m,dt);this.face(m,f.head.x,f.head.z,dt,1.5);if((m.lm-=dt)<0){m.lm=6+this.R()*6;m.cv=this.pick(m.p,1.6,4.5,q=>P.some(p=>this.lv.world.los(p.head,{x:q.x,y:q.y+1,z:q.z},.05))?null:-d2(q,f.head)*.2+this.R()*2,12)}if(df<7&&this.R()<dt*.35)m.wave=1.9;m.wave=Math.max(0,(m.wave||0)-dt);return}}
     if(f&&m.lc<0&&df<26&&!this.watched(m,P,.5,30)){const g=this.pick(f.head,8,16,q=>{for(const p of P)if(this.lv.world.los(p.head,{x:q.x,y:q.y+1.3,z:q.z},.05))return null;const l=this.lv.vol?.lum?.(q.x,q.y+1.2,q.z)??.3;return-d2(q,m.p)*.15-l*2+Math.min(8,...P.filter(p=>p!==f).map(p=>p.head.distanceTo(q)),8)*.3},20);m.lc=8;if(g){m.lure=1;m.cv=g;m.lt=34;m.lm=7+this.R()*5;m.rp=0;return}}
@@ -137,10 +137,10 @@ export class Brain{
       if(df>keep+(m.go?0:m.near>38?.15:1.3)){m.go=1;m.side=null;this.steer(m,f.head,lerp(walk,run,m.pal),dt,.7);return}m.go=0;if(m.side){if(this.steer(m,m.side,walk,dt,2)||d2(m.side,f.head)<3.8)m.side=null;return}
       if(m.fid<2)m.glance=0;face+=m.glance||0;this.still(m,dt);m.yaw+=clamp(turn(face,m.yaw),-dt*3,dt*3);return}this.wander(m,dt,P)}
   // may this one show itself now? Not in the first minute, and never two of them within half a minute of each other. Every one waits its own time
-  bold(m){m.nerve??=this.R()*25/this.rule.mimicTemper;return this.time>GRACE+m.nerve&&this.time-this.boldest>30/this.rule.mimicTemper&&!this.m.some(o=>o!==m&&o.type==='mimic'&&o.rage>0)}
+  bold(m){m.nerve??=this.R()*25/this.temper;return this.time>GRACE+m.nerve&&this.time-this.boldest>30/this.temper&&this.m.filter(o=>o!==m&&o.type==='mimic'&&o.rage>0).length<(this.rule.pack?.[this.lv.n]??1)}
   // nobody left to copy, or a player who is all alone: no disguise would fool anyone. It stays in its own shape and out of sight,
   // follows a few rooms behind, calls from round the corner in the voice of the one it follows, and comes when you look the other way
-  b_spare(m,P,n,dn,dt){m.call=0;if(!n)return this.wander(m,dt,[]);const w=this.watched(m,P,.35,30);m.seen_=w?(m.seen_||0)+dt:0;m.lc=(m.lc??20+m.i*11)-dt*this.rule.mimicTemper;
+  b_spare(m,P,n,dn,dt){m.call=0;if(!n)return this.wander(m,dt,[]);const w=this.watched(m,P,.35,30);m.seen_=w?(m.seen_||0)+dt:0;m.lc=(m.lc??20+m.i*11)-dt*this.temper;
     if(m.lc<0&&dn<11&&!w&&this.bold(m)&&this.sees(m,n,13,-1)&&!this.crowded(m,n)){this.boldest=this.time;m.rage=14*this.rule.search;m.cool=1.2;m.st='chase';m.tgt=n.id;m.mem=10;m.sight=2;(m.ls??=new V()).copy(n.head);m.lc=45+this.R()*30;return}
     // caught looking: gone again
     if(w&&m.seen_>.25&&(!m.cv||m.cvt!=='flee')){m.cv=this.cover(m,P,22);m.cvt='flee';m.fail=0;m.rp=0}
@@ -174,9 +174,9 @@ export class Brain{
       // skin-stealers move the way players do: every bit of speed comes from a hand hitting the floor
       this.stroke(m,dt);
       // tension comes in waves: nothing hunts for ever, and nothing hits twice without letting you run
-      if(!m.hunt)m.up=Math.max(0,(m.up||0)-dt*.6);m.long=m.hunt?(m.long||0)+dt:Math.max(0,(m.long||0)-dt*.5);if(m.long>42&&dn>4){m.long=0;m.rest=11;m.mem=0;m.goal=null;m.st='patrol';continue}
-      if(m.wind>0){m.wind-=dt;if(m.hide){m.wind=0;m.act=0;m.cool=.6}else if(m.wind<=0){const p=P.find(q=>q.id===m.vic);if(p&&this.gap(m,p)<this.reach(m)&&this.facing(m,p)&&this.clear(m,p)){m.cool=3.2;m.mem=0;m.goal=null;m.st='patrol';if(m.type==='mimic')m.rage=0;if(m.type!=='burrow')m.rest=9;hits.push({m:m.i,id:p.id})}else m.cool=1.05}}
-      else if(n&&m.cool<0&&!m.hide&&!m.dis){const ok=m.type==='passive'?m.mad>0:m.type==='burrow'?m.st==='strike':true;let b=null,g=this.reach(m)*.85;if(ok)for(const p of P){const d=this.gap(m,p);if(d<g){g=d;b=p}}if(b&&this.clear(m,b)){m.wind=WIND;m.vic=b.id;m.act=1.1}}}
+      if(!m.hunt)m.up=Math.max(0,(m.up||0)-dt*.6);m.long=m.hunt?(m.long||0)+dt:Math.max(0,(m.long||0)-dt*.5);if(m.long>42&&dn>4){m.long=0;m.rest=(m.opt.rest||11)*this.rule.rest;m.mem=0;m.goal=null;m.st='patrol';continue}
+      if(m.wind>0){m.wind-=dt;if(m.hide){m.wind=0;m.act=0;m.cool=.6}else if(m.wind<=0){const p=P.find(q=>q.id===m.vic);if(p&&this.gap(m,p)<this.reach(m)&&this.facing(m,p)&&this.clear(m,p)){m.cool=3.2;m.mem=0;m.goal=null;m.st='patrol';if(m.type==='mimic')m.rage=0;if(m.type!=='burrow')m.rest=(m.opt.rest||9)*this.rule.rest;hits.push({m:m.i,id:p.id})}else m.cool=1.05}}
+      else if(n&&m.cool<0&&!m.hide&&!m.dis){const ok=m.type==='passive'?m.mad>0:m.type==='burrow'?m.st==='strike':true;let b=null,g=this.reach(m)*.85;if(ok)for(const p of P){const d=this.gap(m,p);if(d<g){g=d;b=p}}if(b&&this.clear(m,b)){m.wind=m.type==='mimic'?this.rule.wind:WIND;m.vic=b.id;m.act=1.1}}}
     // whatever they made of it themselves: the third one behind the same player is sent round
     for(const p of P){let L=null;for(const m of this.m)if(m.hunt&&!m.dis&&m.tgt===p.id&&!['swim','burrow','wall'].includes(m.type))(L??=[]).push(m);if(L&&L.length>CHASERS){L.sort((a,b)=>a.p.distanceToSquared(p.head)-b.p.distanceToSquared(p.head));for(const m of L.slice(CHASERS)){m.out=p.id;m.outT=4;m.hunt=0}}}
     this.turn_++;return hits}
