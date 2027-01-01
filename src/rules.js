@@ -28,7 +28,7 @@ export const BIG=6;
 export const seizes=(hard,n,i,team=1)=>!!hard&&i<MODES.hard.mimics[n]&&(team>=BIG||!!MODES.hard.seize[n]);
 export const mode=h=>h?MODES.hard:MODES.normal;
 // walking and running speed of each creature, metres a second. Before 1 January 2027: Unknown Presence 1.1 / 4.5, clump 0 / 4.4
-export const SPEED={stalker:[1.5,5.6],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1.2,5.6],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.55,3.9],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,7],sentinel:[1.5,6],clump:[1.35,6.6],thing7:[2.6,6]};
+export const SPEED={stalker:[1.5,5.6],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1.2,5.6],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.55,3.9],hound:[1.6,5.3],aranea:[1.4,5.6],treant:[1,3],stag:[1.9,9.6],worm:[1.6,4.6],smiler:[.8,7],sentinel:[1.5,6],clump:[1.35,6.6],thing7:[2.6,6]};
 // how far off everything that lives here sees you, in metres, as long as nothing is in the way
 export const FAR=60;
 // what lives where besides the mimics: [model, name, behaviour, options, how many in Normal]
@@ -42,10 +42,10 @@ export const CAST=[
   [['duller','Duller','peek',{rest:34,quick:1.5},1]],
   [['beast5','The Beast of Level 5','stalk',{lumber:.85},1]],
   [['smiler','Smiler','grin',{rest:28},1],['sentinel','Nightfall Sentinel','beam',{rest:28,quick:1.4},1]],
-  [['thing7','The Thing on Level 7','swim',{},1]],
-  [['aranea','Aranea Membri','ambush',{},1]],
-  [['hound','Hound','eyes',{rest:28},1]],
-  [['worm','Bumper Crop Worm','burrow',{},1]]];
+  [['thing7','The Thing on Level 7','deep',{},1],['treant','Eldritch Treant','tree',{rest:30},1]],
+  [['aranea','Aranea Membri','trap',{rest:28,quick:1.5},1]],
+  [['hound','Hound','trail',{rest:28,quick:1.4},2]],
+  [['worm','Bumper Crop Worm','burrow',{},1],['stag','Thornskull Stag','charge',{rest:28},1]]];
 // how long a mimic takes to change from one of you into itself, in seconds: it stands still all that time
 export const CHANGE=1.9;
 export const MIMIC=['stalker','Mimic','mimic',{scale:.82}];

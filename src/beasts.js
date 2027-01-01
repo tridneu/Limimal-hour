@@ -188,9 +188,39 @@ sentinel(h){const arm=(n,g,s)=>({});return{
       this.set('h'+n,-.1-.25*sp*(1-x.hit)+(g<0?.1*x.hit:0),0,g*.1*sp)}},
   late(x,B){const s=ease(this.e2||0),q=.72+.62*s+.06*s*S(x.t*23);for(const n of ['spL','spR'])B[n].scale.set(.9+.2*s,q,.9+.2*s);for(const n of ['sqL','sqR'])B[n].scale.set(.75+.5*s,.95+.1*s,.95+.1*s);
     /* the eye: shut it is only a dark glass */this.em=.15+(2.2+2.6*s)*ease(this.e1||0)*(1+.12*S(x.t*31)*s)}}},
+// Level 7. A dead tree. Look at the others, and then look at it again
+treant(h){return{
+  // 1 something in it turns to you, 2 its arms come loose, 3 one of them goes across the walkway. x.up / x.hit: the sweep
+  pose(x,R){const t=x.t,to=(k,v,s)=>ease(this[k]=clamp((this[k]||0)+(v?1:-1)*x.dt/s,0,1)),c=x.code,wk=this.wk=to('q1',c>0,1.6),ls=this.ls=to('q2',c>=2,.6),st=1-to('q0',c>0,.35),up=x.up,hit=x.hit,P=R.P[0],wi=S(t*.55)+.4*S(t*1.27+1);
+    P.copy(R.p0[0]);P.y+=-.1*up;P.z+=.1*up+.1*hit;
+    // wind, until it stops all at once
+    this.set('hips',0,.1*wk*x.y,.006*wi*st);this.set('spine',.02*wi*st+.1*ls-.12*up+.22*hit,.16*wk*x.y-.3*up+.42*hit,.01*wi*st);this.set('chest',.012*wi*st+.12*ls-.16*up+.25*hit,.2*wk*x.y-.42*up+.62*hit,.016*wi*st+.1*up-.1*hit);
+    const hd=c?ease(x.ct+(c>1?9:0),.25,1.5):0;this.set('neck',.1*ls-.1*up,x.y*.5*hd*wk-.1*up,.02*S(t*.6-.5)*st);this.set('head',.16*wk-x.p*.3*hd+.1*ls,x.y*.6*hd*wk,.03*S(t*.62-.9)*st+.22*hd*(1-.5*ls)+.02*S(t*13)*ls);
+    for(const [n,g] of [['b1',0],['b2',1.7]])this.set(n,.05*S(t*.7+g)*st+.03*S(t*9+g)*ls-.25*hit+.15*up,0,.06*S(t*.83+g*2)*st+.12*ls);
+    [['c',1.1,0,0],['d',0,-1.0,.5],['e',-.3,-1.0,1.1],['f',.2,1.2,1.6]].forEach(([n,a1,b1,o],i)=>{/* rolled up against its chest, and then they are not */const cu=1-ls,w1=S(t*2.6+i*1.4),w2=S(t*3.3+i*2.1);this.set(n+'0',.35*a1*cu+.3*w1*ls-.35*ls,.45*b1*cu+.3*w2*ls,.03*S(t*.7+i)*st);this.set(n+'1',.9*a1*cu+.5*w2*ls-.3*ls,.9*b1*cu+.45*w1*ls,0)})},
+  free(x){const t=x.t,ls=this.ls||0,wi=.03*S(t*.55)*(1-(this.q0||0)),up=x.up,hit=x.hit;for(const [n,g] of [['L',1],['R',-1]]){this.point('a'+n,'b'+n,[g*(.5+.1*ls),-1+.25*ls,.05+.35*ls+wi],[g*(.22+.15*ls),-1+.35*ls,.15+.5*ls+wi],1);
+      if(g<0){if(up>.01)this.point('aR','bR',[-1,.12,-.35],[-.85,.2,-.75],up);if(hit>.01){/* level, all the way round */const u=x.a<9?into(x.a,.36,.5)*.45+out(x.a,.5,.72)*.55:1,q=lerp(-1.9,1.1,u);this.point('aR','bR',[S(q),-.1,C(q)],[S(q+.25),-.1,C(q+.25)],hit)}}else if(up+hit>.01)this.point('aL','bL',[.9,-.55,.35],[.5,-.3,1],Math.min(1,up+hit)*.8);
+      this.set('h'+n,-.2*ls-(g<0?.35*up-.3*hit:0),0,0)}},
+  late(x,B){this.em=.12+6.5*(this.wk||0)*(1+.18*S(x.t*5.2)+.25*(this.ls||0)*S(x.t*17))}}},
+// Level 10. Antlers, far out over the wheat
+stag(h){return{
+  legs:[{b:['uL','vL','wL'],arm:1,home:[.25,.72],off:.25,claw:1,knee:-1,pole:[.15,.1,-1],yaw:0},{b:['uR','vR','wR'],arm:1,home:[-.25,.76],off:.75,claw:1,knee:-1,pole:[-.15,.1,-1]},
+    {b:['tL','kL','qL','oL'],knee:1,home:[.2,-1.3],off:0,pole:[.1,-.3,1],sole:.6,sw:.2,tilt:.3},{b:['tR','kR','qR','oR'],knee:1,home:[-.2,-1.26],off:.5,pole:[-.1,-.3,1],sole:.6,sw:.2,tilt:.3}],
+  gait:x=>{const k=clamp((x.sp-2.4)/5.5,0,1),z=k*k*(3-2*k);return{stride:lerp(1.7,4.6,z),duty:lerp(.64,.27,z),reach:lerp(.4,.7,z),lift:lerp(.17,.42,z),sink:.5,min:.13,max:.5,roll:.5,off:[lerp(.25,.5,z),lerp(.75,.62,z),0,lerp(.5,.1,z)]}},
+  // 1 low through the wheat, 2 stares, 3 head down and scrapes, 4 at full gallop, 5 skids, 6 has run into something
+  pose(x,R){const t=x.t,to=(k,v,s)=>ease(this[k]=clamp((this[k]||0)+(v?1:-1)*x.dt/s,0,1)),c=x.code,low=to('n1',c===1,.6),sta=to('n2',c===2,.18),paw=this.paw=to('n3',c===3,.45),run=to('n4',c===4,.25),sk=to('n5',c===5,.2),dz=to('n6',c===6,.25),k=clamp((x.sp-2.4)/5.5,0,1)*x.m,g=x.ph*2*PI,fl=C(g-.4),wk=x.m*(1-k),br=S(t*(c===3?4.6:1.3)),P=R.P[0];this.sk=sk;
+    P.set(.2+.03*S(g)*wk,1.52+.01*br-.3*low-.1*paw-.26*sk-.2*dz+(.11*S(g-.3)-.05)*k+.014*C(2*g)*wk,-1.18-.16*paw-.3*sk);
+    this.set('hips',.03+.16*fl*k-.2*sk+.1*paw+.05*low,-.137-.04*S(g)*wk,.03*S(g)*wk);this.set('spine',.01*br-.2*fl*k+.06*paw,.04*S(g+1)*wk,0);this.set('chest',.01*br-.16*fl*k+.12*paw+.12*low-.12*sk,.04*S(g+1.5)*wk,.04*dz*S(t*5));
+    const nd=.05*S(g*2+.5)*wk;this.set('neck',.16*low-.2*sta+.5*paw+.42*run+.12*fl*k-.25*sk+.45*dz+nd,-.14+x.y*.3*(1-run),.1*dz*S(t*3.1));this.set('neck2',.04*low-.18*sta+.4*paw+.3*run-.2*sk+.2*dz,-.16+x.y*.3*(1-run),0);
+    // the skull: level while it stalks, straight at you when it stares, horns first when it comes
+    this.set('head',-.3*low-.12*sta+.4*paw+.36*run+.3*sk*-1+.05*S(t*.7)*(1-sta)-x.p*.4*sta,-.3+x.y*.42*(1-run)+.06*jolt(t,1,4,.25)*(1-sta),.16*pose(t,2,7)*(1-run)*(1-sta)*(1-paw)+.3*dz*S(t*6.3)-.62*paw-.5*run);this.set('tail',.1*S(t*1.3)-.4*run,.3*S(t*1.1),0)},
+  // twice, with the same foot
+  free(x){if(x.code===3){const u=(x.ct-.25)/.56,i=Math.floor(u),v=u-i;if(i>=0&&i<2){const l=this.legs[0];l.want=1;const z=v<.35?lerp(.72,1.12,ease(v,0,.35)):lerp(1.12,.3,ease(v,.35,.85)),y=v<.35?.3*S(PI*v/.35)+.02:.02;l.ft.set(.25,y,z);l.fp=[.2,-.1,-1]}}
+    if(this.sk>.01)for(const i of [0,1]){const l=this.legs[i];l.want=.01}},
+  home(l,o,x){if(l.arm)o.z+=.45*(this.sk||0);else o.z+=.5*(this.sk||0)}}},
 // Level 7. Fifteen metres of patience
 thing7(h){const N=Array.from({length:9},(_,i)=>'seg'+i);return{
-  pose(x,R){const t=x.t,w=1-x.al*.8,k=clamp(x.sp/6,0,1),P=R.P[0],ph=(this.w7=(this.w7||0)+(.16+.42*x.sp/4)*x.dt)*2*PI,A=.05+.075*x.m+.04*k,Y=this.follow(N,1.7,.42);
+  pose(x,R){/* 1 the light goes out, and nothing moves any more */const cm=this.cm=clamp((this.cm||0)+(x.code===1?1:-1)*x.dt/.45,0,1);const t=x.t,w=(1-x.al*.8)*(1-.9*cm),k=clamp(x.sp/6,0,1),P=R.P[0],ph=(this.w7=(this.w7||0)+(.16+.42*x.sp/4)*x.dt)*2*PI,A=.05+.075*x.m+.04*k,Y=this.follow(N,1.7,.42);
     P.set(0,.18*S(t*.5)*w-3.4*x.up+1.0*x.hit,-1.2*x.up+2.2*x.hit);
     // one wave from head to tail, wider the further back it gets
     N.forEach((n,i)=>{const q=A*(.35+.24*i);if(!i)return this.set(n,.05*S(t*.5+1)*w+.3*x.up-.62*x.hit,-.5*q*S(ph+.9),-.06*x.turn*x.m);this.set(n,.022*S(t*.45-i*.6)*w+(i<4?-.07*x.up+.15*x.hit:-.04*x.hit),q*S(ph-i*.72)+Y[i],.02*S(t*.3-i))});
@@ -199,19 +229,25 @@ thing7(h){const N=Array.from({length:9},(_,i)=>'seg'+i);return{
     for(const [n,g] of [['finL',1],['finR',-1]])this.set(n,.18*S(t*.9+g)*w+.2*k,g*.25*k+.5*g*x.up,g*(.22*S(t*1.05)*w+.25*S(ph)*x.m-.45*x.hit));
     const lv=S(t*1.3),fl=x.al*.25*S(t*41);this.set('lu0',.08*S(t*.8)-.25*k*x.m+.6*x.up-.4*x.hit,.12*S(t*.66),.14*lv);this.set('lu1',.1*S(t*.8-.7)-.15*x.m,.1*S(t*.66-.6),.12*S(t*1.3-.6));this.set('lu2',.14*S(t*.8-1.4)+fl,0,.2*S(t*1.3-1.2)+fl);this.set('lu3',.2*S(t*.8-2),0,.25*S(t*1.3-1.8));
     for(let i=0;i<4;i++)for(let j=0;j<3;j++)this.set('g'+i+j,(j?.28:.5)*k*x.m+(.1+.06*j)*S(t*.9-i*1.3-j*.8)*w+(j?-.15:-.5)*x.hit+.3*x.up,0,(.05+.05*j)*S(t*.7-i*.9-j*.7)*w+(i-1.5)*.16*(x.al+x.hit))},
-  late(x,B){const f=x.al>0?(S(x.t*47)*S(x.t*29)>-.1?1.35:.12):x.up>.05?1-.9*x.up:1+.08*S(x.t*3.1);B.lu3.scale.setScalar(f)}}},
+  late(x,B){const f=x.al>0?(S(x.t*47)*S(x.t*29)>-.1?1.35:.12):x.up>.05?1-.9*x.up:1+.08*S(x.t*3.1);B.lu3.scale.setScalar(Math.max(.02,f*(1-Math.max(this.cm||0,x.code===2?1:0))))}}},
 // Level 8. Eight legs, four and four
 aranea(h){const A=(n,g,home,off,o={})=>({b:['t'+n,'k'+n],home,off,pole:[g,1.25,0],...o});return{
   legs:[A('LA',1,[.74,.86],0),A('LB',1,[1,.3],.5),A('LC',1,[.9,-.48],0),A('LD',1,[.44,.66],.5,{light:1}),A('RA',-1,[-.72,.84],.5),A('RB',-1,[-.88,.24],0),{b:['tRC','kRC','mRC'],home:[-.98,-.46],off:.5,pole:[-1,1.25,0],claw:1,heel:0},A('RD',-1,[-.38,.68],0,{light:1})],
   gait:x=>{const k=clamp(x.sp/4.5,0,1);return{stride:lerp(.85,1.9,k),duty:lerp(.62,.5,k),reach:lerp(.24,.4,k),lift:lerp(.16,.26,k),sink:.35,min:.09,max:.3}},
+  flip:x=>x.code===3?ease(x.ct,.05,.45):x.code===4?1-ease(x.ct,.15,.85):0,
+  air(l,x){const z=.16*S(x.t*7+l.i*1.9);l.ft.set(l.home.x*(.92+z*.3),.42+z*.4+(l.i%4===0?.35:0),l.home.z*(.95+z*.2));return true},
+  home(l,o,x){const f=1-.44*ease(this.fo||0);o.x*=f;o.z=.1+(o.z-.1)*f},
   pose(x,R){const t=x.t,w=1-x.al,p=x.ph*4*PI,P=R.P[0],wk=x.m;
-    P.set(.03+.02*S(t*.7)*w,.98+.022*S(t*1.35)*w+.022*C(p)*wk-.06*x.h*(1-x.up)+.24*x.up-.06*x.hit,.2-.34*x.up+.66*x.hit);
+    // 1 sits folded up, 2 a single leg twitches, 3 along the ceiling, 4 down on its thread
+    this.fo=clamp((this.fo||0)+(x.code===1||x.code===2&&x.ct<.4?1:-1)*x.dt/(x.code===1?1.1:.16),0,1);const fo=ease(this.fo);
+    P.set(.03+.02*S(t*.7)*w,.98-.44*fo+.022*S(t*1.35)*w+.022*C(p)*wk-.06*x.h*(1-x.up)+.24*x.up-.06*x.hit,.2-.34*x.up+.66*x.hit);
     this.set('body',.03*S(t*.9)*w-.1*x.al-.62*x.up+.16*x.hit,.05*S(p*.5)*wk+.05*jolt(t,2,6,.3)*w,.03*S(p*.5)*wk);this.set('abd',.04*S(t*1.35-.8)*w+.02*C(p-.8)*wk+.34*x.up-.3*x.hit+.12*x.al,.06*S(t*.5)*w-.05*S(p*.5-.7)*wk,0);this.set('abd2',.06*S(t*1.35-1.6)*w+.25*x.up-.3*x.hit+.1*x.al,.08*S(t*.5-.8)*w,0);
     this.set('head',-x.p*.4+.22*x.up-.2*x.hit,x.y*.55+.1*jolt(t,1,4.2,.25)*w*(1-x.h),.14*pose(t,3,5)*w*(1-x.h));
     const op=x.a<9?ease(x.a,.1,.4)*(1-into(x.a,WIND-.02,WIND+.09))+.8*ease(x.a,WIND+.25,WIND+.38)*(1-ease(x.a,.85,SWING)):0;this.set('jaw',-.62+.1*S(t*1.9)*w*.4+.28*x.h+.4*x.al*ease(x.n,.3,.5)+.95*op,0,0);
     this.set('tB',.12*S(t*.8)*w+.25*x.up-.4*x.hit,.1*S(t*.55)*w,.06*S(t*.7));this.set('kB',.1*S(t*.8-.7)*w-.5*x.hit,0,.05*S(t*.9));
     // one leg at a time feels the floor
-    if(!this.mv&&x.al<=0&&!x.h){const i=Math.floor(t/1.7),u=(t/1.7-i)/.3,l=this.legs[Math.floor(hash(i*3.3)*8)];if(u<1&&hash(i*7.7)>.3)l.tap=.13*Math.abs(S(u*2*PI))*(1-u*.4)}},
+    if(x.code===2&&x.ct<.4){const l=this.legs[1];l.tap=.24*Math.abs(S(x.ct*38))*(1-x.ct)}
+    if(!this.mv&&x.al<=0&&!x.h&&!fo){const i=Math.floor(t/1.7),u=(t/1.7-i)/.3,l=this.legs[Math.floor(hash(i*3.3)*8)];if(u<1&&hash(i*7.7)>.3)l.tap=.13*Math.abs(S(u*2*PI))*(1-u*.4)}},
   free(x){const up=x.a<.5?x.up:0,lift=x.al*ease(x.n,.3,.45);this.legs.forEach((l,i)=>{if(i!==0&&i!==4)return;const g=i?-1:1;if(x.a<.47){l.want=1;l.ft.set(g*.5,1.95+.05*S(x.t*19+i),.75)}else if(x.a<.72){l.want=1;l.ft.set(g*.3,.12,1.55)}else if(lift>.02&&x.n<.82){l.want=1;l.ft.set(g*.52,1.35+.04*S(x.t*11+i),1.12)}l.fp=[g*.8,.4,-.2]})},
   late(x,B){const q=1+.035*S(x.t*1.35)*(1-x.al)+.07*x.up;B.abd.scale.set(q,q,1)}}},
 // Level 9. All four on the floor, nose down. When it has you, it does not take its eyes off you again
@@ -220,12 +256,13 @@ hound(h){return{
     {b:['tL','kL','qL','oL'],knee:1,home:[.24,-.28],off:0,pole:[.2,-.3,1],yaw:-.12,sole:.5,sw:.2,tilt:.34,lh:.12},{b:['tR','kR','qR','oR'],knee:1,home:[-.26,-.28],off:.5,pole:[-.2,-.3,1],yaw:.45,sole:.5,sw:.2,tilt:.34,lh:.12}],
   gait:x=>{const k=clamp((x.sp-1.4)/3.2,0,1),z=k*k*(3-2*k);return{stride:lerp(1.15,2.9,z),duty:lerp(.64,.3,z),reach:lerp(.3,.42,z),lift:lerp(.12,.3,z),sink:.3,min:.12,max:.42,roll:.55,off:[lerp(.25,.46,z),lerp(.75,.56,z),0,lerp(.5,.1,z)]}},
   pose(x,R){const t=x.t,w=1-x.al,k=clamp((x.sp-1.4)/3.2,0,1)*x.m,wk=x.m*(1-k),g=x.ph*2*PI,fl=C(g-.5),br=S(t*(x.h?4.4:1.9)),P=R.P[0];
-    const sn=(1-x.h)*(1-x.m*.5)*w,nose=sn*(.5+.5*S(t*.31));
-    P.set(-.05+.02*S(g)*wk,.99+.012*br*w+.012*C(g*2)*wk+(.06*S(g-.3)-.03)*k-.06*x.h*(1-k)-.06*x.al-.26*x.up+.16*x.hit,-.6-.3*x.up+.95*x.hit);
-    this.set('hips',.17+.06*x.h*(1-k)+.14*x.al+.16*x.up-.42*x.hit+.16*fl*k,-.05*S(g)*wk,.05*S(g)*wk);this.set('spine',.02*br*w-.24*fl*k-.16*x.up+.2*x.hit,.05*S(g+1)*wk,0);this.set('chest',.02*br*w+.05-.2*fl*k-.06*x.up+.12*x.hit,.05*S(g+1.6)*wk+x.y*.1,-.03*S(g)*wk);
-    this.set('neck',-.1+.24*nose-.1*x.h+.12*fl*k-.14*x.up-.1*x.hit-.1*x.al,x.y*.22+.14*S(t*.43)*sn,0);this.set('neck2',.3*nose-.08*x.h+.12*fl*k-.1*x.al-.1*x.up-.08*x.hit,x.y*.24+.16*S(t*.43-.4)*sn,0);
-    this.set('head',.1+.22*nose+.05*S(t*17)*nose*(S(t*.9)>.1?1:0)+.06*fl*k-x.p*.5-.12*x.h-.18*x.hit,.5+x.y*.5+.32*jolt(t,1,3.7,.22)*sn,.1+.3*jolt(t,2,4.9,.26)*sn+.1*pose(t,3,6)*sn);
-    const op=x.a<9?ease(x.a,.15,.45)*(1-into(x.a,WIND+.03,WIND+.13))+.5*ease(x.a,WIND+.3,WIND+.42)*(1-ease(x.a,.9,SWING)):0;this.set('jaw',-.34+.05*br*w+.22*x.h+.12*k*S(g*2)+.85*op+.1*Math.abs(S(t*23))*x.al,0,0);this.set('tail',.1*S(t*1.1)*w-.3*x.h,.3*S(t*.9)*w,0)},
+    // 1 nose along the ground, 2 lifts its head and looks for you, 3 howls, 4 creeps, 6 stands in the way
+    const to=(k,v,s)=>ease(this[k]=clamp((this[k]||0)+(v?1:-1)*x.dt/s,0,1)),tr=to('k1',x.code===1,.4),hl=to('k3',x.code===3&&x.ct>.25&&x.ct<1.75,.35),cr=to('k4',x.code===4,.35),bl=to('k6',x.code===6,.35),lk=to('k2',x.code===2,.3);this.hl=hl;const sn=(1-x.h)*(1-x.m*.5)*w*(1-lk),nose=Math.max(sn*(.5+.5*S(t*.31)),tr*(.95+.1*S(t*2.3)));
+    P.set(-.05+.02*S(g)*wk,.99+.012*br*w+.012*C(g*2)*wk+(.06*S(g-.3)-.03)*k-.06*x.h*(1-k)-.06*x.al-.26*x.up+.16*x.hit-.24*cr*(1-x.up)-.12*bl-.1*hl,-.6-.14*hl-.3*x.up+.95*x.hit);
+    this.set('hips',.17-.34*hl+.1*cr+.06*x.h*(1-k)+.14*x.al+.16*x.up-.42*x.hit+.16*fl*k,-.05*S(g)*wk,.05*S(g)*wk);this.set('spine',.02*br*w-.12*hl-.24*fl*k-.16*x.up+.2*x.hit,.05*S(g+1)*wk,0);this.set('chest',.02*br*w+.05-.2*fl*k-.06*x.up+.12*x.hit,.05*S(g+1.6)*wk+x.y*.1,-.03*S(g)*wk);
+    this.set('neck',-.1-.5*hl+.12*cr+.14*bl-.16*lk+.24*nose-.1*x.h+.12*fl*k-.14*x.up-.1*x.hit-.1*x.al,x.y*.22+.14*S(t*.43)*sn+.3*S(t*.7)*lk+.16*S(t*1.9)*tr,0);this.set('neck2',-.5*hl+.3*nose-.08*x.h+.12*fl*k-.1*x.al-.1*x.up-.08*x.hit,x.y*.24+.16*S(t*.43-.4)*sn,0);
+    this.set('head',.1-.45*hl-.1*cr+.22*nose+.05*S(t*17)*nose*(S(t*.9)>.1?1:0)+.06*fl*k-x.p*.5-.12*x.h-.18*x.hit,.5+x.y*.5+.32*jolt(t,1,3.7,.22)*sn,.1+.3*jolt(t,2,4.9,.26)*sn+.1*pose(t,3,6)*sn);
+    const op=x.a<9?ease(x.a,.15,.45)*(1-into(x.a,WIND+.03,WIND+.13))+.5*ease(x.a,WIND+.3,WIND+.42)*(1-ease(x.a,.9,SWING)):0;this.set('jaw',-.34+.62*hl*(1+.04*S(t*31))+.16*bl*(1+.3*S(t*27))+.05*br*w+.22*x.h+.12*k*S(g*2)+.85*op+.1*Math.abs(S(t*23))*x.al,0,0);this.set('tail',.1*S(t*1.1)*w-.3*x.h,.3*S(t*.9)*w,0)},
   free(x){if(x.a>=.47&&x.a<.74)this.legs.forEach((l,i)=>{const g=i%2?-1:1;l.want=1;if(i>1)return l.ft.set(g*.24,.24,-.3);l.ft.set(g*.2,1.0,1.95);l.fp=[g*.5,-.3,-1]})},
   after(x){for(const [l,n,g] of [[0,'fL',1],[1,'fR',-1]]){const L=this.legs[l];this.set(n,.5*clamp(L.lift/.12,0,1)*(L.free>.3?0:1)-.4*L.free,0,0)}}}},
 // Level 10. Mostly you only see where it has been

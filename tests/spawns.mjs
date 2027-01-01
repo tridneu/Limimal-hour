@@ -9,7 +9,7 @@ for(const n of list){const bad={},why={};let tries=0,ms=0,worst=0,far=1e9;for(le
     spot('players',{...lv.spawn,y:lv.spawn.y-1.35},{rad:.33,h:1.4,wet:lv.L.p.flood});if(lv.mons.some(m=>m.distanceTo(lv.spawn)<7))f('creature on top of the players');
     {const d=P.door({x:lv.exit.x,y:lv.exit.y,z:lv.exit.z,ry:lv.exitRy});// the frame itself is allowed to be there
       if(d&&d!=='something in the way')f('way out',d);const e=lv.exit,nx=Math.sin(lv.exitRy),nz=Math.cos(lv.exitRy);for(const u of [-.4,0,.4])for(const y of [.4,1.1,1.9]){const x=e.x+nz*u,z=e.z-nx*u,t=w.cast(x+nx*1,e.y+y,z+nz*1,-nx,0,-nz,1.2,.01);if(t<0||Math.abs(t-1)>.09)f('door not flush')}far=Math.min(far,F[nav.near(e.x+nx*.8,e.z+nz*.8,e.y)])}
-    for(const p of lv.items)spot('bottle',p,{rad:.16,h:.9,wet:lv.L.p.flood});if(lv.items.length!==8)f('missing bottles');for(const m of lv.mons)if(!['swim'].includes(m.e[2]))spot('creature '+m.e[0],m,{rad:.2,h:1.3,wet:lv.L.p.flood});
+    for(const p of lv.items)spot('bottle',p,{rad:.16,h:.9,wet:lv.L.p.flood});if(lv.items.length!==8)f('missing bottles');for(const m of lv.mons)if(!['deep','tree'].includes(m.e[2]))spot('creature '+m.e[0],m,{rad:.2,h:1.3,wet:lv.L.p.flood});
     const q=new Quest(lv,{snd:{play(){},tone(){}},isHost:()=>true,send(){},ask(){},hand:()=>null,onNoise(){},onSolve(){}});
     for(const t of q.things){const p=t.pos;if(Math.abs(p.x)>lv.size||Math.abs(p.z)>lv.size){f(t.k,'out of bounds');continue}if(!Number.isFinite(p.x+p.y+p.z)){f(t.k,'nowhere');continue}if(w.closest(p.x,p.y,p.z).d<-.05&&!['valve','lever','socket','bell','phone'].includes(t.k))f(t.k,'inside something');
       // somebody has to be able to stand within arm's reach and touch it

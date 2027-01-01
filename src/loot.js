@@ -16,7 +16,7 @@ export function layLoot(lv,quest,plan){const r=RNG((Math.imul(lv.seed^0x10a7,265
   // how lonely a place is: no way on from here, and far from the shortest way to the door
   const fx=N.flow(N.near(lv.exit.x+Math.sin(lv.exitRy)*.8,lv.exit.z+Math.cos(lv.exitRy)*.8,lv.exit.y)),direct=fx[N.near(lv.spawn.x,lv.spawn.z,lv.spawn.y-1.35)];const off=k=>fx[k]===FAR?0:clamp((F[k]+fx[k]-direct)/mx,0,1.5);
   const end=k=>{N.pos(k,t0);let n=0;for(let a=0;a<8;a++){const q=N.idx(t0.x+Math.sin(a*.785)*2.5,t0.z+Math.cos(a*.785)*2.5,t0.y);if(N.ok(q)&&F[q]!==FAR&&F[q]>F[k])n++}return n?0:1};
-  const mon=k=>{N.pos(k,t0);let d=99;for(const m of lv.mons)if(m.e?.[2]!=='swim')d=Math.min(d,Math.hypot(m.x-t0.x,m.z-t0.z)+3*Math.abs(m.y-t0.y));return d};
+  const mon=k=>{N.pos(k,t0);let d=99;for(const m of lv.mons)if(!['deep','tree'].includes(m.e?.[2]))d=Math.min(d,Math.hypot(m.x-t0.x,m.z-t0.z)+3*Math.abs(m.y-t0.y));return d};
   const clear=(s,[hw,lo,hi,dp])=>{const nx=Math.sin(s.ry),nz=Math.cos(s.ry);for(const a of [-1,-.5,0,.5,1])for(const d of [.07,dp*.6,dp+.05,dp+.35])for(let y=Math.max(.06,lo+.03);y<=hi+.05;y+=.13){const e=w.closest(s.x+nz*hw*a+nx*d,s.y+y,s.z-nx*hw*a+nz*d);if(e.d<(d<.1?-.01:.03))return false}for(const a of [-1,0,1]){if(w.closest(s.x+nz*hw*a-nx*.05,s.y+(lo+hi)/2,s.z-nx*hw*a-nz*.05).d>.03)return false}if(!lo)for(const a of [-1,1])for(const d of [.05,dp]){const f=w.floorY(s.x+nz*hw*a+nx*d,s.y+.4,s.z-nx*hw*a+nz*d,.8);if(f==null||Math.abs(f-s.y)>.015)return false}return true};
   // ---- hidden: drawers, cabinets, ducts and chests first
   const H=plan.map((p,i)=>i).filter(i=>plan[i].w==='h'),fits=H.filter(i=>!['box','case','gold'].includes(plan[i].k)),want=Math.min(Math.ceil(fits.length/1.5),2+Math.ceil(lv.n/2));
