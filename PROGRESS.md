@@ -30,3 +30,10 @@ Work happens on the `closed-beta` branch. `main` is the live game and is not tou
 ## Tools
 - Blender (bpy) for modelling and baking; `tools/clean_textures.py` draws level 0's surfaces.
 - Unreal 5.7 on the owner's PC (`source/repos/LiminalUnreal`) is only used to build and light rooms; the game itself runs in the browser.
+
+## Mimic movement (done)
+- It records the real strokes of each player: where a palm lands and leaves, the path through the air, wrist turn, rhythm at each speed, lag between the hands, head movement. It plays those back with the palms locked to the floor.
+- Undisguised it crawls and bounds on hands and feet.
+- Arms of every player body keep one length (they used to stretch up to 1.7 times).
+- It frees itself: new route, step clear, new errand, quiet change of place. `tests/stuck.mjs` tries to trap it on every level.
+- Checked by `tests/mimic.mjs`, `tests/stuck.mjs`, `tests/brains.mjs`. `tests/mimic.html` shows player and copy side by side.

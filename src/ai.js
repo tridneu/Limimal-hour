@@ -1,6 +1,6 @@
 // Monster minds. Only the room's host runs this; everyone else receives positions and checks them.
 // Each creature has its own kind, walks real paths over every floor, turns with weight, and moves only the way it faces.
-import * as THREE from '../vendor/three.module.js';import {clamp,lerp} from './util.js';import {FAR} from './nav.js';import {surge,beat,lag,hurry} from './mimic.js';
+import * as THREE from '../vendor/three.module.js';import {clamp,lerp} from './util.js';import {FAR} from './nav.js';import {surge,stroke,REAL} from './mimic.js';
 const V=THREE.Vector3,d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),turn=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),t0=new V(),t1=new V();
 // walking and running speed, metres a second
 export const SPEED={skinstealer:[1.1,4.5],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[0,4.4],thing7:[2.6,6]};
@@ -31,7 +31,7 @@ export class Brain{
   floor(y){return y-.7}
   plan(m,goal,avoid){const N=this.lv.nav;if(this.plans<=0)return false;this.plans--;const a=N.near(m.p.x,m.p.z,m.p.y,8),b=N.near(goal.x,goal.z,this.floor(goal.y),10);const P=a>=0&&b>=0?N.path(a,b,{avoid}):null;m.end=(m.end||new V()).copy(goal);if(!P){m.way=null;m.fail=(m.fail||0)+1;return false}m.fail=0;m.len_=P.length*.5;m.way=N.smooth(P,m.rad);m.wi=Math.min(1,m.way.length-1);return true}
   // keeps to its path, slows into corners, and never leaves the floor it is on. True once it is there
-  steer(m,goal,sp,dt,re=.6,arrive=.45,avoid=null){if(m.type==='mimic')sp*=surge(m.st2||0,m.off??1);const N=this.lv.nav;m.rp-=dt;m.want=sp;
+  steer(m,goal,sp,dt,re=.6,arrive=.45,avoid=null){if(m.type==='mimic')sp*=surge(m.st2||0,m.off??1,m.on);const N=this.lv.nav;m.rp-=dt;m.want=sp;
     const far=m.end?m.end.distanceTo(goal):99;if(!m.way||far>.7&&m.rp<0||far>4){if(m.rp<0||far>4||!m.way&&m.rp<.0){if(this.plan(m,goal,avoid)||m.fail)m.rp=re*(.8+.5*this.R())+(m.fail?.8:0)}}
     const W=m.way;if(!W){m.sv=Math.max(0,m.sv-dt*6);m.v=m.sv;return false}
     const end=d2(goal,W[W.length-1])<1.2&&Math.abs(this.floor(goal.y)+.7-W[W.length-1].y)<2;
@@ -45,8 +45,27 @@ export class Brain{
     m.sv+=clamp(want-m.sv,-10*dt,(sp>2.2?7:3.5)*dt);this.slip(m,Math.sin(m.yaw)*m.sv*dt,Math.cos(m.yaw)*m.sv*dt)||(m.sv*=.5);m.v=m.sv;return false}
   // one small move, sliding along whatever is in the way; keeps the feet on the floor
   slip(m,dx,dz){const N=this.lv.nav,y=m.p.y,ok=(x,z)=>{const k=N.idx(x,z,y);return N.ok(k)&&Math.abs(N.y[k]-y)<.8};let x=m.p.x+dx,z=m.p.z+dz;if(!ok(x,z)){if(Math.abs(dx)>1e-5&&ok(x,m.p.z))z=m.p.z;else if(Math.abs(dz)>1e-5&&ok(m.p.x,z))x=m.p.x;else return false}m.p.x=x;m.p.z=z;const h=N.height(x,z,y);if(h!=null)m.p.y+=clamp(h-y,-5*dt_(this),5*dt_(this));return true}
-  // told to move but going nowhere: try another way round, and if that fails, turn up somewhere nobody is looking
-  free(m,dt){m.ck=(m.ck||0)+dt;if(m.ck<1)return;const q=m.ckp??=m.p.clone(),d=d2(q,m.p);q.copy(m.p);m.ck=0;if((m.want||0)>.5&&d<.16){m.jam++;m.way=null;m.rp=0;if(m.jam===2){const k=this.open(m.p,1.6);if(k)this.nudge=m.to_=k}if(m.jam>=4){m.goal=null;if(!this.watched(m,this.all))this.relocateFree(m,this.all.length?this.all:[{head:this.lv.spawn,dir:t0.set(0,0,1)}]);m.jam=0}}else if(d>.5)m.jam=0;m.want=0}
+  // Nothing may ever stay stuck. Wants to move but gets nowhere, paces up and down on one spot, or is somewhere it cannot be:
+  // first another way round, then a few steps back into the open, then another errand, and at last a quiet change of place.
+  free(m,dt){const N=this.lv.nav,p=m.p;
+    // off the map, or in the middle of something: back to the last good spot, or the nearest one
+    if(!(isFinite(p.x)&&isFinite(p.y)&&isFinite(p.z)&&isFinite(m.yaw))){p.copy(m.safe||this.lv.spawn);m.yaw=isFinite(m.yaw)?m.yaw:0;m.sv=0;m.way=null}
+    if(m.type==='burrow')return;
+    const k=N.idx(p.x,p.z,p.y);if(N.ok(k)&&Math.abs(N.y[k]-p.y)<1){if((m.sk=(m.sk||0)-dt)<0){m.sk=.5;(m.safe??=new V()).copy(p)}m.lost=0}else if((m.lost=(m.lost||0)+dt)>.15){const q=N.near(p.x,p.z,p.y,12),g=q>=0?N.pos(q,t0):m.safe;if(g){const d=p.distanceTo(g),s=Math.min(1,dt*Math.max(4,2/Math.max(.05,d)));if(m.lost>2)p.copy(g);else p.lerp(g,s);m.way=null}}
+    // a closed-off pocket is no place to be either: back to the floor everybody else walks on
+    if(!this.main)this.main=N.flow(N.near(this.lv.spawn.x,this.lv.spawn.z,this.lv.spawn.y-.8)).slice();
+    if(N.ok(k)&&this.main[k]===FAR){if((m.cut_=(m.cut_||0)+dt)>.5){let b=-1,bd=1e9;const c=k%N.nn,x=c%N.n,z=c/N.n|0;for(let r=1;r<40&&b<0;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j+=Math.abs(i)===r?1:2*r){const X=x+i,Z=z+j;if(X<0||Z<0||X>=N.n||Z>=N.n)continue;for(let l=0;l<N.L;l++){const q=Z*N.n+X+l*N.nn;if(this.main[q]===FAR||!N.ok(q))continue;const e=Math.hypot(i,j)*.5+Math.abs(N.y[q]-p.y);if(e<bd){bd=e;b=q}}}if(b>=0&&(bd<2.5||!this.watched(m,this.all)||m.cut_>2)){p.copy(N.pos(b,t0));m.way=null;m.cut_=0;m.esc=null}}}else m.cut_=0;
+    // stepping clear: walks itself to an open spot, whatever it was up to
+    if(m.esc){m.esc.t-=dt;const g=m.esc.p,l=d2(p,g);if(l<.25||m.esc.t<0){m.esc=null;m.way=null;m.rp=0}else{const y=Math.atan2(g.x-p.x,g.z-p.z),e=turn(y,m.yaw);m.yaw+=clamp(e,-5*dt,5*dt);const v=Math.min(1.5,l*3)*clamp(Math.cos(e),.15,1);this.slip(m,Math.sin(m.yaw)*v*dt,Math.cos(m.yaw)*v*dt);m.sv=m.v=v}}
+    const want=(m.want||0)>.3;m.want=0;m.wants=want||!!m.esc;const A=m.an??={p:p.clone(),q:p.clone(),t:0,u:0,g:0};
+    // going nowhere at all
+    if(want||m.esc)A.t+=dt;else A.t=Math.max(0,A.t-dt*2);if(d2(p,A.p)>.35||Math.abs(p.y-A.p.y)>.4){A.p.copy(p);A.t=0;if(!m.esc&&(A.g+=1)>3){m.jam=0}}
+    // busy, but always around the same spot, with nobody near to be busy with
+    if(want&&!(m.near_<3))A.u+=dt;else A.u=Math.max(0,A.u-dt);if(d2(p,A.q)>1.6||Math.abs(p.y-A.q.y)>1){A.q.copy(p);A.u=0}
+    if(A.t<(m.jam?.8:1)&&A.u<7)return;const pace=A.u>=7;A.t=0;A.u=0;A.g=0;m.jam=pace?Math.max(2,m.jam+1):m.jam+1;m.jams=(m.jams||0)+1;m.way=null;m.rp=0;
+    if(m.jam>=2){const q=this.open(p,1+.5*m.jam);if(q)m.esc={p:q,t:1.3}}
+    if(m.jam>=3){m.goal=null;m.cut=null;m.cv=null;m.side=null;m.lure=0;m.at=null;if(m.spots)m.spots.shift()}
+    if(m.jam>=5){if(!this.watched(m,this.all)){this.relocateFree(m,this.all.length?this.all:[{head:this.lv.spawn,dir:t0.set(0,0,1)}]);m.jam=0;m.esc=null}else if(m.jam>=8&&m.safe){const q=N.near(p.x,p.z,p.y,20);if(q>=0)p.copy(N.pos(q,t0));m.jam=3}}}
   open(p,r){const N=this.lv.nav;let b=null,c=.3;for(let i=0;i<24;i++){const a=i*.785,R=r*(.35+.65*(i/24)),k=N.idx(p.x+Math.cos(a)*R,p.z+Math.sin(a)*R,p.y);if(N.ok(k)&&N.c[k]>c&&Math.abs(N.y[k]-p.y)<.6){c=N.c[k];b=N.pos(k,new V())}}return b}
   face(m,x,z,dt,r=3.2){m.yaw+=clamp(turn(Math.atan2(x-m.p.x,z-m.p.z),m.yaw),-r*dt,r*dt)}
   still(m,dt){m.sv=Math.max(0,m.sv-dt*7);if(m.sv>.02)this.slip(m,Math.sin(m.yaw)*m.sv*dt,Math.cos(m.yaw)*m.sv*dt);m.v=m.sv;m.want=0}
@@ -101,8 +120,10 @@ export class Brain{
     if(!m.pt||this.time>m.pt||!P.some(p=>p.id===m.who)){let b=null,v=-1e9;for(const p of P){const s=clamp(this.lone(p,P),0,14)*1.2-m.p.distanceTo(p.head)*.6;if(s>v){v=s;b=p}}m.who=b?.id;m.pt=this.time+12}const f=P.find(p=>p.id===m.who)||n,df=f?m.p.distanceTo(f.head):1e9,crowd=n?P.filter(p=>p.head.distanceTo(m.p)<9).length:0;m.lc=(m.lc??24)-dt;
     if(n&&dn<4.2&&this.sees(m,n,6,-1)&&(crowd<2||m.near>34)){m.dis=0;m.act=1.1;m.cool=1.4;m.rage=17;m.st='chase';m.tgt=n.id;m.mem=10;m.sight=2;m.lure=0;(m.ls??=new V()).copy(n.head);return}
     // luring: waits round a corner, out of sight, and calls
-    if(m.lure){m.lt-=dt;if(!f||m.lt<0||df>34){m.lure=0;m.call=0;m.lc=38+this.R()*25;m.cv=null}else if(m.cv){m.call=0;if(this.steer(m,m.cv,clamp(m.pace?.[0]||1.6,1.2,2.3),dt,2)||m.fail>1){m.cv=null;m.fail=0}return}else{m.call=1;this.still(m,dt);this.face(m,f.head.x,f.head.z,dt,1.5);if(df<7&&this.R()<dt*.35)m.wave=1.9;m.wave=Math.max(0,(m.wave||0)-dt);return}}
-    if(f&&m.lc<0&&df<26&&!this.watched(m,P,.5,30)){const g=this.pick(f.head,8,16,q=>{for(const p of P)if(this.lv.world.los(p.head,{x:q.x,y:q.y+1.3,z:q.z},.05))return null;const l=this.lv.vol?.lum?.(q.x,q.y+1.2,q.z)??.3;return-d2(q,m.p)*.15-l*2+Math.min(8,...P.filter(p=>p!==f).map(p=>p.head.distanceTo(q)),8)*.3},20);m.lc=8;if(g){m.lure=1;m.cv=g;m.lt=48;m.rp=0;return}}
+    if(m.lure){m.lt-=dt;if(!f||m.lt<0||df>34){m.lure=0;m.call=0;m.lc=38+this.R()*25;m.cv=null}else if(m.cv){m.call=0;if(this.steer(m,m.cv,clamp(m.pace?.[0]||1.6,1.2,2.3),dt,2)||m.fail>1){m.cv=null;m.fail=0}return}else{m.call=1;this.still(m,dt);this.face(m,f.head.x,f.head.z,dt,1.5);if((m.lm-=dt)<0){m.lm=6+this.R()*6;m.cv=this.pick(m.p,1.6,4.5,q=>P.some(p=>this.lv.world.los(p.head,{x:q.x,y:q.y+1,z:q.z},.05))?null:-d2(q,f.head)*.2+this.R()*2,12)}if(df<7&&this.R()<dt*.35)m.wave=1.9;m.wave=Math.max(0,(m.wave||0)-dt);return}}
+    if(f&&m.lc<0&&df<26&&!this.watched(m,P,.5,30)){const g=this.pick(f.head,8,16,q=>{for(const p of P)if(this.lv.world.los(p.head,{x:q.x,y:q.y+1.3,z:q.z},.05))return null;const l=this.lv.vol?.lum?.(q.x,q.y+1.2,q.z)??.3;return-d2(q,m.p)*.15-l*2+Math.min(8,...P.filter(p=>p!==f).map(p=>p.head.distanceTo(q)),8)*.3},20);m.lc=8;if(g){m.lure=1;m.cv=g;m.lt=34;m.lm=7+this.R()*5;m.rp=0;return}}
+    // nobody can follow a friend up a wall: it gives up for a while and strolls about instead
+    if(m.fail>1&&!m.cv){m.off_=5+this.R()*4;m.fail=0;m.way=null;m.goal=null}if((m.off_=(m.off_||0)-dt)>0)return this.wander(m,dt,P);
     if(f&&df<26){m.near=(m.near||0)+dt;const [w,r]=m.pace||[1.6,3.2],walk=clamp(w,1.1,2.3),run=clamp(r,2.5,4.2),keep=Math.max(3.4,5.6-m.near/28);let face=Math.atan2(f.head.x-m.p.x,f.head.z-m.p.z);
       // it keeps up like a friend would: strolls when you stroll, runs when you run, and wanders about a little when you stop
       m.pal=lerp(m.pal||0,f.vel>2.4||df>13?1:0,Math.min(1,dt*2.5));m.fid=(m.fid??4)-dt;if(m.fid<0){m.fid=3+this.R()*6;m.side=null;m.glance=0;const c=this.R();if(c<.35&&df<9)m.side=this.pick(f.head,keep+1,keep+2.6,q=>-d2(q,m.p),8);else if(c<.65)m.glance=(this.R()<.5?-1:1)*(.7+this.R()*.9);else if(c<.85)m.wave=1.9}m.wave=Math.max(0,(m.wave||0)-dt);
@@ -129,7 +150,7 @@ export class Brain{
     for(const p of all){let T=this.track.get(p.id);if(!T)this.track.set(p.id,T={p:p.head.clone(),v:new V()});t1.copy(p.head).sub(T.p).divideScalar(Math.max(dt,.004)).setY(0);if(t1.length()<14)T.v.lerp(t1,1-Math.exp(-dt*3));T.p.copy(p.head)}
     for(const p of P)if(p.talk>.12)this.hear(p.head,Math.min(1,p.talk*1.2));
     const go=m=>this['b_'+m.type]||this.b_hunt;
-    for(let u=0;u<this.m.length;u++){const m=this.m[(u+(this.turn_=(this.turn_||0)))%this.m.length];m.cool-=dt;m.act=Math.max(0,m.act-dt);m.v=0;m.hunt=0;if(m.rest>0){m.rest-=dt;go(m).call(this,m,[],null,1e9,dt);this.free(m,dt);this.stroke(m,dt);continue}const [n,dn]=this.nearest(m,P);go(m).call(this,m,P,n,dn,dt);if(m.type!=='swim'&&m.type!=='wall')this.free(m,dt);
+    for(let u=0;u<this.m.length;u++){const m=this.m[(u+(this.turn_=(this.turn_||0)))%this.m.length];m.cool-=dt;m.act=Math.max(0,m.act-dt);m.v=0;m.hunt=0;if(m.rest>0){m.rest-=dt;go(m).call(this,m,[],null,1e9,dt);this.free(m,dt);this.stroke(m,dt);continue}const [n,dn]=this.nearest(m,P);m.near_=dn;go(m).call(this,m,P,n,dn,dt);if(m.type!=='swim'&&m.type!=='wall')this.free(m,dt);
       // skin-stealers move the way players do: every bit of speed comes from a hand hitting the floor
       this.stroke(m,dt);
       // tension comes in waves: nothing hunts for ever, and nothing hits twice without letting you run
@@ -137,6 +158,6 @@ export class Brain{
       if(m.wind>0){m.wind-=dt;if(m.hide){m.wind=0;m.act=0;m.cool=.6}else if(m.wind<=0){const p=P.find(q=>q.id===m.vic);if(p&&this.gap(m,p)<this.reach(m)&&this.facing(m,p)&&this.clear(m,p)){m.cool=3.2;m.mem=0;m.goal=null;m.st='patrol';if(m.type==='mimic')m.rage=0;if(m.type!=='burrow')m.rest=9;hits.push({m:m.i,id:p.id})}else m.cool=1.05}}
       else if(n&&m.cool<0&&!m.hide&&!m.dis){const ok=m.type==='passive'?m.mad>0:m.type==='burrow'?m.st==='strike':true;let b=null,g=this.reach(m)*.85;if(ok)for(const p of P){const d=this.gap(m,p);if(d<g){g=d;b=p}}if(b&&this.clear(m,b)){m.wind=WIND;m.vic=b.id;m.act=1.1}}}
     this.turn_++;return hits}
-  stroke(m,dt){if(m.type==='mimic'){m.vv=lerp(m.vv||0,m.v,1-Math.exp(-dt*4));m.off=lag(hurry(m.vv),m.dis?m.duo:0);if(m.v>.1)m.st2=((m.st2||0)+dt*beat(m.vv,m.dis?m.len||.85:1.15))%64;m.pitch=m.st2||0}}
+  stroke(m,dt){if(m.type==='mimic'){stroke(m,m.v,dt,m.dis?m.sty:REAL);m.pitch=m.st2||0}}
 }
 const dt_=b=>b.dt||.016;
