@@ -5,12 +5,12 @@ export const texBase=new URL('../assets/tex/',import.meta.url).href;const propBa
 const HI=new Set('concrete concrete2 boardform spall crumble brick brickred brickpatch plaster plasterpeel plasterruin mould yellowplaster decrepit wallpaper carpet ceiling officecarpet hotelwall hotelcarpet woodfloor parquet planks panel pooltile bluetile checker marble stoneblock sandstone castle cobble rock darkrock dirt leaves grass sand snow asphalt metal rust steel garage hangar scifi neon siding'.split(' '));
 let aniso=4,lite=false;export const setLite=v=>lite=v;
 export const setAniso=a=>aniso=a;
-export function tex(name,kind,prop){const k=(prop==='wear'?'%':prop?'@':'')+name+'_'+kind,src=prop==='wear'?wearBase+name+'_'+kind+'.webp':prop?propBase+name+'_'+kind+'.webp':texBase+(!lite&&HI.has(name)?'hi/':'')+k+'.webp';if(cache.has(k))return cache.get(k).t;const e={};e.p=new Promise(res=>{e.t=loader.load(src,res,undefined,()=>{/* once more before giving up */if(!e.again){e.again=1;setTimeout(()=>loader.load(e.t.userData.src,x=>{e.t.image=x.image;e.t.needsUpdate=true;res()},undefined,()=>{console.warn('texture missing',k);res()}),700)}else res()})});const t=e.t;t.userData.src=src;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;t.colorSpace=kind==='c'?THREE.SRGBColorSpace:THREE.NoColorSpace;cache.set(k,e);return t}
+export function tex(name,kind,prop,ext){const k=(prop==='wear'?'%':prop?'@':'')+name+'_'+kind,src=prop==='wear'?wearBase+name+'_'+kind+'.webp':prop?propBase+name+'_'+kind+(ext?'.'+ext:'.webp'):texBase+(!lite&&HI.has(name)?'hi/':'')+k+'.webp';if(cache.has(k))return cache.get(k).t;const e={};e.p=new Promise(res=>{e.t=loader.load(src,res,undefined,()=>{/* once more before giving up */if(!e.again){e.again=1;setTimeout(()=>loader.load(e.t.userData.src,x=>{e.t.image=x.image;e.t.needsUpdate=true;res()},undefined,()=>{console.warn('texture missing',k);res()}),700)}else res()})});const t=e.t;t.userData.src=src;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ext?Math.max(aniso,16):aniso;t.colorSpace=kind==='c'||kind==='hc'?THREE.SRGBColorSpace:THREE.NoColorSpace;cache.set(k,e);return t}
 export const texReady=n=>Promise.all(n.flatMap(x=>[tex(x,'c'),tex(x,'n')]).map(()=>0).concat([...cache.values()].map(e=>e.p)));
 // every picture of the level goes to the graphics chip while the loading screen is up, a few at a time
 let pack=null;export const packer=()=>pack;
 export async function sendTextures(R,tick){pack??=new Squeeze(R);let n=0;for(const [k,e] of [...cache])if(e.t.image&&!e.sent){e.sent=1;R.initTexture(e.t);/* k: a leading @ belongs to the props, % to what people wear */try{pack.pack(e.t,{alpha:ALPHA.has(k)})}catch(x){console.warn('squeeze',k,x.message)}if(++n%6===0)await tick()}return n}
-export function dropTextures(keep){for(const [k,e] of cache){/* what people wear stays */if(k[0]!=='%'&&!keep.has(k.slice(0,-2))){e.t.dispose();cache.delete(k)}}}
+export function dropTextures(keep){for(const [k,e] of cache){/* what people wear stays */if(k[0]!=='%'&&!keep.has(k.replace(/_[a-z]+$/,''))){e.t.dispose();cache.delete(k)}}}
 const white3=(()=>{const t=new THREE.Data3DTexture(new Uint8Array([90,90,90,255]),1,1,1);t.needsUpdate=true;return t})(),blk=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t})();
 // shared by every material: swapped when a level loads
 export const G={uVol:{value:white3},uVolD:{value:white3},uVMin:{value:new THREE.Vector3()},uVSize:{value:new THREE.Vector3(1,1,1)},uPower:{value:1},uAmbient:{value:new THREE.Color(0,0,0)},uFogC:{value:new THREE.Color(0,0,0)},uFogD:{value:.05},uFogH:{value:0},uTime:{value:0},uStir:{value:[0,1,2,3].map(()=>new THREE.Vector4())},
@@ -148,6 +148,9 @@ uniform sampler2D tC,tN;uniform float uS,uRo,uMe,uNs,uEm;uniform vec3 uTint;
 #ifdef WEAR
 uniform float uTk;
 #endif
+#ifdef HERO
+uniform sampler2D tM;
+#endif
 
 #ifndef TRI
 uniform float uFlat;
@@ -210,6 +213,9 @@ vec3 t=normalize(cross(N,vec3(.31,.9,.29)));N=normalize(N+t*dn.x+cross(N,t)*dn.y
 #else
   vec2 u=vUv2/uS;vec4 c=texture2D(tC,u);vec3 nm=texture2D(tN,u).rgb;
 #endif
+#ifdef HERO
+  /* its own pictures, as they came: shine and metal are in one of their own */vec3 rm=texture2D(tM,u).rgb;nm.b=rm.g;c.a=1.;
+#endif
 #ifdef SPLIT
   if(vCut<0.)discard;
 #endif
@@ -245,12 +251,12 @@ al=c.rgb*uTint*vC.rgb;
   {float av=dot(textureLod(tC,u,9.).rgb,vec3(.333)),lo=dot(textureLod(tC,u,5.5).rgb,vec3(.333));al*=mix(1.,clamp((av+.02)/(lo+.02),.5,2.),uFlat);
    vec2 w2=mat2(.86,.51,-.51,.86)*u*.21;float m1=dot(textureLod(tC,w2+.31,3.5).rgb,vec3(.333))/(av+.02);al*=clamp(mix(1.,m1,.1+.3*uFlat),.72,1.25);}
 #endif
-#if !defined(CUT)&&!defined(SUIT)&&!defined(WEAR)
+#if !defined(CUT)&&!defined(SUIT)&&!defined(WEAR)&&!defined(HERO)
   // fibres, grain and pores too small for the scan itself, close to the eye only
   {float near=smoothstep(7.,.6,length(cameraPosition-vP));if(near>0.){vec3 g=texture2D(tN,u*7.3+.17).rgb;nm.xy+=(g.xy-.5)*near*.75;al*=1.+(g.z-.5)*near*.22;}}
 #endif
   ro=nm.b;vec3 T=normalize(vT-N*dot(N,vT));vec2 d=(nm.xy*2.-1.)*uNs;vec3 Bt=cross(N,T);
-#ifdef SUIT
+#if defined(SUIT)||defined(HERO)
   if(dot(vT,vT)<.55)Bt=-Bt;
 #endif
   N=normalize(N*sqrt(max(1.-dot(d,d),.05))+T*d.x+Bt*d.y);
@@ -262,7 +268,11 @@ al=c.rgb*uTint*vC.rgb;
 #ifdef WEAR
   vec3 o=shade(vP,N,Ng,V,al,ro,uMe*wk)+al*al*al*uEm;
 #else
+#ifdef HERO
+  vec3 o=shade(vP,N,Ng,V,al,ro,rm.b);
+#else
   vec3 o=shade(vP,N,Ng,V,al,ro,uMe);
+#endif
 #endif
 #ifdef SUIT
   o*=mix(.06,1.,smoothstep(0.,.3,vC.g)); // no light, and no gleam, deep in a socket or a mouth
@@ -284,7 +294,7 @@ const scale={cloth:1,concrete:3,concrete2:3,boardform:2.6,spall:2.6,crumble:2.6,
 const FLAT={wallpaper:0,carpet:0,ceiling:0,officecarpet:.7,garage:.55,boardform:.5,smoothcon:.6,hotelwall:.6,facade:0,facade2:0,siding:.5,checker:0,mosaic:0,hotelcarpet:.2,grass:.6,dirt:.5,asphalt:.6};
 const glossy=new Set('pooltile bluetile greentile marble ice checker scifi concretewet metal woodfloor asphalt panel plastic facade facade2 terrazzo darkterrazzo subway greensubway mosaic hextile dirtytile darkmarble greenmarble lino parquet darkfloor steel tread corrugated container greenmetal shutter leather foil whitebrick hangar rust garage'.split(' ')),metal={metal:.22,steel:.75,rust:.3,rust2:.25,tread:.7,foil:.9,corrugated:.25};
 export function surface(name,o={}){const m=new THREE.ShaderMaterial({name,vertexShader:VERT,fragmentShader:FRAG,side:o.double||name.startsWith('lf_')?THREE.DoubleSide:THREE.FrontSide,defines:{...(lite?{LITE:1}:{}),...(name.startsWith('lf_')?{CUT:1,LEAF:1,NOMAC:1}:{}),...(o.gloss??glossy.has(name)?{GLOSS:1}:{}),...(o.sway?{SWAY:1}:{}),...(o.tri?{WTRI:1}:{})},uniforms:{...G,tC:{value:tex(name,'c')},tN:{value:tex(name,'n')},uS:{value:(o.scale||1)*(name.startsWith('lf_')?1:scale[name]||2)},uRo:{value:o.rough??1},uMe:{value:o.metal??metal[name]??0},uNs:{value:o.bump??1.15},uEm:{value:o.em??3},uTint:{value:new THREE.Color(o.tint??0xffffff)},uFlat:{value:o.flat??FLAT[name]??.45}}});return m}
-export function propMat(name,M,tint,mv){const m=new THREE.ShaderMaterial({name:'prop',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{NOMAC:1,...(mv==='spin'?{SPIN:1}:mv==='swing'?{SWING:1}:{}),...(M.al?{CUT:1}:{GLOSS:1}),...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(name,'c',1)},tN:{value:tex(name,'n',1)},uS:{value:1},uRo:{value:1},uMe:{value:M.me??0},uNs:{value:1},uEm:{value:0},uFlat:{value:0},uTint:{value:new THREE.Color(tint?+tint:0xffffff)}}});return m}
+export function propMat(name,M,tint,mv){const H=M.h,m=new THREE.ShaderMaterial({name:'prop',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{NOMAC:1,...(mv==='spin'?{SPIN:1}:mv==='swing'?{SWING:1}:{}),...(M.al?{CUT:1}:{GLOSS:1}),...(H?{HERO:1}:{}),...(lite?{LITE:1}:{})},uniforms:{...G,...(H?{tC:{value:tex(name,'hc',1,H.c)},tN:{value:tex(name,'hn',1,H.n)},tM:{value:tex(name,'hm',1,H.m)}}:{tC:{value:tex(name,'c',1)},tN:{value:tex(name,'n',1)}}),uS:{value:1},uRo:{value:1},uMe:{value:M.me??0},uNs:{value:1},uEm:{value:0},uFlat:{value:0},uTint:{value:new THREE.Color(tint?+tint:0xffffff)}}});return m}
 // o: {c: another picture for the same shape, tint, me: how much of it is metal, em: glow, ro}
 export const wearMat=(name,o={})=>new THREE.ShaderMaterial({name:'wear',vertexShader:VERT,fragmentShader:FRAG,side:o.one?THREE.FrontSide:THREE.DoubleSide,defines:{WEAR:1,NOMAC:1,GLOSS:1,...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(o.c||name,'c','wear')},tN:{value:tex(name,'n','wear')},uS:{value:1},uRo:{value:o.ro??1},uMe:{value:o.me??0},uNs:{value:o.ns??1},uEm:{value:o.em??0},uFlat:{value:0},uTk:{value:o.tint!=null?1:0},uTint:{value:new THREE.Color(o.tint??0xffffff)}}});
 const worn=o=>new THREE.ShaderMaterial({name:'suit',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{SUIT:1,NOMAC:1,GLOSS:1,...(o.tex==='suit'?{KIT:1}:{}),...(o.split?{SPLIT:1}:{}),...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},uS:{value:1},uRo:{value:o.ro||1},uMe:{value:0},uNs:{value:1},uEm:{value:o.em??1.5},uFlat:{value:0},uFade:{value:1},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uBr:{value:0}}});
