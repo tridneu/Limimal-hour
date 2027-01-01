@@ -28,7 +28,7 @@ export const CAST=[
   [['hound','Hound','eyes',{},2]],
   [['worm','Bumper Crop Worm','burrow',{},1]]];
 // how long a mimic takes to change from one of you into itself, in seconds: it stands still all that time
-export const CHANGE=1.25;
+export const CHANGE=1.9;
 export const MIMIC=['stalker','Mimic','mimic',{}];
 export const GRACE=60,      // seconds before any mimic may show itself
   CHASERS=2,                // how many may run after the same player at once

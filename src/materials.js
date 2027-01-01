@@ -80,6 +80,9 @@ uniform float uK,uLen,uAll;
 attribute vec3 tan3;
 #endif
 uniform float uTime,uGlitch;
+#ifdef SPLIT
+uniform float uOpen,uFall,uTop,uSide;uniform vec3 uMid,uRt;varying float vCut;
+#endif
 void main(){
   vC=col;vec3 objectNormal=normal;vec3 transformed=position;
 #ifdef TRI
@@ -119,6 +122,14 @@ void main(){
 #ifndef TRI
   vT=mat3(M)*tt;
 #endif
+#ifdef SPLIT
+  // one half of a suit that is being opened: cut along the middle, bent outwards from the top down, and in the end it lies flat on the floor (see shed.js)
+  {vec3 q=w.xyz-uMid;float s=dot(q,uRt),h=clamp(q.y/uTop,0.,1.);vCut=(s+.007*sin(q.y*83.)+.011*sin(q.y*31.+q.z*9.)+.004*sin(q.y*211.))*uSide;
+   float A=mix(smoothstep(0.,1.,uOpen*1.7-(1.-h)*.7)*(.15+.95*h),1.5,uFall),c=cos(A),d=sin(A),x=s*uSide-.03,y=q.y-.1;
+   float X=x*c+y*d+.03+.07*uOpen+.12*uFall,Y=y*c-x*d+.1*(1.-uFall);Y=max(Y,.012+.022*uFall*(1.+sin(s*47.+q.z*13.)*sin(q.y*39.)));
+   w.xyz+=uRt*uSide*(X-s*uSide);w.y=uMid.y+Y;
+   float nx=dot(vN,uRt)*uSide,ny=vN.y;vN+=uRt*uSide*(nx*c+ny*d-nx);vN.y=ny*c-nx*d;vN=normalize(vN);}
+#endif
   if(uGlitch>0.)w.xyz+=.12*uGlitch*sin(w.yzx*9.+uTime*37.);
   vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
 }`;
@@ -130,7 +141,10 @@ uniform sampler2D tC,tN;uniform float uS,uRo,uMe,uNs,uEm;uniform vec3 uTint;
 uniform float uFlat;
 #endif
 #ifdef SUIT
-uniform float uFade,uRip;
+uniform float uFade;
+#ifdef SPLIT
+varying float vCut;
+#endif
 #endif
 #ifdef TRI
 uniform sampler2D tC2,tN2;uniform float uS2,uFade;varying vec3 vB,vBN;varying float vM,vW;uniform float uWet;
@@ -184,6 +198,9 @@ vec3 t=normalize(cross(N,vec3(.31,.9,.29)));N=normalize(N+t*dn.x+cross(N,t)*dn.y
 #else
   vec2 u=vUv2/uS;vec4 c=texture2D(tC,u);vec3 nm=texture2D(tN,u).rgb;
 #endif
+#ifdef SPLIT
+  if(vCut<0.)discard;
+#endif
 #ifdef LEAF
   // a stalk right in front of the eyes is left out instead of filling the view
   if(length(cameraPosition-vP)<.42)discard;
@@ -194,6 +211,10 @@ vec3 t=normalize(cross(N,vec3(.31,.9,.29)));N=normalize(N+t*dn.x+cross(N,t)*dn.y
 #ifdef SUIT
   al=mix(c.rgb,uTint*(.5+2.2*dot(c.rgb,vec3(.333))),clamp((1.-c.a)*2.,0.,1.)); // the arm band has the player's colour
   al*=vC.rgb;
+#ifdef SPLIT
+  // wet and dark on the inside, and along the edge
+  {float e=smoothstep(.002,.016,vCut);if(!gl_FrontFacing){float m=.5+.5*sin(vP.y*61.+3.*sin(vP.x*37.+vP.z*23.));al=mix(vec3(.035,.003,.002),vec3(.13,.012,.009),m);nm.b=.3;nm.xy+=(m-.5)*.25;}else al=mix(vec3(.09,.005,.004),al,e);}
+#endif
 #else
 al=c.rgb*uTint*vC.rgb;
 #endif
@@ -225,10 +246,6 @@ al=c.rgb*uTint*vC.rgb;
 #else
   o+=al*al*vC.a*uEm;
 #endif
-#ifdef SUIT
-  // a suit that tears open from the inside: holes with dark wet edges that grow until nothing is left
-  if(uRip>0.){vec3 q=vP*9.;float n=.5+.2*sin(q.x+1.7*sin(q.y*1.3+q.z))+.2*sin(q.y*1.1+1.9*sin(q.z*.9-q.x))+.07*sin(vP.x*53.+3.*sin(vP.y*41.))+.05*sin(vP.y*71.+vP.z*47.),k=uRip*1.15-.05;if(n<k)discard;o=mix(vec3(.035,.003,.002),o,smoothstep(k,k+.13,n));}
-#endif
   o=fogit(o,vP);gl_FragColor=vec4(grade(o*uExp),1.);
 #if defined(TRI)||defined(SUIT)
   if(uFade<1.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>uFade)discard;
@@ -242,7 +259,7 @@ const FLAT={wallpaper:0,carpet:0,ceiling:0,officecarpet:.7,garage:.55,boardform:
 const glossy=new Set('pooltile bluetile greentile marble ice checker scifi concretewet metal woodfloor asphalt panel plastic facade facade2 terrazzo darkterrazzo subway greensubway mosaic hextile dirtytile darkmarble greenmarble lino parquet darkfloor steel tread corrugated container greenmetal shutter leather foil whitebrick hangar rust garage'.split(' ')),metal={metal:.22,steel:.75,rust:.3,rust2:.25,tread:.7,foil:.9,corrugated:.25};
 export function surface(name,o={}){const m=new THREE.ShaderMaterial({name,vertexShader:VERT,fragmentShader:FRAG,side:o.double||name.startsWith('lf_')?THREE.DoubleSide:THREE.FrontSide,defines:{...(lite?{LITE:1}:{}),...(name.startsWith('lf_')?{CUT:1,LEAF:1,NOMAC:1}:{}),...(o.gloss??glossy.has(name)?{GLOSS:1}:{}),...(o.sway?{SWAY:1}:{}),...(o.tri?{WTRI:1}:{})},uniforms:{...G,tC:{value:tex(name,'c')},tN:{value:tex(name,'n')},uS:{value:(o.scale||1)*(name.startsWith('lf_')?1:scale[name]||2)},uRo:{value:o.rough??1},uMe:{value:o.metal??metal[name]??0},uNs:{value:o.bump??1.15},uEm:{value:o.em??3},uTint:{value:new THREE.Color(o.tint??0xffffff)},uFlat:{value:o.flat??FLAT[name]??.45}}});return m}
 export function propMat(name,M,tint,mv){const m=new THREE.ShaderMaterial({name:'prop',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{NOMAC:1,...(mv==='spin'?{SPIN:1}:mv==='swing'?{SWING:1}:{}),...(M.al?{CUT:1}:{GLOSS:1}),...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(name,'c',1)},tN:{value:tex(name,'n',1)},uS:{value:1},uRo:{value:1},uMe:{value:M.me??0},uNs:{value:1},uEm:{value:0},uFlat:{value:0},uTint:{value:new THREE.Color(tint?+tint:0xffffff)}}});return m}
-const worn=o=>new THREE.ShaderMaterial({name:'suit',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{SUIT:1,NOMAC:1,GLOSS:1,...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},uS:{value:1},uRo:{value:o.ro||1},uMe:{value:0},uNs:{value:1},uEm:{value:o.em??1.5},uFlat:{value:0},uFade:{value:1},uRip:{value:0},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uBr:{value:0}}});
+const worn=o=>new THREE.ShaderMaterial({name:'suit',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{SUIT:1,NOMAC:1,GLOSS:1,...(o.split?{SPLIT:1}:{}),...(lite?{LITE:1}:{})},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},uS:{value:1},uRo:{value:o.ro||1},uMe:{value:0},uNs:{value:1},uEm:{value:o.em??1.5},uFlat:{value:0},uFade:{value:1},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uBr:{value:0}}});
 export function creature(o){if(o.uv)return worn(o);/* bodies with pictures of their own */return new THREE.ShaderMaterial({name:'creature',vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,defines:{TRI:1,TWO:1,...(o.gloss||o.skin||o.skin2?{GLOSS:1}:{}),...(o.skin||o.skin2?{SKIN:1}:{}),...(o.shell?{SHELL:1}:{}),},uniforms:{...G,tC:{value:tex(o.tex,'c')},tN:{value:tex(o.tex,'n')},tC2:{value:tex(o.tex2||o.tex,'c')},tN2:{value:tex(o.tex2||o.tex,'n')},uS:{value:o.scale||.55},uS2:{value:o.scale2||.7},uFade:{value:1},uRo:{value:o.rough??1},uMe:{value:o.metal??0},uNs:{value:o.bump??.85},uEm:{value:o.em??1.5},uTint:{value:new THREE.Color(o.tint??0xffffff)},uGlitch:{value:0},uSk:{value:new THREE.Vector2(o.skin||0,o.skin2||0)},uBr:{value:0},uWet:{value:o.wet??.8},...(o.shell?{uK:{value:o.k},uLen:{value:o.len},uAll:{value:o.all?1:0}}:{})}})}
 export function fur(o){const m=creature({...o,shell:1,bump:.2});if(o.fade)m.uniforms.uFade=o.fade;return m}
 // grime, cracks, leaks and prints: one transparent sheet laid over the level

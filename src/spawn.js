@@ -2,8 +2,12 @@
 import * as THREE from '../vendor/three.module.js';import {FAR} from './nav.js';import MAN from '../assets/props/index.js';
 const V=THREE.Vector3,q0=new V();
 // ---- furniture and decoration: tried out on the side, then kept or thrown away whole
-export function tryPiece(b,f,{keep=null,deep=.05,free=0}={}){const w=b.w,M=b.mark(),st=w.stage=[];const tag=w.tag;w.tag='prop';try{f();b.solidify(M.m.tri)}finally{w.stage=null;w.tag=tag}settle(b,st,M.m.props);
-  let bad='';const S=b.size-.05;for(const o of st){if(o.x-o.ex<-S||o.x+o.ex>S||o.z-o.ez<-S||o.z+o.ez>S){bad='out of bounds';break}if(b.noGo?.some(g=>o.x+o.ex>g[0]&&o.x-o.ex<g[3]&&o.y+o.ey>g[1]&&o.y-o.ey<g[4]&&o.z+o.ez>g[2]&&o.z-o.ez<g[5])){bad='stairs';break}if(clash(w,o,deep)){bad='overlap';break}if(keep)for(const [x,z,r,y] of keep)if(Math.max(0,Math.abs(o.x-x)-o.ex)<r&&Math.max(0,Math.abs(o.z-z)-o.ez)<r&&(y==null||o.y-o.ey<y+2&&o.y+o.ey>y+.15)){bad='doorway';break}if(bad)break}
+export function tryPiece(b,f,{keep=null,deep=.05,free=0}={}){const w=b.w,M=b.mark(),st=w.stage=[],S=b.size-.05,tag=w.tag;
+  const wrong=o=>{if(o.x-o.ex<-S||o.x+o.ex>S||o.z-o.ez<-S||o.z+o.ez>S)return'out of bounds';if(b.noGo?.some(g=>o.x+o.ex>g[0]&&o.x-o.ex<g[3]&&o.y+o.ey>g[1]&&o.y-o.ey<g[4]&&o.z+o.ez>g[2]&&o.z-o.ez<g[5]))return'stairs';if(keep)for(const [x,z,r,y] of keep)if(Math.max(0,Math.abs(o.x-x)-o.ex)<r&&Math.max(0,Math.abs(o.z-z)-o.ez)<r&&(y==null||o.y-o.ey<y+2&&o.y+o.ey>y+.15))return'doorway';return clash(w,o,deep)||swallowed(w,o)||o.t===3&&buried(w,o)?'overlap':''};
+  let bad='',n=0;w.tag='prop';
+  // the plain shapes first: a piece that does not fit is thrown away before the exact shape of its parts is worked out
+  try{f();for(const o of st)if(o.t!==3&&(bad=wrong(o)))break;if(!bad){n=st.length;b.solidify(M.m.tri)}}finally{w.stage=null;w.tag=tag}
+  if(!bad){settle(b,st,M.m.props);for(let i=0;i<st.length;i++)if((i>=n||st[i].t===3)&&(bad=wrong(st[i])))break}
   if(bad){b.undo(M);return false}for(const o of st)w._put(o);return true}
 // Scanned things are put where the plan says the shelf or the table is; the real one may be a little lower. Each one is set down on what is
 // really under it, pushed back to the wall it hangs on, or up to the ceiling. Things that touch something already are left alone
@@ -16,8 +20,20 @@ export function settle(b,st,k0){const L=b.props,w=b.w;if(L.length<=k0||b.noSettl
     if(P.slice(0,o?.G?12:9).some(p=>near(...p,.02)<.011))continue;
     D3.set(0,M.m==='hang'?1:-1,0);if(M.m==='wall')D3.set(0,0,-1).transformDirection(X);const far=M.m==='wall'?.34:M.m==='hang'?.3:1.3;let g=far;for(const p of P.slice(0,26)){let t=0;for(let i=0;i<40&&t<g;i++){const d=near(p[0]+D3.x*t,p[1]+D3.y*t,p[2]+D3.z*t,.5);if(d<.003)break;t+=d;}if(t<g)g=t}
     if(g>=far||g<.003)continue;e[12]+=D3.x*g;e[13]+=D3.y*g;e[14]+=D3.z*g;if(o){o.x+=D3.x*g;o.y+=D3.y*g;o.z+=D3.z*g}}}
+// everything whose box reaches into the box of o
+const NEAR=[];let mark=0;
+function around(w,o){NEAR.length=0;mark++;const i1=w._cell(o.x+o.ex),j0=w._cell(o.z-o.ez),j1=w._cell(o.z+o.ez);for(let i=w._cell(o.x-o.ex);i<=i1;i++)for(let j=j0;j<=j1;j++){const C=w.cells[i*w.n+j];if(C)for(const q of C){if(q.mk===mark)continue;q.mk=mark;if(Math.abs(q.x-o.x)<q.ex+o.ex&&Math.abs(q.y-o.y)<q.ey+o.ey&&Math.abs(q.z-o.z)<q.ez+o.ez)NEAR.push(q)}}return NEAR}
 // does this shape reach into something that is already there?
-export function clash(w,o,deep=.05){const n=3,h=w.hit;for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(let k=-n;k<=n;k++){if(Math.abs(i)!==n&&Math.abs(j)!==n&&Math.abs(k)!==n&&(i||j||k)&&(i&1||j&1||k&1))continue;const x=o.x+o.ex*i/n*.96,y=o.y+o.ey*j/n*.96,z=o.z+o.ez*k/n*.96;h.d=.7;h.o=null;w._try(o,x,y,z,h);if(h.d>.012)continue;if(w.closest(x,y,z).d<-deep)return true}return false}
+const B_={d:0,nx:0,ny:0,nz:0,s:0,o:null};
+export function clash(w,o,deep=.05){const n=3,h=B_,Q=around(w,o),low=w.base!=null&&o.y-o.ey-w.base<-deep,F=w.floor?.f,K=w.ceil?.f;if(!Q.length&&!low&&!F&&!K)return false;
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(let k=-n;k<=n;k++){if(Math.abs(i)!==n&&Math.abs(j)!==n&&Math.abs(k)!==n&&(i||j||k)&&(i&1||j&1||k&1))continue;const x=o.x+o.ex*i/n*.96,y=o.y+o.ey*j/n*.96,z=o.z+o.ez*k/n*.96;
+    let hit=low&&y-w.base<-deep&&!(w.pit&&w.pit(x,z))||F&&y-F(x,z)<-deep*1.1||K&&K(x,z)-y<-deep*1.1;for(let a=0;a<Q.length&&!hit;a++){const q=Q[a];if(Math.abs(x-q.x)>q.ex-deep||Math.abs(y-q.y)>q.ey-deep||Math.abs(z-q.z)>q.ez-deep)continue;h.d=.3;h.o=null;w._try(q,x,y,z,h);hit=h.d<-deep}if(!hit)continue;
+    h.d=.7;h.o=null;w._try(o,x,y,z,h);if(h.d<=.012)return true}return false}
+// does it swallow something smaller that was there first?
+function swallowed(w,o){if(!o.G?.name)return false;for(const q of around(w,o)){if(q.ex*q.ey*q.ez>o.ex*o.ey*o.ez)continue;let k=0;for(const f of [-.5,0,.5]){B_.d=.2;B_.o=null;w._try(o,q.x,q.y+q.ey*f,q.z,B_);if(B_.d<-.03)k++}if(k)return true}return false}
+// how much of the real surface of a built or scanned thing is inside something that is already there: a pipe is thinner than the boxes above can tell
+export function buried(w,o,n=36,most=.1){const T=o.G.T,m=o.G.n,c=o.c,k=o.k,r=o.r,lim=Math.ceil(n*most);if(m<4)return false;const Q=around(w,o),F=w.floor&&!/rock|stone|boulder|root|stump|log|branch|moss|fern|grass/.test(o.G.name||o.by||'')?w.floor.f:null;if(!Q.length&&!F)return false;let bad=0;for(let i=0;i<n;i++){const t=Math.floor((i+.5)/n*m)*9,a=i%3*3,x=(T[t+a]-c[0])*k,y=(T[t+a+1]-c[1])*k,z=(T[t+a+2]-c[2])*k,px=o.x+(r?r[0]*x+r[3]*y+r[6]*z:x),py=o.y+(r?r[1]*x+r[4]*y+r[7]*z:y),pz=o.z+(r?r[2]*x+r[5]*y+r[8]*z:z);if(F&&py-F(px,pz)<-.035&&++bad>=lim)return true;
+    for(const q of Q){if(Math.abs(px-q.x)>q.ex||Math.abs(py-q.y)>q.ey||Math.abs(pz-q.z)>q.ez)continue;B_.d=.2;B_.o=null;w._try(q,px,py,pz,B_);if(B_.d<-.016){if(++bad>=lim)return true;break}}}return false}
 // ---- places for people, creatures, doors and things to pick up
 export class Placer{
   constructor(b,nav,start,r){this.b=b;this.w=b.w;this.nav=nav;this.start=start;this.r=r;this.flow=nav.flow(start);this.used=[];this.mx=0;const c=this.all=[];for(let k=0;k<this.flow.length;k++)if(this.flow[k]!==FAR){c.push(k);if(this.flow[k]>this.mx)this.mx=this.flow[k]}this.log=[]}
