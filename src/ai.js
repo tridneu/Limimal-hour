@@ -118,14 +118,17 @@ export class Brain{
   seen(m,P){for(const p of P){const dx=m.p.x-p.head.x,dy=m.p.y+1.3-p.head.y,dz=m.p.z-p.head.z,l=Math.hypot(dx,dy,dz);if(l>50||(dx*p.dir.x+dy*p.dir.y+dz*p.dir.z)/l<(l<3?.6:.8))continue;for(const y of [1.9,1.1])if(this.lv.world.los(p.head,{x:m.p.x,y:m.p.y+y,z:m.p.z},.05))return p}return null}
   // a place to appear: nobody is looking there, and it can see the one it is after
   stand(m,t,P){const ok=(q,see)=>{for(const p of P){const dx=q.x-p.head.x,dz=q.z-p.head.z,l=Math.hypot(dx,dz);if(l<8)return null;const h=Math.hypot(p.dir.x,p.dir.z)||1,c=(dx*p.dir.x+dz*p.dir.z)/l/h,v=this.lv.world.los(p.head,{x:q.x,y:q.y+1.5,z:q.z},.05);if(v&&c>.25)return null;if(p===t&&see&&!v)return null}return this.R()*3-Math.abs(d2(q,t.head)-15)*.25};return this.pick(t.head,9,26,q=>ok(q,1),30)||this.pick(t.head,12,30,q=>ok(q,0),30)}
-  b_gaze(m,P,n,dn,dt){const o=m.opt;
-    if(m.gone>0){m.hide=1;m.act=0;m.hunt=0;m.v=m.sv=0;m.gone-=dt;if(m.gone<=0){const t=P.length?P[this.R()*P.length|0]:null,q=t?this.stand(m,t,this.all):null;if(!q){m.gone=.7;return}m.p.copy(q);m.yaw=t?Math.atan2(t.head.x-q.x,t.head.z-q.z):m.yaw;m.way=null;m.goal=null;m.hide=0;m.look_=0;m.tgt=t?.id;m.wait=2.5+this.R()*4}return}
-    const w=this.seen(m,this.all);if(w&&!(m.wind>0)){m.look_=(m.look_||0)+dt;if(m.look_>.3){m.gone=(this.hard?2.5:5)+this.R()*(this.hard?3:6);m.hide=1;m.hunt=0;m.mem=0;m.st='patrol';m.cv=null;return}this.still(m,dt);this.face(m,w.head.x,w.head.z,dt,6);return}m.look_=Math.max(0,(m.look_||0)-dt);
-    if(!n)return this.wander(m,dt,P);const t=P.find(p=>p.id===m.tgt)||n,s=this.sees(m,t,SIGHT,-1);if(s){(m.ls??=new V()).copy(t.head);m.mem=12;m.sight=1.1}else m.mem=(m.mem||0)-dt;
-    // it gives you a few seconds of being watched first
-    if(s&&(m.wait=(m.wait??4)-dt)>0){this.still(m,dt);this.face(m,t.head.x,t.head.z,dt,4);return}
-    if(m.mem>0&&m.ls){if(s)return this.chase(m,t,dt);m.hunt=1;if(this.steer(m,m.ls,m.sp[1]*.8*this.ks,dt,.8,.8)||m.fail>1){m.mem=0;m.wait=2+this.R()*3;m.fail=0}return}
-    if((m.t=(m.t??12)-dt)<0){/* lost you: it turns up somewhere near you again */m.t=14+this.R()*10;if(dn>16&&!w)m.gone=.6;return}this.wander(m,dt,P)}
+  // Level 0. For minutes there is nothing: only the hum, and something that may have been a step. Then it stands there, and it runs.
+  // Whoever gets away from it, or is caught, has the level to themselves again for minutes
+  b_gaze(m,P,n,dn,dt){const calm=()=>{m.sh='calm';m.tt=(this.hard?70:120)+this.R()*(this.hard?80:180);m.gone=0;m.hide=1;m.hunt=0;m.mem=0;m.act=0;m.v=m.sv=0;m.way=null;m.st='patrol'};
+    if(m.sh==null||m.gone>0&&m.sh!=='calm')calm();
+    if(m.sh==='calm'){m.hide=1;m.gone=0;m.act=0;m.hunt=0;m.v=m.sv=0;if((m.tt-=dt)>0||!P.length)return;const t=P[this.R()*P.length|0],w=this.lv.world,a=Math.atan2(t.dir.x,t.dir.z);
+      const q=this.pick(t.head,8,19,q=>{if(Math.abs(q.y+1.3-t.head.y)>1.8||!w.los(t.head,{x:q.x,y:q.y+1.5,z:q.z},.1)||this.all.some(p=>p!==t&&p.head.distanceTo(q)<6))return null;/* where you are looking, or just at the edge of it */const e=Math.abs(Math.atan2(Math.sin(Math.atan2(q.x-t.head.x,q.z-t.head.z)-a),Math.cos(Math.atan2(q.x-t.head.x,q.z-t.head.z)-a)));return-Math.abs(d2(q,t.head)-13)*.12-Math.abs(e-.5)*1.1+this.R()*.6},60);
+      if(!q){m.tt=1.5;return}m.p.copy(q);m.yaw=Math.atan2(t.head.x-q.x,t.head.z-q.z);m.way=null;m.goal=null;m.hide=0;m.tgt=t.id;m.sh='there';m.tt=this.hard?.6:.9;m.act=1;(m.ls??=new V()).copy(t.head);return}
+    const t=P.find(p=>p.id===m.tgt);m.tt-=dt;if(!t)return calm();m.hunt=1;
+    if(m.sh==='there'){this.still(m,dt);this.face(m,t.head.x,t.head.z,dt,7);if(m.tt<0){m.sh='run';m.tt=this.hard?15:9.5;m.un=0}return}
+    const s=this.sees(m,t,SIGHT,-1);if(s){m.ls.copy(t.head);m.un=0;m.mem=12;m.sight=1.1}else m.un=(m.un||0)+dt;if(!(m.wind>0)&&(m.tt<0||m.un>(this.hard?5:2.8)))return calm();
+    if(s)return this.chase(m,t,dt);if(this.steer(m,m.ls,m.sp[1]*.8*this.ks,dt,.8,.8)||m.fail>1){m.fail=0;m.un+=dt*2}}
   // keeps an eye on the ways between the floors and would rather follow than run, until you are on your own
   b_watch(m,P,n,dn,dt){this.b_hunt(m,P,n,dn,dt)}
   // sits still where you are about to come past

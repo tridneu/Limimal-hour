@@ -3,7 +3,7 @@
 export const isHard=seed=>(seed&1)===1,withMode=(seed,hard)=>((seed&~1)|(hard?1:0))>>>0;
 const CHANCES=[[4,2,8,3,9,3,2,2,3,4,5],[2,1,6,2,8,2,1,1,2,3,3],[0,0,4,1,5,1,0,0,1,2,1],[0,0,0,0,0,0,0,0,0,0,0]];
 export const MODES={
-  normal:{name:'NORMAL',mimics:[1,1,1,1,1,1,1,1,1,1,1],others:1, // one of each, never more
+  normal:{name:'NORMAL',mimics:[0,1,1,1,1,1,1,1,1,1,1],others:1, // Level 0 is quiet: no mimic there. one of each, never more
     notice:1,      // how far away monsters notice you
     search:1,      // how long they keep looking
     presence:1,    // extra speed of the Unknown Presences
