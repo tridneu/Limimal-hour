@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.js';import {clamp,lerp} from './util.js';import {FAR} from './nav.js';import {surge,stroke,REAL} from './mimic.js';import {few,FAR as SIGHT,TOP,SPEED,GRACE,CHANGE,CHASERS,mode} from './rules.js';export {SPEED};import {HUNT} from './hunters.js';
 const V=THREE.Vector3,d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),turn=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),t0=new V(),t1=new V();
 // hitboxes: body radius, height and how far past the body an attack reaches, in metres
-const BODY={stalker:[.37,2.5,.8],thing7:[2.9,3,.5],worm:[1,1.2,.6],hound:[.42,1.2,.5],aranea:[.75,1.5,.6],clump:[.6,1.3,.65],smiler:[.35,1.9,.45],duller:[.32,2.4,.95]};
+const BODY={stalker:[.37,2.5,.8],thing7:[2.9,3,.5],worm:[1,1.2,.6],hound:[.42,1.2,.5],aranea:[.75,1.5,.6],clump:[.6,1.3,.65],smiler:[.35,1.9,.45],duller:[.32,2.4,1.05],beast5:[.4,2.3,1.15],sentinel:[.34,2.2,.95]};
 export const bodyOf=n=>BODY[n]||[.3,1.95,.62];
 const GASP=new Set(['hunt','blind','wall','ambush','eyes']);
 const A_=(P,R)=>P.length?P[R()*P.length|0]:null;

@@ -82,8 +82,9 @@ def build(name):
             if r[0] is not None:q+=1-(r[3]/.16)**2
         oc[i]=q/32
     c8=np.full((nv,4),255,np.uint8);c8[:,:3]=(255*(1-.85*np.clip((oc-.15)/.6,0,1)**.9))[:,None].astype(np.uint8);gl=np.zeros(nv)
-    if C.get('glow'):gl=np.asarray(eval(C['glow'],dict(env,x=P[:,0],y=P[:,1],z=P[:,2],lum=cf[(U[:,1]*cf.shape[0]).astype(int)%cf.shape[0],(U[:,0]*cf.shape[1]).astype(int)%cf.shape[1]].mean(1)/255)))
+    if C.get('glow'):gl=np.asarray(eval(C['glow'],dict(env,np=np,red=(lambda q:(q[:,0]-q[:,1:].max(1))/255)(cf[(U[:,1]*cf.shape[0]).astype(int)%cf.shape[0],(U[:,0]*cf.shape[1]).astype(int)%cf.shape[1]]),x=P[:,0],y=P[:,1],z=P[:,2],lum=cf[(U[:,1]*cf.shape[0]).astype(int)%cf.shape[0],(U[:,0]*cf.shape[1]).astype(int)%cf.shape[1]].mean(1)/255)))
     c8[:,3]=(255*gl).astype(np.uint8)
+    c8[:,:3]=np.maximum(c8[:,:3],(255*np.clip(gl*2.5,0,1))[:,None].astype(np.uint8)) # what shines is not in its own shadow
     head=dict(ix=2,uv=1,name=name,nv=nv,nf=len(I),lo=WP.min(0).tolist(),hi=WP.max(0).tolist(),tex=name,tex2=name,rig='beast',bones=[[k,-1 if PAR[k] is None else NM.index(PAR[k]),[round(float(t),5) for t in W(H[k])]] for k in NM],ends={k:[round(float(t),5) for t in W(T[k])] for k in T},**C.get('motion',{}))
     hb=json.dumps(head).encode();hb+=b' '*((4-len(hb)%4)%4);q=lambda a,t:np.asarray(a).astype(t).tobytes();n8=np.zeros((nv,4),np.int8);n8[:,:3]=np.round(N*127);uv=U.copy();uv[:,1]=1-uv[:,1]
     open(f'{ROOT}/assets/models/{name}.bin','wb').write(struct.pack('<I',len(hb))+hb+q(WP,np.float32)+n8.tobytes()+c8.tobytes()+q(order[inv],np.uint8)+q(w8[inv],np.uint8)+bytes(nv*4)+q(uv,np.float32)+q(I,np.uint16));print(name,nv,'points',len(I),'triangles',WP.min(0).round(2),WP.max(0).round(2))

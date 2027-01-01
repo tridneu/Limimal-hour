@@ -64,14 +64,38 @@ export const HUNT={
     const see=this.sees(m,t,SIGHT_,-.2),d=m.p.distanceTo(t.head),hid=this.hidden(t);
     // it smells roughly where you are, every few seconds. Not if you sit still in a room or a cabinet: then it goes to where it last had you, and past it
     if(see){m.ls.copy(t.head);m.lostT=0;m.sm=4}else{m.lostT=(m.lostT||0)+dt;if((m.sm=(m.sm??0)-dt)<0){m.sm=7;if(!hid&&(t.vel>.4||t.lamp||d>14)){const q=this.pick(t.head,0,Math.min(6,1+d*.2),q=>this.R(),6);if(q){m.ls.copy(q);m.ls.y+=1.3}}}}
-    if(m.sh==='swing'){m.pz=4;m.hunt=1;m.tt-=dt;this.lastHunt=this.time;if(m.wasHit)m.tt=Math.max(m.tt,1);if(m.tt<0){m.busy=0;m.wasHit=0;m.cool=Math.max(m.cool,1.8);return g('walk',2.2)}if(see&&d>1.5)this.steer(m,t.head,3.9*this.ks,dt,.25,.3);else{this.still(m,dt);this.face(m,t.head.x,t.head.z,dt,3)}return}
+    if(m.sh==='swing'){m.pz=4;m.hunt=1;m.tt-=dt;this.lastHunt=this.time;if(m.wasHit)m.tt=Math.max(m.tt,1);if(m.tt<0){m.busy=0;m.wasHit=0;m.cool=Math.max(m.cool,1.8);return g('walk',2.2)}if(see&&d2(t.head,m.p)>1.5)this.steer(m,t.head,3.9*this.ks,dt,.25,.3);else{this.still(m,dt);this.face(m,t.head.x,t.head.z,dt,3)}return}
     if(m.sh==='hush'){m.pz=3;m.hunt=1;this.still(m,dt);this.face(m,t.head.x,t.head.z,dt,2.2);if((m.tt-=dt)<0){m.cool=-.01;return g('swing',1.5)}return}
     if(m.sh==='lean'){m.pz=2;this.still(m,dt);m.pitch=m.ls_;if((m.tt-=dt)<0){m.pitch=0;m.lc=5+this.R()*4;g('walk')}return}
     m.tt-=dt;const near=d<4.3&&see&&Math.abs(t.head.y-1.3-m.p.y)<1.2;if(near&&m.tt<0&&this.mayAttack(m)){m.busy=1;m.pitch=0;return g('hush',.95)}
     // round a corner its head comes first
     m.lc=(m.lc??3)-dt;if(m.lc<0&&m.way&&m.wi<m.way.length-1&&d<18&&!see){const a=m.way[m.wi],b=m.way[m.wi+1],l=d2(m.p,a),c=turn(Math.atan2(b.x-a.x,b.z-a.z),Math.atan2(a.x-m.p.x,a.z-m.p.z));if(l<.9&&Math.abs(c)>.8){m.ls_=Math.sign(c);return g('lean',1.7)}}
     // the wall beside it, if there is one: claws along the paper
-    if((m.wt=(m.wt||0)-dt)<0){m.wt=.18;const s=m.pitch||1;let f=0;for(const k of [s,-s]){const c=w.cast(m.p.x,m.p.y+1.15,m.p.z,Math.cos(m.yaw)*k,0,-Math.sin(m.yaw)*k,1.25,.02);if(c>=0&&c>.2){f=k;break}}m.sd=f}
-    const at=this.steer(m,m.ls,(d>26?2.3:d>13?1.9:1.55)*this.ks*(this.hard?1.18:1),dt,.9,1);if(m.v>.5&&m.sd&&d<30){m.pz=1;m.pitch=m.sd}
+    if((m.wt=(m.wt||0)-dt)<0){m.wt=.18;const s=Math.sign(m.pitch)||1;let f=0;for(const k of [s,-s]){const c=w.cast(m.p.x,m.p.y+1.15,m.p.z,Math.cos(m.yaw)*k,0,-Math.sin(m.yaw)*k,1.25,.02);if(c>=0&&c>.32){f=k*c;break}}m.sd=f}
+    const at=this.steer(m,m.ls,(d>26?2.6:d>13?2.1:1.6)*this.ks*(this.hard?1.18:1),dt,.9,1);if(m.v>.5&&m.sd&&d<30){m.pz=1;m.pitch=m.sd}
     if(at||m.fail>1){m.fail=0;if(!see&&m.lostT>1.5){/* stands there and listens, then tries the next place */this.still(m,dt);if((m.ll=(m.ll||0)+dt)>2.2){m.ll=0;const q=this.pick(m.p,4,12,q=>this.R()-d2(q,t.head)*.03,10);if(q){m.ls.copy(q);m.ls.y+=1.3;m.sm=5}}}}},
+  // is somebody's torch on it
+  lit(m,p,far=16,dot=.94,h=1.4){if(!p.lamp)return false;const dx=m.p.x-p.head.x,dy=m.p.y+h-p.head.y,dz=m.p.z-p.head.z,l=Math.hypot(dx,dy,dz);return l<far&&(dx*p.dir.x+dy*p.dir.y+dz*p.dir.z)/l>dot&&this.lv.world.los(p.head,{x:m.p.x,y:m.p.y+h,z:m.p.z},.05)},
+  // ---- Level 6, Smiler: comes to the light. In the beam it stops, and grins, and grins wider. Put the light out and it loses you
+  // 1 still, grinning, 2 rushing, 3 swaying backwards into the dark
+  b_grin(m,P,n,dn,dt){const g=(s,t=0)=>{m.sh=s;m.tt=t};m.sh??='drift';m.tt??=0;m.hunt=0;m.pz=0;m.may??=()=>m.sh==='rush';if(m.sh!=='gone')m.hide=0;
+    const t=P.find(p=>p.id===m.tgt),off=m.off_=t&&t.lamp?0:(m.off_||0)+dt;
+    if(m.sh==='gone'){m.hide=1;m.v=m.sv=0;m.busy=0;if((m.tt-=dt)<0){const a=P.find(p=>p.lamp)||n;const q=a&&this.pick(a.head,11,24,q=>this.seenAt(q.x,q.y+1.4,q.z,this.all,-.1)?null:this.R(),26);if(!q){m.tt=1;return}m.p.copy(q);m.way=null;m.goal=null;m.hide=0;g('drift',1)}return}
+    if(m.sh==='fade'){m.pz=3;m.busy=0;m.tt-=dt;this.still(m,dt);if(t||n)this.face(m,(t||n).head.x,(t||n).head.z,dt,3);if(this.slip(m,-Math.sin(m.yaw)*.9*dt,-Math.cos(m.yaw)*.9*dt))m.v=.9;if(m.tt<.5)m.hide=1;if(m.tt<0)g('gone',(this.hard?4:7)+this.R()*6);return}
+    if(m.sh==='grin'){m.pz=1;m.hunt=1;m.v=m.sv=0;if(!t||off>.35)return g('fade',2.6);this.face(m,t.head.x,t.head.z,dt,4);if((m.tt-=dt)<0){if(!this.mayAttack(m)){m.tt=.3;return}m.busy=1;m.cool=.2;(m.ls??=new V()).copy(t.head);return g('rush',5.5)}return}
+    if(m.sh==='rush'){m.pz=2;m.hunt=1;this.lastHunt=this.time;m.tt-=dt;if(m.wasHit)m.tt=Math.max(m.tt,1.5);if(!t||off>.8||m.tt<0){m.wasHit=0;return g('fade',2.6)}if(this.sees(m,t,SIGHT_,-1))m.ls.copy(t.head);this.steer(m,m.ls,7*this.ks*(this.hard?1.1:1),dt,.3,.3);return}
+    m.tt-=dt;let b=null,s=1e9;for(const p of P){if(!p.lamp)continue;const d=m.p.distanceTo(p.head);if(d<s&&(d<12||this.sees(m,p,SIGHT_,-1))){s=d;b=p}}
+    if(!b){m.tgt=null;return this.wander(m,dt,P)}m.tgt=b.id;const on=this.lit(m,b)||s<4.5&&this.sees(m,b,5,-1);m.lt_=on?(m.lt_||0)+dt:Math.max(0,(m.lt_||0)-dt);if(m.lt_>.18&&m.tt<0){m.lt_=0;return g('grin',this.hard?1.8:2.4)}
+    if(s>7.5||!this.sees(m,b,20,-1))this.steer(m,b.head,1.7*this.ks,dt,1);else{this.still(m,dt);this.face(m,b.head.x,b.head.z,dt,2)}},
+  // ---- Level 6, Nightfall Sentinel: a statue, until its eye opens. Whatever the red light touches, it goes for
+  // 0 statue, 1 sweeping (m.pitch: where the beam points, left and right of where it faces), 2 found you, 3 walks, 4 runs
+  b_beam(m,P,n,dn,dt){const g=(s,t=0)=>{m.sh=s;m.tt=t};m.sh??='statue';m.tt??=5;m.hunt=0;m.pz=0;m.may??=()=>m.sh==='run';if(m.sh!=='lock'&&m.sh!=='walk'&&m.sh!=='run')m.busy=0;const t=P.find(p=>p.id===m.tgt),eye=t0.set(m.p.x,m.p.y+2,m.p.z);
+    if(m.sh==='statue'){m.pitch=0;this.still(m,dt);if(!n)return;/* in between it stands somewhere else, if nobody is looking */if(m.cv){if(this.seenAt(m.p.x,m.p.y+1.3,m.p.z,this.all,.2)){return}if(this.steer(m,m.cv,2.2,dt,1.5,.5)||m.fail>1||(m.ct-=dt)<0){m.fail=0;m.cv=null;m.way=null;m.tt=1.5+this.R()*2}return}
+      m.tt-=dt;if(dn<26&&m.tt<2)this.face(m,n.head.x,n.head.z,dt,.6);if(m.tt<0){if(dn>19||!this.lv.world.los(eye,n.head,.1)&&this.R()<.5){const q=this.pick(n.head,8,16,q=>{let o=0;for(let i=0;i<8;i++){const d=this.lv.world.cast(q.x,q.y+1.8,q.z,Math.sin(i*.785),0,Math.cos(i*.785),14,.1);o+=d<0?14:d}return o*.05+this.R()-(this.seenAt(q.x,q.y+1.3,q.z)?3:0)},16);if(q){m.cv=q;m.ct=14;return}}m.sw=this.R()<.5?1:-1;m.by=Math.atan2(n.head.x-m.p.x,n.head.z-m.p.z)+(this.R()-.5)*.9;g('open',7.5)}return}
+    if(m.sh==='open'){m.pz=1;this.still(m,dt);m.yaw+=clamp(turn(m.by,m.yaw),-.5*dt,.5*dt);m.tt-=dt;const u=clamp((7.5-m.tt-.9)/6,0,1);m.pitch=-m.sw*1.05*Math.cos(u*Math.PI*2)*(m.tt>6.9?clamp((7.5-m.tt)/.6,0,1):1);if(m.tt<0)return g('statue',(this.hard?3:5)+this.R()*4);if(m.tt>6.7)return;
+      const a=m.yaw+m.pitch,bx=Math.sin(a),bz=Math.cos(a);for(const p of P){const dx=p.head.x-eye.x,dz=p.head.z-eye.z,l=Math.hypot(dx,dz);if(l>24||(dx*bx+dz*bz)/l<Math.cos(Math.max(.045,.28/Math.max(1,l)))||Math.abs(p.head.y-1.2-m.p.y)>3)continue;if(!this.lv.world.los(eye,p.head,.04)&&!this.lv.world.los(eye,{x:p.head.x,y:p.head.y-.45,z:p.head.z},.04))continue;if(!this.mayAttack(m))continue;m.tgt=p.id;m.busy=1;(m.ls??=new V()).copy(p.head);return g('lock',1)}return}
+    const see=t&&this.sees(m,t,SIGHT_,-1);if(see){m.ls.copy(t.head);m.un=0}else m.un+=dt;if(!t)return g('statue',5);const aim=turn(Math.atan2(m.ls.x-m.p.x,m.ls.z-m.p.z),m.yaw);m.pitch=clamp(aim,-1.2,1.2);m.hunt=1;
+    if(m.sh==='lock'){m.pz=2;m.un=0;this.still(m,dt);this.face(m,m.ls.x,m.ls.z,dt,1.6);if((m.tt-=dt)<0)g('walk',1.3);return}
+    if(m.sh==='walk'){m.pz=3;this.steer(m,m.ls,1.5,dt,.5,.4);if((m.tt-=dt)<0){m.cool=.1;g('run',8*this.rule.search)}return}
+    m.pz=4;this.lastHunt=this.time;m.tt-=dt;if(m.wasHit)m.tt=Math.max(m.tt,2);const at=this.steer(m,m.ls,6*this.ks*(this.hard?1.15:1),dt,.3,.3);if(m.tt<0||m.un>2.5||at&&m.un>.3){m.wasHit=0;m.fail=0;m.pitch=0;m.cool=1;g('statue',5+this.R()*4)}},
 };
