@@ -48,3 +48,6 @@ Work happens on the `closed-beta` branch. `main` is the live game and is not tou
 - `src/impostor.js` who and when, `src/voiceworker.js` + `src/voicebox.js` the model, `src/lines.js` the only lines there are.
 - After three phrases and four seconds of speech; 1 to 2 seconds a line on a computer. Wiped at the end of the match, on leaving, and on withdrawing.
 - Not measured on a stand-alone headset: it stops by itself when the picture stutters, and real clips are used instead.
+
+## Owner panel (done)
+- Name tags over every head (`src/tags.js`), the card that opens when the owner clicks one (`src/card.js`), pages CODES, PEOPLE, LOG and every lobby in `src/owner.js`. All buttons pressed by a script, none dead.

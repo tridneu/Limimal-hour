@@ -42,6 +42,6 @@ export class Avatar{
     R.solve();this.hand.forEach((H,i)=>{const n=I['f2b'+H.S];this.tipO[i].copy(this.end[i]).applyQuaternion(R.W[n]).add(R.P[n]).sub(i?this.R:this.L).applyQuaternion(q.copy(i?this.rq:this.lq).conjugate())});R.apply();for(const H of this.hand){R.off[H.off[0]].copy(H.off[2]);R.off[H.off[1]].copy(H.off[3])}
     if(this.hide)for(const x of this.hide)x.scale.setScalar(.001);
     if(this.tag&&cam){const D=this.head.distanceTo(cam.isObject3D?a.setFromMatrixPosition(cam.matrixWorld):cam);if(this.far){const f=this.far.visible?D>4.2:D>4.8;this.far.visible=f;this.body.mesh.visible=!f}const k=this.name?1-clamp((D-4.5)/4.5,0,1):0,U=this.tag.material.uniforms;U.uA.value=lerp(U.uA.value,k*k*(3-2*k),Math.min(1,dt*8));U.uT.value=lerp(U.uT.value,talk,Math.min(1,dt*12));this.tag.visible=U.uA.value>.01}}
-  dispose(){this.root.removeFromParent();if(this.tag){this.tag.userData.t.dispose();this.tag.material.dispose()}this.body.mat.dispose()}
+  dispose(){this.nt?.dispose();this.root.removeFromParent();if(this.tag){this.tag.userData.t.dispose();this.tag.material.dispose()}this.body.mat.dispose()}
 }
 export function packPose(o,t,n,flags,head,hq,hands,curl=[0,0],po=[0,0]){o[1]=t;o[2]=n;o[3]=flags;head.toArray(o,4);hq.toArray(o,7);hands[0].p.toArray(o,11);hands[0].q.toArray(o,14);hands[1].p.toArray(o,18);const r=hands[1].q,s=r.w<0?-1:1;o[21]=r.x*s;o[22]=r.y*s;o[23]=r.z*s;o[24]=curl[0]+(po[0]?2:0);o[25]=curl[1]+(po[1]?2:0);return o}

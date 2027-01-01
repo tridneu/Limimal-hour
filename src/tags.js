@@ -1,0 +1,13 @@
+// The name above a head. It always faces you, keeps a readable size from near to far, fades with distance and behind walls, and
+// lights up while its owner speaks. A disguised mimic wears the name it stole.
+import * as THREE from '../vendor/three.module.js';import {clamp,lerp} from './util.js';import {FONT} from './pane.js';
+export const FAR=16;
+export class Tag{
+  constructor(){const c=this.c=document.createElement('canvas');c.width=640;c.height=128;this.t=new THREE.CanvasTexture(c);this.t.colorSpace=THREE.SRGBColorSpace;this.t.anisotropy=4;this.m=new THREE.Mesh(new THREE.PlaneGeometry(1,.2),new THREE.MeshBasicMaterial({map:this.t,transparent:true,depthWrite:false,toneMapped:false,opacity:0}));this.m.renderOrder=30;this.m.visible=false;this.a=0;this.k='';this.w=1;this.see=true;this.sc=0}
+  draw(name,hot,talk,mark){const k=[name,hot,talk,mark].join('|');if(k===this.k)return;this.k=k;const x=this.c.getContext('2d');x.clearRect(0,0,640,128);x.font=`700 62px ${FONT}`;const w=Math.min(560,x.measureText(name).width),B=w+64+(mark?44:0),X=(640-B)/2;this.w=B/640;x.fillStyle=hot?'rgba(255,214,110,.97)':'rgba(12,14,17,.8)';x.beginPath();x.roundRect(X,14,B,100,50);x.fill();if(talk){x.strokeStyle='#7dffa8';x.lineWidth=7;x.stroke()}x.fillStyle=hot?'#1a1204':'#ffffff';x.textBaseline='middle';x.textAlign='left';x.fillText(name,X+32,67,560);if(mark){x.fillStyle=hot?'#7a1a10':'#ff8a70';x.font=`700 40px ${FONT}`;x.fillText(mark,X+w+42,67)}this.t.needsUpdate=true}
+  // p: head; eye, q: the viewer; los(a,b): nothing in between
+  update(dt,name,p,eye,q,o={}){const d=p.distanceTo(eye),m=this.m;if((this.sc-=dt)<0){this.sc=.22;this.see=o.through||(d<FAR&&(!o.los||o.los(eye,p)))}const a=o.show===false||!name||!this.see||d>FAR*(o.through?4:1)?0:clamp((FAR-d)/4,o.through?.6:0,1)*clamp((d-.45)/.35,0,1);this.a=lerp(this.a,a,1-Math.exp(-dt*9));m.visible=this.a>.02;m.material.depthTest=!o.through;if(!m.visible)return;this.draw(name,!!o.hot,!!o.talk,o.mark||'');const s=clamp(d*.34,.62,4.2);m.scale.setScalar(s);m.position.copy(p);m.position.y+=(o.up||.25)+s*.1;m.quaternion.copy(q);m.material.opacity=this.a}
+  // is this beam on the name, or on the head under it? how far away, or 0
+  hit(o,d,p,up=.25){if(!this.m.visible)return 0;const v=this._v??=new THREE.Vector3();for(const [q,r] of [[this.m.position,Math.max(.12,this.m.scale.x*.13)],[p,.22]]){v.copy(q).sub(o);const t=v.dot(d);if(t<.1)continue;const X=v.addScaledVector(d,-t),w=q===this.m.position?this.m.scale.x*this.w*.5+.04:r;if(Math.hypot(X.x,X.z)<w&&Math.abs(X.y)<r)return t}return 0}
+  dispose(){this.m.removeFromParent();this.t.dispose();this.m.material.dispose();this.m.geometry.dispose()}
+}
