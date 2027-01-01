@@ -65,7 +65,7 @@ async function go(n,seed){if(loading){loading.next=[n,seed];return}if(n<0)wipe()
 
 function setMe(o){Object.assign(save.d,o);save.put();me?.setColor(save.d.color);if(net.on)net.send({k:'me',n:save.d.name||'Wanderer',c:save.d.color})}
 function setOpt(k,v){const s=set();if(['music','sfx','voice'].includes(k)){s[k]=clamp(+(s[k]+v*.1).toFixed(2),0,1);snd.setVol(k,s[k])}else s[k]=v;if(k==='muted')snd.setMuted(v);save.put()}
-async function joinLobby(code,o){if(!passed){enter();throw Error('First the terms and the beta code.')}const J=await net.join(code,{id:save.d.id,tok:save.d.tok,own:save.d.own,name:save.d.name||'Wanderer',color:save.d.color},o);for(const p of net.peers.values())addPeer(p);if(save.d.own&&!net.own)dropOwner();if(net.own)sendSelf();copy.hello();ui.toast('You are in lobby '+net.code,5);ui.toast('The mimic can copy your voice here, as the terms say.',6);if(J.lv!==lv?.n)go(J.lv,J.sd);else{W=net.w||{};applyWorld()}}
+async function joinLobby(code,o){if(!passed){enter();throw Error('First the terms and the beta code.')}const J=await net.join(code,{id:save.d.id,tok:save.d.tok,own:save.d.own,name:save.d.name||'Wanderer',color:save.d.color},o);for(const p of net.peers.values())addPeer(p);if(save.d.own&&!net.own)dropOwner();if(net.own)sendSelf();copy.hello();ui.toast('You are in lobby '+net.code,5);ui.toast('The mimic can copy your voice here, as the terms say.',6);if(J.lv!==lv?.n||J.lv!==-1)go(J.lv,J.sd);else{W=net.w||{};applyWorld()}}
 // palms on the floor, heard by whoever is near enough
 function slap(q,p,v){const d=p.distanceTo(head);if(d>24||loading)return;snd.touch(lv.world.closest(p.x,p.y+.05,p.z).s,(q.s.flags&16?.32:.75)*v,p.clone())}
 // once it has dropped the act, it still comes at you on its hands
