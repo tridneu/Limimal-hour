@@ -6,16 +6,16 @@ A multiplayer VR horror game set in levels 0 to 10 of the Backrooms. It runs in 
 
 There are no menus. You wake up in the break room, where a computer handles your name, suit colour, lobbies and settings, and a lift takes you down. Every level has a story, told in scraps of paper, and something that must be put right before its door will open. The game never tells you what. Finishing a level unlocks the next one.
 
-| | VR | Computer |
-|---|---|---|
-| Move | Push off floors, walls and objects | WASD, Shift to run |
-| Jump and climb | Push down with both hands, grab ledges | Space |
-| Turn | Your head, right stick (snap or smooth) | Mouse |
-| Use, pick up, hold | Touch, or squeeze the grip | E or click, hold for valves |
-| Lamp / microphone | A or X / B or Y | F / M |
-| Back to the break room | Turn over your left forearm | H |
+| | |
+|---|---|
+| Move | Push off floors, walls and objects |
+| Jump and climb | Push down with both hands, grab ledges |
+| Turn | Your head, right stick (snap or smooth) |
+| Use, pick up, hold | Touch, or squeeze the grip |
+| Lamp / microphone | A or X / B or Y |
+| Back to the break room | Turn over your left forearm |
 
-Phones are not supported.
+It is played in VR only: a headset's own browser, or a headset connected to a PC. There is no keyboard, mouse or phone mode.
 
 ## Multiplayer
 

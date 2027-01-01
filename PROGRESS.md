@@ -37,3 +37,6 @@ Work happens on the `closed-beta` branch. `main` is the live game and is not tou
 - Arms of every player body keep one length (they used to stretch up to 1.7 times).
 - It frees itself: new route, step clear, new errand, quiet change of place. `tests/stuck.mjs` tries to trap it on every level.
 - Checked by `tests/mimic.mjs`, `tests/stuck.mjs`, `tests/brains.mjs`. `tests/mimic.html` shows player and copy side by side.
+
+## Headset only (done)
+- No keyboard, mouse or computer play. Leaving VR leaves the lobby and goes back to the break room.

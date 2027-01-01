@@ -18,7 +18,6 @@ button:hover{background:rgba(245,239,214,.24)}
 #aim{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.75) 0 1.6px,transparent 2.4px)}
 #aim[data-s="1"]{background:radial-gradient(circle,#fff 0 2.4px,transparent 3.2px),conic-gradient(#fff calc(var(--p)*360deg),transparent 0) ;-webkit-mask:radial-gradient(circle,#000 0 3.4px,transparent 4px 9.6px,#000 10.4px);mask:radial-gradient(circle,#000 0 3.4px,transparent 4px 9.6px,#000 10.4px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
 #aim[data-s="2"]{background:radial-gradient(circle,#9affc0 0 3px,transparent 4px)}
-#click,#type{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);padding:.5em 1em .4em;border-radius:6px;background:rgba(10,9,5,.82);pointer-events:none}
 #card{position:fixed;left:clamp(20px,5vw,64px);bottom:12%;display:grid;opacity:0;pointer-events:none;text-shadow:0 2px 14px #000}
 #card small{color:var(--dim)}#card strong{font-size:clamp(1.8rem,4vw,3.2rem);line-height:1.05;font-weight:800;letter-spacing:-.02em}
 #card.on{animation:card 6s ease both}
