@@ -51,3 +51,10 @@ Work happens on the `closed-beta` branch. `main` is the live game and is not tou
 
 ## Owner panel (done)
 - Name tags over every head (`src/tags.js`), the card that opens when the owner clicks one (`src/card.js`), pages CODES, PEOPLE, LOG and every lobby in `src/owner.js`. All buttons pressed by a script, none dead.
+
+# NEXT UPDATE (two lists from the owner, 1 January). Order: A, then B, then money and cosmetics
+Backup branch: backup-before-hard-mode
+## A. Game update (attachment 0a2dce9c)
+1 hitboxes exact (1 cm small, 2 cm large) | 2 nothing floats | 3 puzzles: level 0 five levers, level 1 five fuses, 2-10 one extra step | 4 everything loaded at any distance | 5 monsters per level, normal and hard, one settings file | 6 Unknown Presences faster | 7 mimics on every level | 8 blobs with arms | 9 hard mode | 10 frame rate | 11 tests, pictures, report
+## B. Staff system (attachment a1295939)
+Trial Mod, Mod, Admin: codes, panels, cheat alerts with replay, reports, limits, log, owner STAFF tab
