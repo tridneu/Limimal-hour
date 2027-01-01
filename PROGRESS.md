@@ -81,5 +81,10 @@ Trial Mod, Mod, Admin: codes, panels, cheat alerts with replay, reports, limits,
 
 - Fixes after the first release: everybody arrives inside the break room (`tests/hub.mjs`), a mimic looks like you when you play alone, its true form stands and walks upright and then runs, all creatures see 60 m (`FAR`), Hard is faster, the suit takes your colour, running builds up to 3.4 m/s extra (`stride` in src/locomotion.js, `tests/running.mjs`)
 
+- One of each creature and one mimic on every level, both modes (`mimics`, `others`, CAST in src/rules.js). The Unknown Presence (`b_gaze` in src/ai.js) goes when somebody looks at it. Creatures keep striking while they can reach somebody (`AGAIN`). `tests/gaze.mjs`
+- Guests used to get every creature twice when the host's stream came in while their level was still loading (`grow` in src/main.js)
+- Levels 2 to 10: `src/beasts.js` moves everything by hand-written performance: planted feet, hanging chains and hair, five states that melt into each other. `tests/beasts.html` films and measures them. New models: `tools/beast_mesh.py` (prep, view, build), skeletons in `tools/beasts/`. Bones for the Smiler, the Thing and the Worm: `tools/beast_rerig.py`
+- `Furrow` in src/fx.js: soil and shaking wheat over the worm. What hunts has a loud way out of its own in src/audio.js (`mon`, `roar`, `scare`)
+
 ## Waiting for a real headset
 Frame rate, comfort of the new speeds, catching money with real hands, loading time with the packed pictures. Everything else on the lists is built and tested by script.

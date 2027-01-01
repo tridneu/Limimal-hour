@@ -13,7 +13,7 @@ export async function sendTextures(R,tick){pack??=new Squeeze(R);let n=0;for(con
 export function dropTextures(keep){for(const [k,e] of cache){/* what people wear stays */if(k[0]!=='%'&&!keep.has(k.slice(0,-2))){e.t.dispose();cache.delete(k)}}}
 const white3=(()=>{const t=new THREE.Data3DTexture(new Uint8Array([90,90,90,255]),1,1,1);t.needsUpdate=true;return t})(),blk=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t})();
 // shared by every material: swapped when a level loads
-export const G={uVol:{value:white3},uVolD:{value:white3},uVMin:{value:new THREE.Vector3()},uVSize:{value:new THREE.Vector3(1,1,1)},uPower:{value:1},uAmbient:{value:new THREE.Color(0,0,0)},uFogC:{value:new THREE.Color(0,0,0)},uFogD:{value:.05},uFogH:{value:0},uTime:{value:0},
+export const G={uVol:{value:white3},uVolD:{value:white3},uVMin:{value:new THREE.Vector3()},uVSize:{value:new THREE.Vector3(1,1,1)},uPower:{value:1},uAmbient:{value:new THREE.Color(0,0,0)},uFogC:{value:new THREE.Color(0,0,0)},uFogD:{value:.05},uFogH:{value:0},uTime:{value:0},uStir:{value:[0,1,2,3].map(()=>new THREE.Vector4())},
   uFP:{value:Array.from({length:4},()=>new THREE.Vector3())},uFD:{value:Array.from({length:4},()=>new THREE.Vector3(0,0,-1))},uFC:{value:Array.from({length:4},()=>new THREE.Vector3())},
   uCeil:{value:blk},uCeilR:{value:new THREE.Vector4(0,0,1,3)},uSky:{value:new THREE.Color(0,0,0)},uExp:{value:1},uGlitch:{value:0},uPx:{value:900},
   // distance to the nearest solid thing, for soft shading in corners; round shadows under whoever moves; the look of the level
@@ -83,6 +83,9 @@ uniform float uK,uLen,uAll;
 attribute vec3 tan3;
 #endif
 uniform float uTime,uGlitch;
+#ifdef SWAY
+uniform vec4 uStir[4];
+#endif
 #ifdef SPLIT
 uniform float uOpen,uFall,uTop,uSide;uniform vec3 uMid,uRt;varying float vCut;
 #endif
@@ -117,6 +120,8 @@ void main(){
 #endif
 #ifdef SWAY
   vec3 o=M[3].xyz;transformed.xz+=vec2(sin(uTime*1.3+o.x*.6+o.z*.4),cos(uTime*1.1+o.z*.7))*.07*position.y*position.y;
+  // something is going through underneath: what stands there shakes and leans away from it
+  if(uStir[0].w>0.)for(int i=0;i<4;i++){vec2 d=o.xz-uStir[i].xz;float k=uStir[i].w*exp(-dot(d,d)*.9)*position.y;transformed.xz+=d*k*.45+vec2(sin(uTime*29.+o.x*9.),cos(uTime*26.+o.z*9.))*k*.13;}
 #endif
 #if defined(SUIT)&&defined(USE_SKINNING)
   {float l=length(tt);tt=normalize((skinMatrix*vec4(tt,0.)).xyz)*l;}
