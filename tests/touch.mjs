@@ -1,0 +1,21 @@
+// What touches what: groups of shapes that hold together, and which of those are not connected to anything that stands. Used by floating.mjs and parts.mjs
+import {near} from '../src/trimesh.js';
+export const TOL=.018;
+// a handful of points on the skin of a shape, in the world; for meshes one list for each part that hangs together
+export function points(o){const R=o.r,W=(x,y,z)=>R?[o.x+R[0]*x+R[3]*y+R[6]*z,o.y+R[1]*x+R[4]*y+R[7]*z,o.z+R[2]*x+R[5]*y+R[8]*z]:[o.x+x,o.y+y,o.z+z];
+  if(o.t===0){const P=[],c=h=>Math.min(40,Math.max(2,Math.ceil(h*2/.12))),a=c(o.hx),b=c(o.hy),d=c(o.hz);let st=1;while((a+1)*(b+1)*(d+1)/st>2500)st++;let q=0;for(let i=0;i<=a;i++)for(let j=0;j<=b;j++)for(let k=0;k<=d;k++)if((i===0||i===a||j===0||j===b||k===0||k===d)&&q++%st===0)P.push(W((i/a*2-1)*o.hx,(j/b*2-1)*o.hy,(k/d*2-1)*o.hz));return[[0,P]]}
+  if(o.t===1){const P=[],p=o.pts;for(let i=0;i<p.length;i+=2)for(let u=0,m=i+2<p.length?Math.min(30,Math.ceil(Math.hypot(p[i+2]-p[i],p[i+3]-p[i+1])/.1)):1;u<m;u++){const r=p[i]+(u?(p[i+2]-p[i])*u/m:0),y=p[i+1]+(u?(p[i+3]-p[i+1])*u/m:0);for(let a=0;a<8;a++)P.push(W(Math.sin(a*.785)*r*o.sx,y,Math.cos(a*.785)*r))}return[[0,P]]}
+  if(o.t===3){const M=new Map(),T=o.G.T,c=o.c,k=o.k;for(let i=0;i<o.G.n;i++){const g=o.G.name?0:o.G.part[i];let L=M.get(g);if(!L)M.set(g,L=[]);for(let q=0;q<3;q++){const e=(q+1)%3,A=[0,1,2].map(m=>(T[i*9+q*3+m]-c[m])*k),B=[0,1,2].map(m=>(T[i*9+e*3+m]-c[m])*k),n=Math.min(80,Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2])/.05)));for(let u=0;u<n;u++)L.push(W(...A.map((v,m)=>v+(B[m]-v)*u/n)))}}return[...M].map(([g,L])=>{if(L.length>700){L.sort((a,b)=>a[1]-b[1]);const s=L.slice(0,80);for(let i=80;i<L.length;i+=Math.ceil(L.length/620))s.push(L[i]);L=s}return[g,L]})}
+  const P=[];for(let a=0;a<8;a++)for(const v of [-1,-.5,0,.5,1])P.push(W(Math.sin(a*.785)*o.hx*Math.cos(v*1.57),Math.sin(v*1.57)*o.hy,Math.cos(a*.785)*o.hx*Math.cos(v*1.57)));return[[0,P]]}
+
+// base: does this point rest on the floor, a wall or the ceiling of the test? Returns the loose groups
+export function islands(w,base){const id=new Map(),up=[],info=[],key=(o,g)=>{const k=(o.id+1)*65536+g;let i=id.get(k);if(i==null){id.set(k,i=up.length);up.push(i);info.push(null)}return i},root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},join=(a,b)=>{a=root(a);b=root(b);if(a!==b)up[Math.max(a,b)]=Math.min(a,b)},G0=key({id:-1},0),all=[];
+  for(const o of w.p)for(const [g,P] of points(o)){const i=key(o,g);info[i]={o,g,P};all.push(i)}
+  const touch=(q,p,f)=>{const dx=p[0]-q.x,dy=p[1]-q.y,dz=p[2]-q.z,r=q.r,x=(r?r[0]*dx+r[1]*dy+r[2]*dz:dx)/q.k+q.c[0],y=(r?r[3]*dx+r[4]*dy+r[5]*dz:dy)/q.k+q.c[1],z=(r?r[6]*dx+r[7]*dy+r[8]*dz:dz)/q.k+q.c[2];q.G.touching(x,y,z,TOL/q.k,f);if(q.G.closest(x,y,z,.4/q.k)<0)f(q.G.part[near.t])};
+  for(const i of all){const {o,g,P}=info[i];for(const p of P){if(base(p))join(i,G0);const C=w.cells[w._cell(p[0])*w.n+w._cell(p[2])];if(!C)continue;for(const q of C){if(q===o&&(q.t!==3||q.G.name))continue;if(Math.abs(p[0]-q.x)>q.ex+TOL||Math.abs(p[1]-q.y)>q.ey+TOL||Math.abs(p[2]-q.z)>q.ez+TOL)continue;
+      if(q.t===3)touch(q,p,part=>{if(q.G.name)part=0;if(!(q===o&&part===g))join(i,key(q,part))});else{const dx=p[0]-q.x,dy=p[1]-q.y,dz=p[2]-q.z,r=q.r;if((r?w._d(q,r[0]*dx+r[1]*dy+r[2]*dz,r[3]*dx+r[4]*dy+r[5]*dz,r[6]*dx+r[7]*dy+r[8]*dz,TOL):w._d(q,dx,dy,dz,TOL))<TOL)join(i,key(q,0))}}}}
+  const bad=new Map();for(const i of all)if(root(i)!==root(G0)){const r=root(i);(bad.get(r)||bad.set(r,[]).get(r)).push(i)}
+  return Object.assign([...bad.values()].map(L=>{let lo=[0,1e9,0],size=0,gap=9;const n=new Set();for(const i of L){const {o,P}=info[i];n.add((o.G?.name?o.G.name+' ':'')+(o.by||['box','turned','ball','mesh'][o.t]||''));for(const p of P)if(p[1]<lo[1])lo=p;size=Math.max(size,o.ex,o.ey,o.ez)}const mine=new Set(L.map(i=>info[i].o));
+    // how far is the nearest thing that is not part of it
+    for(const i of L)for(const p of info[i].P){const C=w.cells[w._cell(p[0])*w.n+w._cell(p[2])];for(const q of C||[]){if(mine.has(q))continue;const dx=p[0]-q.x,dy=p[1]-q.y,dz=p[2]-q.z;if(Math.abs(dx)>q.ex+gap||Math.abs(dy)>q.ey+gap||Math.abs(dz)>q.ez+gap)continue;const r=q.r;gap=Math.min(gap,r?w._d(q,r[0]*dx+r[1]*dy+r[2]*dz,r[3]*dx+r[4]*dy+r[5]*dz,r[6]*dx+r[7]*dy+r[8]*dz,gap):w._d(q,dx,dy,dz,gap))}}
+    return{lo,size,gap,n:[...n],o:L.map(i=>info[i].o)}}),{count:all.length})}

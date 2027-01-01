@@ -6,7 +6,7 @@ const CELL=2, MARGIN=.7;
 export const SURF={soft:0,hard:1,metal:2,wood:3,wet:4,snow:5};
 // ---- the solid shapes of the scanned props: slimmed copies of their own meshes, see tools/colliders.mjs
 let MESH=null,GP=null;
-export const meshOf=n=>{const m=MESH?.[n];return m?m.T||(m.T=m.make()):null};
+export const meshOf=n=>{const m=MESH?.[n];if(m&&!m.T){m.T=m.make();m.T.name=n}return m?m.T:null};
 export function setGrids(buf){const n=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));MESH={};let o=4+n;for(const [k,v,t,lo,hi] of h){const a=o,b=o+v*6,c=b+t*6;o=c+(t+15>>4)*2;MESH[k]={T:null,make(){const V=new Uint16Array(buf,a,v*3),P=new Float32Array(v*3);for(let i=0;i<v*3;i++)P[i]=lo[i%3]+(hi[i%3]-lo[i%3])*V[i]/65535;return new TriMesh(P,new Uint16Array(buf,b,t*3),new Uint8Array(buf,c,(t+15>>4)*2))}}}}
 export const loadGrids=()=>GP??=(MESH?Promise.resolve():fetch(new URL('../assets/props/colliders.bin',import.meta.url)).then(r=>{if(!r.ok)throw Error('colliders');return r.arrayBuffer()}).then(setGrids).catch(e=>{GP=null;throw e}));
 export class World{

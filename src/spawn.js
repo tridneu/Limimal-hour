@@ -1,10 +1,21 @@
 // Nothing is put into a level without being checked first: is it inside the level, on a floor, clear of everything else, and can it be walked to?
-import * as THREE from '../vendor/three.module.js';import {FAR} from './nav.js';
+import * as THREE from '../vendor/three.module.js';import {FAR} from './nav.js';import MAN from '../assets/props/index.js';
 const V=THREE.Vector3,q0=new V();
 // ---- furniture and decoration: tried out on the side, then kept or thrown away whole
-export function tryPiece(b,f,{keep=null,deep=.05,free=0}={}){const w=b.w,M=b.mark(),st=w.stage=[];const tag=w.tag;w.tag='prop';try{f();b.solidify(M.m.tri)}finally{w.stage=null;w.tag=tag}
+export function tryPiece(b,f,{keep=null,deep=.05,free=0}={}){const w=b.w,M=b.mark(),st=w.stage=[];const tag=w.tag;w.tag='prop';try{f();b.solidify(M.m.tri)}finally{w.stage=null;w.tag=tag}settle(b,st,M.m.props);
   let bad='';const S=b.size-.05;for(const o of st){if(o.x-o.ex<-S||o.x+o.ex>S||o.z-o.ez<-S||o.z+o.ez>S){bad='out of bounds';break}if(b.noGo?.some(g=>o.x+o.ex>g[0]&&o.x-o.ex<g[3]&&o.y+o.ey>g[1]&&o.y-o.ey<g[4]&&o.z+o.ez>g[2]&&o.z-o.ez<g[5])){bad='stairs';break}if(clash(w,o,deep)){bad='overlap';break}if(keep)for(const [x,z,r,y] of keep)if(Math.max(0,Math.abs(o.x-x)-o.ex)<r&&Math.max(0,Math.abs(o.z-z)-o.ez)<r&&(y==null||o.y-o.ey<y+2&&o.y+o.ey>y+.15)){bad='doorway';break}if(bad)break}
   if(bad){b.undo(M);return false}for(const o of st)w._put(o);return true}
+// Scanned things are put where the plan says the shelf or the table is; the real one may be a little lower. Each one is set down on what is
+// really under it, pushed back to the wall it hangs on, or up to the ceiling. Things that touch something already are left alone
+const sp=new V(),D3=new V(),HIT={d:0,nx:0,ny:0,nz:0,s:0,o:null};
+export function settle(b,st,k0){const L=b.props,w=b.w;if(L.length<=k0||b.noSettle)return;const mine=L.slice(k0).filter(q=>MAN[q[0]]).sort((a,c)=>a[1].elements[13]-c[1].elements[13]);
+  for(const q of mine){const M=MAN[q[0]],X=q[1],e=X.elements,o=q.o||null,P=[];
+    if(o?.G){const T=o.G.T,n=o.G.n*3,t=Math.max(1,Math.floor(n/260)),A=[];for(let i=0;i<n;i+=t)A.push([...sp.set(T[i*3],T[i*3+1],T[i*3+2]).applyMatrix4(X).toArray()]);const k=M.m==='wall'?null:M.m==='hang'?-1:1;if(k){A.sort((a,c)=>(a[1]-c[1])*k);P.push(...A.slice(0,26))}else{D3.set(0,0,1).transformDirection(X);A.sort((a,c)=>a[0]*D3.x+a[2]*D3.z-c[0]*D3.x-c[2]*D3.z);P.push(...A.slice(0,26))}for(let i=0;i<14;i++)P.push(A[Math.floor(A.length*i/14)])}
+    else for(const x of [.12,.5,.88])for(const z of [.12,.5,.88])P.push([...sp.set(M.lo[0]+(M.hi[0]-M.lo[0])*x,M.m==='hang'?M.hi[1]:M.lo[1],M.lo[2]+(M.hi[2]-M.lo[2])*z).applyMatrix4(X).toArray()]);
+    const near=(x,y,z,lim)=>{const h=HIT;h.d=lim;h.o=null;for(const c of st)if(c!==o)w._try(c,x,y,z,h);const C=w.cells[w._cell(x)*w.n+w._cell(z)];if(C)for(const c of C)if(c!==o)w._try(c,x,y,z,h);if(w.base!=null&&y-w.base<h.d)h.d=y-w.base;if(w.floor){const g=y-w.floor.f(x,z);if(g<h.d)h.d=g}return h.d};
+    if(P.slice(0,o?.G?12:9).some(p=>near(...p,.02)<.011))continue;
+    D3.set(0,M.m==='hang'?1:-1,0);if(M.m==='wall')D3.set(0,0,-1).transformDirection(X);const far=M.m==='wall'?.16:M.m==='hang'?.3:1.3;let g=far;for(const p of P.slice(0,26)){let t=0;for(let i=0;i<40&&t<g;i++){const d=near(p[0]+D3.x*t,p[1]+D3.y*t,p[2]+D3.z*t,.5);if(d<.003)break;t+=d;}if(t<g)g=t}
+    if(g>=far||g<.003)continue;e[12]+=D3.x*g;e[13]+=D3.y*g;e[14]+=D3.z*g;if(o){o.x+=D3.x*g;o.y+=D3.y*g;o.z+=D3.z*g}}}
 // does this shape reach into something that is already there?
 export function clash(w,o,deep=.05){const n=3,h=w.hit;for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(let k=-n;k<=n;k++){if(Math.abs(i)!==n&&Math.abs(j)!==n&&Math.abs(k)!==n&&(i||j||k)&&(i&1||j&1||k&1))continue;const x=o.x+o.ex*i/n*.96,y=o.y+o.ey*j/n*.96,z=o.z+o.ez*k/n*.96;h.d=.7;h.o=null;w._try(o,x,y,z,h);if(h.d>.012)continue;if(w.closest(x,y,z).d<-deep)return true}return false}
 // ---- places for people, creatures, doors and things to pick up
