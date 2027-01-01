@@ -5,6 +5,7 @@ export class UI{
   blocked(){document.body.classList.add('blocked');$('#start').hidden=true;$('#phone').hidden=false}
   ready(xr){$('#wait').hidden=true;$('#vr').hidden=!xr;$('#hint').hidden=xr;this.xr=xr}
   play(){document.body.classList.add('playing')}
+  sorry(t){const w=$('#wait');w.textContent=t;w.hidden=false}
   home(){document.body.classList.remove('playing');this.aim(-1)}
   // -1 hidden, 0 dot, 1 something can be used, 2 pointer
   aim(s,p=0){if(s===this.s&&Math.abs(p-(this.p||0))<.01)return;this.s=s;this.p=p;const a=$('#aim');a.hidden=s<0;a.dataset.s=s;a.style.setProperty('--p',p)}

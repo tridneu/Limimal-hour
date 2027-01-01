@@ -27,6 +27,7 @@ export class Sound{
     return{pitch:k=>{pk=k;sp?.pitch(k)},rate:r=>{rt=r;sp?.rate(r)},feed:u=>sp?sp.feed(u):wait.length<20&&wait.push(u),level:()=>{an.getByteTimeDomainData(d);let s=0;for(const v of d)s+=(v-128)**2;return Math.min(1,Math.sqrt(s/d.length)/26)},set:(q,occ,mute)=>{const t=C.currentTime;p.positionX.setTargetAtTime(q.x,t,.03);p.positionY.setTargetAtTime(q.y,t,.03);p.positionZ.setTargetAtTime(q.z,t,.03);lp.frequency.setTargetAtTime(occ?750:16000,t,.12);g.gain.setTargetAtTime(mute?0:occ?.55:1,t,.08)},stop:()=>{dead=true;sp?.stop();p.disconnect()}}}
   // the microphone is analysed on this device; packets only leave it when you are in a lobby and speaking
   async mic(send){if(this.cap)return true;try{this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});this.cap=await capture(this.ctx,this.stream,send);this.cap.muted=!!this.muted;this.micLevel=()=>this.cap.level;return true}catch(e){console.warn('microphone unavailable',e.name);return false}}
+  micOff(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.cap=null;this.micLevel=()=>0}
   setMuted(m){this.muted=m;if(this.cap)this.cap.muted=m;this.stream?.getAudioTracks().forEach(t=>t.enabled=!m)}
   setVol(k,v){this.vol[k]=v;if(!this.on)return;if(k==='music')this.music.gain.setTargetAtTime(v*.42,this.ctx.currentTime,.1);if(k==='sfx')this.sfx.gain.setTargetAtTime(v,this.ctx.currentTime,.1);if(k==='voice')this.voice.gain.setTargetAtTime(v*1.2,this.ctx.currentTime,.1)}
 }
