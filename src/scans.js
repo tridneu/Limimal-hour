@@ -8,8 +8,9 @@ function decode(n,buf){const M=MAN[n],D=new DataView(buf),p=new Float32Array(M.v
   const g=new THREE.BufferGeometry(),A=(n,a,s)=>g.setAttribute(n,new THREE.BufferAttribute(a,s));A('position',p,3);A('normal',N,3);A('uv',u,2);A('tan3',T,3);A('col',new Float32Array(M.v*4).map((_,i)=>i%4<3?1:0),4);g.setIndex(new THREE.BufferAttribute(I,1));return g}
 // the lighter triangles of every prop, one small file for all of them
 let lodIdx=null;const lods=()=>lodIdx??=fetch(base+'lod.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Uint16Array(b)).catch(()=>null);
-// which copies are near enough to be drawn in full, and which are not worth drawing at all. K: how many times its own size away a thing may be
-export function see(chunks,x,z,reach,K,near=2.4){for(const c of chunks){const U=c.userData,F=U.far,d=Math.hypot(U.c[0]-x,U.c[1]-z)-10,on=d<reach&&(!U.r||d<U.r*K);if(!F){c.visible=on;continue}if(!on){c.visible=F.visible=false;continue}
+// which copies are near enough to be drawn in full. Everything up to where the fog is solid is drawn, however small: reach is that distance,
+// K how many times its own size away a thing may be (at 400 it is less than a third of a dot on a headset's screen)
+export function see(chunks,x,z,reach,K,near=12){for(const c of chunks){const U=c.userData,F=U.far,d=Math.hypot(U.c[0]-x,U.c[1]-z)-10,on=d<reach&&(!U.r||d<U.r*K);if(!F){c.visible=on;continue}if(!on){c.visible=F.visible=false;continue}
   let a=0,b=0,s=0;const M=U.all,lim=near+U.r*2.6;for(let i=0;i<M.length;i++){const e=M[i].elements,q=Math.hypot(e[12]-x,e[14]-z);if(q>reach+4||q>U.r*K+8)continue;s=s*31+(q<lim?i+1:-i-1)|0}if(s===U.sig){c.visible=c.count>0;F.visible=F.count>0;continue}U.sig=s;
   for(let i=0;i<M.length;i++){const e=M[i].elements,q=Math.hypot(e[12]-x,e[14]-z);if(q>reach+4||q>U.r*K+8)continue;if(q<lim)c.setMatrixAt(a++,M[i]);else F.setMatrixAt(b++,M[i])}c.count=a;F.count=b;c.visible=a>0;F.visible=b>0;c.instanceMatrix.needsUpdate=F.instanceMatrix.needsUpdate=true}}
 export const loadGeo=n=>{if(!geo.has(n))geo.set(n,fetch(base+n+'.bin').then(r=>{if(!r.ok)throw Error('prop '+n);return r.arrayBuffer()}).then(b=>decode(n,b)).catch(e=>{console.warn(e.message);geo.delete(n);return null}));return geo.get(n)};

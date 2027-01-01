@@ -5,8 +5,10 @@ export const texBase=new URL('../assets/tex/',import.meta.url).href;const propBa
 const HI=new Set('concrete concrete2 boardform spall crumble brick brickred brickpatch plaster plasterpeel plasterruin mould yellowplaster decrepit wallpaper carpet ceiling officecarpet hotelwall hotelcarpet woodfloor parquet planks panel pooltile bluetile checker marble stoneblock sandstone castle cobble rock darkrock dirt leaves grass sand snow asphalt metal rust steel garage hangar scifi neon siding'.split(' '));
 let aniso=4,lite=false;export const setLite=v=>lite=v;
 export const setAniso=a=>aniso=a;
-export function tex(name,kind,prop){const k=(prop?'@':'')+name+'_'+kind;if(cache.has(k))return cache.get(k).t;const e={};e.p=new Promise(res=>{e.t=loader.load(prop?propBase+name+'_'+kind+'.webp':texBase+(!lite&&HI.has(name)?'hi/':'')+k+'.webp',res,undefined,()=>{console.warn('texture missing',k);res()})});const t=e.t;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;t.colorSpace=kind==='c'?THREE.SRGBColorSpace:THREE.NoColorSpace;cache.set(k,e);return t}
+export function tex(name,kind,prop){const k=(prop?'@':'')+name+'_'+kind;if(cache.has(k))return cache.get(k).t;const e={};e.p=new Promise(res=>{e.t=loader.load(prop?propBase+name+'_'+kind+'.webp':texBase+(!lite&&HI.has(name)?'hi/':'')+k+'.webp',res,undefined,()=>{/* once more before giving up */if(!e.again){e.again=1;setTimeout(()=>loader.load(e.t.userData.src,x=>{e.t.image=x.image;e.t.needsUpdate=true;res()},undefined,()=>{console.warn('texture missing',k);res()}),700)}else res()})});const t=e.t;t.userData.src=prop?propBase+name+'_'+kind+'.webp':texBase+(!lite&&HI.has(name)?'hi/':'')+k+'.webp';t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;t.colorSpace=kind==='c'?THREE.SRGBColorSpace:THREE.NoColorSpace;cache.set(k,e);return t}
 export const texReady=n=>Promise.all(n.flatMap(x=>[tex(x,'c'),tex(x,'n')]).map(()=>0).concat([...cache.values()].map(e=>e.p)));
+// every picture of the level goes to the graphics chip while the loading screen is up, a few at a time
+export async function sendTextures(R,tick){let n=0;for(const e of [...cache.values()])if(e.t.image&&!e.sent){e.sent=1;R.initTexture(e.t);if(++n%6===0)await tick()}return n}
 export function dropTextures(keep){for(const [k,e] of cache){if(!keep.has(k.slice(0,-2))){e.t.dispose();cache.delete(k)}}}
 const white3=(()=>{const t=new THREE.Data3DTexture(new Uint8Array([90,90,90,255]),1,1,1);t.needsUpdate=true;return t})(),blk=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t})();
 // shared by every material: swapped when a level loads
@@ -225,7 +227,7 @@ al=c.rgb*uTint*vC.rgb;
 #endif
 #if !defined(CUT)&&!defined(SUIT)
   // fibres, grain and pores too small for the scan itself, close to the eye only
-  {float near=smoothstep(2.6,.35,length(cameraPosition-vP));if(near>0.){vec3 g=texture2D(tN,u*7.3+.17).rgb;nm.xy+=(g.xy-.5)*near*.75;al*=1.+(g.z-.5)*near*.22;}}
+  {float near=smoothstep(7.,.6,length(cameraPosition-vP));if(near>0.){vec3 g=texture2D(tN,u*7.3+.17).rgb;nm.xy+=(g.xy-.5)*near*.75;al*=1.+(g.z-.5)*near*.22;}}
 #endif
   ro=nm.b;vec3 T=normalize(vT-N*dot(N,vT));vec2 d=(nm.xy*2.-1.)*uNs;vec3 Bt=cross(N,T);
 #ifdef SUIT
