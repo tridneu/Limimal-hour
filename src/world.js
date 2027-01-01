@@ -48,7 +48,7 @@ export class World{
     return h}
   // Sphere cast by conservative advancement. Returns travel distance or -1 when nothing was hit; normal is left in this.hit
   // a ball of radius r moved along a line: how far until it touches. Skimming along a wall it still moves on a tenth of its size
-  cast(ox,oy,oz,dx,dy,dz,len,r){let t=0;const m=r*.1;for(let i=0;i<220;i++){const h=this.closest(ox+dx*t,oy+dy*t,oz+dz*t),d=h.d-r;if(d<.0015){const k=h.nx*dx+h.ny*dy+h.nz*dz;if(k<0||t===0&&d<-.004)return d<-.0005&&t>0?Math.max(0,t+Math.max(-m,d/Math.max(.2,-k))):t;t+=.01;if(t>len)return-1;continue}t+=d>m?d:m;if(t>=len)return-1}return-1}
+  cast(ox,oy,oz,dx,dy,dz,len,r){let t=0;const m=r*.1;for(let i=0;i<220;i++){const h=this.closest(ox+dx*t,oy+dy*t,oz+dz*t),d=h.d-r;if(d<.0015){const k=h.nx*dx+h.ny*dy+h.nz*dz;if(k<-1e-4||t===0&&d<-.004)return d<-.0005&&t>0?Math.max(0,t+Math.max(-m,d/Math.max(.2,-k))):t;t+=.01;if(t>len)return-1;continue}t+=d>m?d:m;if(t>=len)return-1}return-1}
   los(a,b,r=.02){const D=this.dyn;this.dyn=NONE;try{const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz);if(l<.01)return true;return this.cast(a.x,a.y,a.z,dx/l,dy/l,dz/l,l,r)<0}finally{this.dyn=D}}
   floorY(x,y,z,max=30){const D=this.dyn;this.dyn=NONE;const t=this.cast(x,y,z,0,-1,0,max,.05);this.dyn=D;return t<0?null:y-t-.05}
 }

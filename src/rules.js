@@ -1,0 +1,35 @@
+// Every number that decides how hard the game is, for Normal and Hard, in one place.
+// The mode of a match is the last bit of its seed: everybody who knows the map knows the mode, and nobody can change it half way.
+export const isHard=seed=>(seed&1)===1,withMode=(seed,hard)=>((seed&~1)|(hard?1:0))>>>0;
+export const MODES={
+  normal:{name:'NORMAL',mimics:[1,3,1,1,1,1,1,1,1,1,1],others:1,
+    notice:1,      // how far away monsters notice you
+    search:1,      // how long they keep looking
+    presence:1,    // extra speed of the Unknown Presences
+    mimicTemper:1, // how quickly a mimic dares to show itself
+    hides:1,       // share of the hiding places that exist
+    light:1,cutoff:0,reward:1},
+  hard:{name:'HARD',mimics:[3,3,3,3,3,3,3,3,3,3,3],others:2,notice:1.25,search:1.6,presence:1.15,mimicTemper:1.7,hides:.55,light:.72,cutoff:1,reward:2}};
+export const mode=h=>h?MODES.hard:MODES.normal;
+// walking and running speed of each creature, metres a second. Before 1 January 2027: Unknown Presence 1.1 / 4.5, clump 0 / 4.4
+export const SPEED={skinstealer:[1.1,4.5],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};
+// what lives where besides the mimics: [model, name, behaviour, options, how many in Normal]
+const PRESENCE={range:21,stalk:.25,cut:.45,ramp:1,quick:1.6,apart:1},CLUMP={range:38,fov:-.75,keen:2.4,stalk:0,cut:.2,memory:20,searchFor:30,quick:1.7,ramp:.4};
+export const CAST=[
+  [['nightwalker','Unknown Presence','hunt',PRESENCE,2]],
+  [],
+  [['clump','Clump','hunt',CLUMP,2]],
+  [['wretch','Wretch','blind',{},1]],
+  [['duller','Duller','wall',{},1]],
+  [['beast5','The Beast of Level 5','hunt',{stalk:.5,cut:.3,lumber:.85},1]],
+  [['smiler','Smiler','dark',{},2]],
+  [['thing7','The Thing on Level 7','swim',{},1]],
+  [['aranea','Aranea Membri','ambush',{},1]],
+  [['hound','Hound','eyes',{},2]],
+  [['worm','Bumper Crop Worm','burrow',{},1]]];
+export const MIMIC=['skinstealer','Mimic','mimic',{}];
+export const GRACE=60,      // seconds before any mimic may show itself
+  CHASERS=2,                // how many may run after the same player at once
+  PUZZLE={levers:5,fuses:5};
+// everybody on a level, mimics first
+export function cast(n,hard){const M=mode(hard),o=[];if(n<0||!CAST[n])return o;for(let i=0;i<M.mimics[n];i++)o.push(MIMIC);for(const e of CAST[n])for(let i=0;i<e[4]*M.others;i++)o.push(e);return o}

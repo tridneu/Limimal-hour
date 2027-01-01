@@ -152,7 +152,8 @@ export class Chatter{
   pick(made,kind,L){let b=-1,v=1e9;for(const i of made.keys())if(L[i]?.k===kind){const n=(this.used.get(i)||0)+Math.random()*.5;if(n<v&&n<3){v=n;b=i}}if(b>=0)this.used.set(b,(this.used.get(b)||0)+1);return b}
   // returns 'lure', 'short', 'long', 'any', 'rage' or null
   think(dt,m,P,busy){let near=1e9,talk=0;for(const p of P){const d=Math.hypot(p.head.x-m.p.x,p.head.z-m.p.z);if(d<near)near=d;if(d<13)talk=Math.max(talk,p.talk||0)}
-    if(this.was&&!m.dis){this.was=false;this.t=9;this.ans=0;return'rage'}this.was=!!m.dis;this.t-=dt;if(!m.dis){if(m.hunt&&this.t<0&&near<16&&!busy){this.t=7+Math.random()*6;return'rage'}return null}
+    // one that stays hidden has no disguise to drop: it only ever calls
+    if(m.spare&&!m.hunt){this.was=false;if(!m.call)return null}else if(!(m.spare&&!m.dis)){if(this.was&&!m.dis){this.was=false;this.t=9;this.ans=0;return'rage'}this.was=!!m.dis}this.t-=dt;if(!m.dis&&!(m.spare&&!m.hunt)){if(m.hunt&&this.t<0&&near<16&&!busy){this.t=7+Math.random()*6;return'rage'}return null}
     // round a corner, out of sight: the call that is meant to bring somebody over. A few times, then it gives up
     if(m.call){if(!this.was2){this.was2=1;this.calls=0;this.t=1+Math.random()*1.5}if(this.t<0&&!busy&&this.calls<4&&near<24&&talk<.14){this.calls++;this.t=6+this.calls*1.5+Math.random()*3;return'lure'}return null}this.was2=0;
     if(talk>.14){this.heard=Math.min(3,this.heard+dt);this.quiet=0;this.ans=0;return null}this.quiet+=dt;if(this.heard>.25&&this.quiet>.3){this.heard=0;if(Math.random()<.8)this.ans=.15+Math.random()*.6}

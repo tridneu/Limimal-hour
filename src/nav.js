@@ -2,6 +2,7 @@
 // A node knows its height, how much room there is around it, and which neighbours it connects to.
 import * as THREE from '../vendor/three.module.js';import {clamp} from './util.js';
 const V=THREE.Vector3,MAXL=4;export const STEP=.46,FAR=65535;
+const NA=new V(),NB=new V();
 export class Nav{
   // o: {top, bottom, step, wet, ok(x,y,z)}  tall: how much headroom a node needs
   constructor(w,s,o={}){this.r=.5;this.s=s;this.w=w;const n=this.n=Math.ceil(s*2/.5),nn=this.nn=n*n,step=this.step=o.step||STEP,wy=w.waterY??-99,Ls=[],top=o.top??3,bot=o.bottom??-1;
@@ -14,13 +15,18 @@ export class Nav{
     this.L=Ls.length;const N=nn*this.L;this.y=new Float32Array(N);this.c=new Float32Array(N);Ls.forEach((L,l)=>{this.y.set(L.y,l*nn);this.c.set(L.c,l*nn)});
     // links to +x -x +z -z
     const K=this.link=new Int32Array(N*4).fill(-1),D=[1,-1,n,-n];for(let k=0;k<N;k++){const y=this.y[k];if(y!==y)continue;const q=k%nn,i=q%n,j=q/n|0;for(let d=0;d<4;d++){if(d===0&&i===n-1||d===1&&i===0||d===2&&j===n-1||d===3&&j===0)continue;const m=q+D[d];let b=-1,bd=step;for(let l=0;l<this.L;l++){const e=Math.abs(this.y[m+l*nn]-y);if(e<=bd){bd=e;b=m+l*nn}}K[k*4+d]=b}}
+    // something thin, like a board or a panel, can stand between two free spots
+    for(let k=0;k<N;k++){if(this.y[k]!==this.y[k]||this.c[k]>.52)continue;for(let d=0;d<4;d++){const b=K[k*4+d];if(b<0)continue;this.pos(k,NA);this.pos(b,NB);const dx=NB.x-NA.x,dz=NB.z-NA.z;for(const h of [.5,1.15]){const dy=NB.y-NA.y,l=Math.hypot(dx,dy,dz),t=w.cast(NA.x,NA.y+h,NA.z,dx/l,dy/l,dz/l,l,.06);if(t>=0&&t<l-.02){K[k*4+d]=-1;break}}}}
     // a link only counts when it works both ways
     for(let k=0;k<N;k++)for(let d=0;d<4;d++){const b=K[k*4+d];if(b>=0&&K[b*4+(d^1)]!==k)K[k*4+d]=-1}}
   // node under or near a height; without y the lowest one
   idx(x,z,y=null){const i=Math.floor((x+this.s)/.5),j=Math.floor((z+this.s)/.5),n=this.n;if(i<0||j<0||i>=n||j>=n)return-1;const q=j*n+i;if(this.L===1)return q;let b=q,bd=1e9;for(let l=0;l<this.L;l++){const Y=this.y[q+l*this.nn];if(Y!==Y)continue;const e=y==null?Y:Math.abs(Y-y);if(e<bd){bd=e;b=q+l*this.nn}}return b}
   ok(k){return k>=0&&this.y[k]===this.y[k]}
   pos(k,o=new V()){const q=k%this.nn;return o.set(-this.s+((q%this.n)+.5)*.5,this.y[k],-this.s+((q/this.n|0)+.5)*.5)}
-  near(x,z,y=null,lim=56){const s=this.s,k=this.idx(clamp(x,-s+.3,s-.3),clamp(z,-s+.3,s-.3),y),fit=q=>this.ok(q)&&(y==null||Math.abs(this.y[q]-y)<1.3);if(fit(k))return k;let far=-1;for(let R=1;R<lim;R++)for(let a=-R;a<=R;a++)for(let c=-R;c<=R;c++){if(Math.max(Math.abs(a),Math.abs(c))!==R)continue;const q=this.idx(x+a*.5,z+c*.5,y);if(q<0)continue;if(fit(q))return q;if(far<0&&this.ok(q))far=q}return far}
+  near(x,z,y=null,lim=56){const s=this.s,k=this.idx(clamp(x,-s+.3,s-.3),clamp(z,-s+.3,s-.3),y),fit=q=>this.ok(q)&&(y==null||Math.abs(this.y[q]-y)<1.3);if(fit(k))return k;let far=-1;
+    // right against a wall the nearest spot can be on the other side of it: the nearest one that can be seen from here comes first
+    if(y!=null){let b=-1,bd=1e9;for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++){const q=this.idx(x+a*.5,z+c*.5,y);if(!fit(q))continue;this.pos(q,NA);const d=(NA.x-x)**2+(NA.z-z)**2;if(d<bd&&this.w.los(NB.set(x,y+1,z),NA.setY(NA.y+1),.02)){bd=d;b=q}}if(b>=0)return b}
+    for(let R=1;R<lim;R++)for(let a=-R;a<=R;a++)for(let c=-R;c<=R;c++){if(Math.max(Math.abs(a),Math.abs(c))!==R)continue;const q=this.idx(x+a*.5,z+c*.5,y);if(q<0)continue;if(fit(q))return q;if(far<0&&this.ok(q))far=q}return far}
   // steps from k0 to everywhere it connects to
   flow(k0,out){const N=this.y.length,D=out&&out.length===N?out:new Uint16Array(N);D.fill(FAR);if(!this.ok(k0))return D;const Q=this.Q??=new Int32Array(N),K=this.link;let a=0,b=0;Q[b++]=k0;D[k0]=0;while(a<b){const k=Q[a++],v=D[k]+1;for(let d=0;d<4;d++){const q=K[k*4+d];if(q>=0&&D[q]===FAR){D[q]=v;Q[b++]=q}}}D.count=b;return D}
   // neighbours including diagonals that do not cut a corner

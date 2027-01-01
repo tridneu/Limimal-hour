@@ -88,9 +88,9 @@ const NOREG={enter:async()=>({own:false,mute:0}),isOwner:async()=>false,ban:asyn
 const VLINES=23,DEEDS={lv:'changed the level',solve:'solved the level',fx:'changed a player',heal:'healed',top:'unlocked levels for',host:'changed the host to',pub:'changed who can see it',shut:'opened or closed it',each:'did something to everybody',say:'announced',world:'changed the world',items:'put items back',mon:'used the monsters',mix:'swapped everybody round',moon:'changed gravity',dark:'put the lights out',tr:'played a trick on'};
 class Bucket{constructor(rate,cap){this.r=rate;this.c=this.v=cap;this.t=Date.now()}take(n=1){const t=Date.now();this.v=Math.min(this.c,this.v+(t-this.t)/1000*this.r);this.t=t;if(this.v<n)return false;this.v-=n;return true}}
 export class Room{
-  constructor({code,signer,reg=NOREG,onChange=()=>{}}){this.reg=reg;this.mk=-1;this.moon=false;this.w={};this.shut=false;this.code=code;this.signer=signer;this.onChange=onChange;this.P=new Map();this.pub=false;this.lv=-1;this.sd=1;this.sp=null;this.lvAt=Date.now();this.items=new Set();this.bans=new Map();this.host=-1}
+  constructor({code,signer,reg=NOREG,onChange=()=>{}}){this.reg=reg;this.mk=-1;this.moon=false;this.w={};this.shut=false;this.code=code;this.signer=signer;this.onChange=onChange;this.P=new Map();this.pub=false;this.hard=false;this.lv=-1;this.sd=1;this.sp=null;this.lvAt=Date.now();this.items=new Set();this.bans=new Map();this.host=-1}
   get size(){return this.P.size}
-  info(){const h=this.P.get(this.host);return{code:this.code,pub:this.pub,players:this.P.size,max:MAX,lv:this.lv,host:h?.n||'',l:[...this.P.values()].map(p=>({uid:p.uid,n:p.n}))}}
+  info(){const h=this.P.get(this.host);return{code:this.code,pub:this.pub,hard:this.hard,players:this.P.size,max:MAX,lv:this.lv,host:h?.n||'',l:[...this.P.values()].map(p=>({uid:p.uid,n:p.n}))}}
   // word from the accounts side about somebody who is in here
   tell(m){for(const p of [...this.P.values()])if(p.uid===m.uid){if(m.op==='out')this.drop(p.slot,String(m.why||'removed by the owner').slice(0,80));else if(m.op==='mute'){p.mute=m.until;this.send(p,{k:'mut',m:m.until?m.until>=FOREVER?-1:left(m.until):0});for(const q of this.P.values())if(q.own)this.send(q,{k:'mt',slot:p.slot,v:m.until?1:0})}}}
   send(p,o){try{p.sock.send(typeof o==='string'?o:o instanceof Uint8Array?o:JSON.stringify(o))}catch{}}
@@ -106,7 +106,7 @@ export class Room{
     let slot=0;while(this.P.has(slot))slot++;const p={slot,uid,sock,net,n:cleanName(hello.n),c:cleanColor(hello.c),b:String(hello.b||'').slice(0,20),top,tok,at:now,pose:null,hp:0,inv:0,score:0,sT:now,why:{},grace:now+9000,ev:new Bucket(8,30),pk:new Bucket(26,90),vo:new Bucket(60,160),votes:new Set(),flags:new Map(),clock:null,downAt:0,own,fx:{},free:0,mute:gate.mute||0,vb:new Bucket(.4,5),scared:0};
     const h=this.P.get(this.host);if(h&&p.b!==h.b)return this.refuse(sock,'build');
     this.P.set(slot,p);if(!h)this.host=slot;
-    this.send(p,{k:'hi',slot,uid,host:this.host,code:this.code,pub:this.pub,lv:this.lv,sd:this.sd,top,tok:p.tok,peers:[...this.P.values()].filter(q=>q!==p).map(q=>this.card(q)),items:[...this.items],own:own?1:0,moon:this.moon?1:0,w:this.w,shut:this.shut?1:0});if(p.mute>now)this.send(p,{k:'mut',m:p.mute>=FOREVER?-1:left(p.mute)});this.all({k:'join',p:this.card(p)},p);this.onChange();return p}
+    this.send(p,{k:'hi',slot,uid,host:this.host,code:this.code,pub:this.pub,hard:this.hard,lv:this.lv,sd:this.sd,top,tok:p.tok,peers:[...this.P.values()].filter(q=>q!==p).map(q=>this.card(q)),items:[...this.items],own:own?1:0,moon:this.moon?1:0,w:this.w,shut:this.shut?1:0});if(p.mute>now)this.send(p,{k:'mut',m:p.mute>=FOREVER?-1:left(p.mute)});this.all({k:'join',p:this.card(p)},p);this.onChange();return p}
   card(p){return{slot:p.slot,uid:p.uid,n:p.n,c:p.c,top:p.own?DONE:p.top,hp:p.hp,own:p.own?1:0,fx:p.fx,mt:p.mute>Date.now()?1:0}}
   drop(slot,why='',ban=0){const p=this.P.get(slot);if(!p)return;this.P.delete(slot);if(ban){const t=Date.now()+ban*36e5;this.bans.set(p.uid,t);if(p.net)this.bans.set('n'+p.net,Math.min(t,Date.now()+36e5))}if(why){this.send(p,{k:'no',why});this.all({k:'kick',slot,why,n:p.n})}else this.all({k:'leave',slot});try{p.sock.close(4001,why||'bye')}catch{}
     for(const q of this.P.values()){q.votes.delete(p.uid);q.flags.delete(p.uid)}if(this.host===slot){let b=null;for(const q of this.P.values())if(!b||q.at<b.at)b=q;this.host=b?b.slot:-1;if(b)this.all({k:'host',slot:b.slot})}this.onChange()}
@@ -114,7 +114,7 @@ export class Room{
   async message(p,data){if(!this.P.has(p.slot)||this.P.get(p.slot)!==p)return;
     if(typeof data==='string'){if(data.length>6000)return this.flag(p,'malformed data',4);if(!p.own&&!p.ev.take())return this.flag(p,'message flood',.6);let d;try{d=JSON.parse(data)}catch{return this.flag(p,'malformed data',4)}if(!d||typeof d!=='object')return this.flag(p,'malformed data',4);return this.control(p,d)}
     this.binary(p,data instanceof Uint8Array?data:new Uint8Array(data))}
-  begin(n,sd,sp=null){const now=Date.now();this.lv=n;this.sd=sd>>>0;this.sp=sp;this.lvAt=now;this.moon=false;this.w={};this.items.clear();for(const q of this.P.values()){q.hp=0;q.inv=now+6000;q.grace=now+12000;q.last=null;q.pose=null;q.downAt=0}this.all({k:'lv',n,sd:this.sd});this.onChange()}
+  begin(n,sd,sp=null){const now=Date.now();this.lv=n;/* the last bit of the map number is the mode: the server writes it, whatever the host sends */this.sd=((sd&~1)|(this.hard&&n>=0?1:0))>>>0;this.sp=sp;this.lvAt=now;this.moon=false;this.w={};this.items.clear();for(const q of this.P.values()){q.hp=0;q.inv=now+6000;q.grace=now+12000;q.last=null;q.pose=null;q.downAt=0}this.all({k:'lv',n,sd:this.sd});this.onChange()}
   // everything the owner panel can do to other people happens here, and only for a connection whose owner pass was checked
   async owner(p,d){const now=Date.now(),t=this.P.get(d.slot|0),on=t&&t!==p&&!t.own;const say=DEEDS[d.c];if(say)this.reg.log('In lobby '+this.code+': '+say,d.slot==null?'':t&&t!==p?t.n:d.slot===-1?'everybody':'',d.c==='say'?cleanSay(d.t):d.c==='lv'?'level '+(d.n|0):d.c==='world'||d.c==='fx'?String(d.key).slice(0,8)+' '+(d.v|0):d.c==='tr'?String(d.t).slice(0,12):'');switch(d.c){
     // m: minutes, 0 for good. Lobby bans, game bans and mutes are kept with the account, not here
@@ -156,6 +156,7 @@ export class Room{
   async control(p,d){const isHost=p.slot===this.host,now=Date.now();switch(d.k){
     case'ping':return this.send(p,{k:'pong',t:d.t});
     case'me':p.n=cleanName(d.n);p.c=cleanColor(d.c);this.all({k:'me',slot:p.slot,n:p.n,c:p.c});return this.onChange();
+    case'mode':if(!isHost)return this.flag(p,'fake host',4);if(this.lv!==-1)return;this.hard=!!d.h;this.all({k:'mode',h:this.hard});return this.onChange();
     case'pub':if(isHost){this.pub=!!d.v;this.all({k:'pub',v:this.pub});this.onChange()}return;
     case'own':return p.own?this.owner(p,d):this.flag(p,'fake owner',6);
     case'lv':{ // the host starts a level; everybody present must have unlocked it
