@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';import {Squeeze} from './squeeze.js';import {ALPHA} from './alpha.js';
 const loader=new THREE.TextureLoader(),cache=new Map();
 export const texBase=new URL('../assets/tex/',import.meta.url).href;const propBase=new URL('../assets/props/',import.meta.url).href,wearBase=new URL('../assets/wear/',import.meta.url).href;
 // desktops get the 2K scans of the big surfaces
@@ -8,7 +8,8 @@ export const setAniso=a=>aniso=a;
 export function tex(name,kind,prop){const k=(prop==='wear'?'%':prop?'@':'')+name+'_'+kind,src=prop==='wear'?wearBase+name+'_'+kind+'.webp':prop?propBase+name+'_'+kind+'.webp':texBase+(!lite&&HI.has(name)?'hi/':'')+k+'.webp';if(cache.has(k))return cache.get(k).t;const e={};e.p=new Promise(res=>{e.t=loader.load(src,res,undefined,()=>{/* once more before giving up */if(!e.again){e.again=1;setTimeout(()=>loader.load(e.t.userData.src,x=>{e.t.image=x.image;e.t.needsUpdate=true;res()},undefined,()=>{console.warn('texture missing',k);res()}),700)}else res()})});const t=e.t;t.userData.src=src;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;t.colorSpace=kind==='c'?THREE.SRGBColorSpace:THREE.NoColorSpace;cache.set(k,e);return t}
 export const texReady=n=>Promise.all(n.flatMap(x=>[tex(x,'c'),tex(x,'n')]).map(()=>0).concat([...cache.values()].map(e=>e.p)));
 // every picture of the level goes to the graphics chip while the loading screen is up, a few at a time
-export async function sendTextures(R,tick){let n=0;for(const e of [...cache.values()])if(e.t.image&&!e.sent){e.sent=1;R.initTexture(e.t);if(++n%6===0)await tick()}return n}
+let pack=null;export const packer=()=>pack;
+export async function sendTextures(R,tick){pack??=new Squeeze(R);let n=0;for(const [k,e] of [...cache])if(e.t.image&&!e.sent){e.sent=1;R.initTexture(e.t);/* k: a leading @ belongs to the props, % to what people wear */try{pack.pack(e.t,{alpha:ALPHA.has(k)})}catch(x){console.warn('squeeze',k,x.message)}if(++n%6===0)await tick()}return n}
 export function dropTextures(keep){for(const [k,e] of cache){/* what people wear stays */if(k[0]!=='%'&&!keep.has(k.slice(0,-2))){e.t.dispose();cache.delete(k)}}}
 const white3=(()=>{const t=new THREE.Data3DTexture(new Uint8Array([90,90,90,255]),1,1,1);t.needsUpdate=true;return t})(),blk=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t})();
 // shared by every material: swapped when a level loads

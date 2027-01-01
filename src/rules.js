@@ -14,11 +14,13 @@ export const MODES={
     mimicTemper:1, // how quickly a mimic dares to show itself. On Hard also eager: more of that on the levels where little else lives, and pack: how many may have shown themselves at once
     hides:1,       // share of the hiding places that exist
     light:1,cutoff:0,reward:1,
-    lead:0,        // after this many quiet seconds something is drawn to a player (0: never)
+    lead:0,        // after this many quiet seconds something is drawn to a player (0: never); near: times this, level by level
     chances:null}, // how often a team may be caught in all before those who are caught stay behind (null: as often as they like)
-  hard:{name:'HARD',mimics:[3,3,3,3,3,3,3,3,3,3,3],others:2,notice:1.25,search:1.6,presence:1.15,speed:1.4,quick:1.35,rest:1,leap:3.5,wind:.33,lunge:1.4,mimicTemper:2.3,eager:[1,3,1,1.6,1,1,1,3.5,1.8,1,2],pack:[1,3,1,1,1,1,1,3,2,1,2],hides:.55,light:.72,cutoff:1,reward:2,lead:16,
+  hard:{name:'HARD',mimics:[3,3,3,3,3,3,3,3,3,3,3],others:2,notice:1.25,search:1.6,presence:1.15,speed:1.4,quick:1.35,rest:1,leap:3.5,wind:.33,lunge:1.4,mimicTemper:2.3,eager:[1,3,1,1.6,1,1,1,3.5,1.8,1,2],pack:[1,2,1,1,1,1,1,2,2,1,2],hides:.55,light:.72,cutoff:1,reward:2,seize:[0,0,0,1,0,0,0,1,1,0,0],lead:16,near:[1,1,1,.5,1,1,1,.4,.4,1,.8],
     // how many times four people may be caught, level by level: found by playing each one through a hundred times without anybody at the controls (tests/match.mjs)
-    chances:(n,l=0)=>Math.round([5,0,6,0,7,4,5,0,0,7,1][l]*n/4)}};
+    chances:(n,l=0)=>Math.round([3,0,5,0,6,3,4,0,0,5,1][l]*n/4)}};
+// Hard, on the levels where little else hunts you: a mimic that reaches you has you, there is no first wound. i: which creature, mimics come first
+export const seizes=(hard,n,i)=>!!hard&&i<MODES.hard.mimics[n]&&!!MODES.hard.seize[n];
 export const mode=h=>h?MODES.hard:MODES.normal;
 // walking and running speed of each creature, metres a second. Before 1 January 2027: Unknown Presence 1.1 / 4.5, clump 0 / 4.4
 export const SPEED={stalker:[1.1,4.5],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};

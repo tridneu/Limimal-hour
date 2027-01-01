@@ -1,0 +1,2 @@
+// made by tools/alpha.py: pictures with see-through parts
+export const ALPHA=new Set("%cat_1_c %cat_2_c %cat_3_c %cat_c %chbody_c %chleg_c %chneck_c %crown_c %ear_c %ear_spot_c %eyeback_c %face2_c %fish_c %ghelm_c %jarlid_c %lantern_c %mask_c %plcup_c %plstick_c %shade_c %tlever_c %toast_c %toaster_c %tongue_c %tv_c %umband_c %waxpole_c @rooibos_c decals_c lf_broad_c lf_dead_c lf_fir_c lf_flower_c lf_grass_c lf_ivy_c lf_oak_c lf_palm_c lf_red_c lf_reed_c lf_wheat_c suit_c".split(' '));
