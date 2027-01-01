@@ -1,7 +1,7 @@
 // One lobby. Players only ever talk to this relay, never to each other, so nobody can see anyone else's IP address.
 // It is also the referee: it decides who hosts, which level may be played, who is wounded, and who gets removed.
 // levels 0 to LAST; having finished them all counts as DONE
-import {Staff} from './staff.js';
+import {Staff} from './staff.js';import {Bank} from './bank.js';import {lootPlan,PAY,WAIT,IDLE} from '../src/economy.js';
 export const PROTO=3,MAX=8,FIELDS=26,LAST=10,DONE=LAST+1;
 // raise this together with the text in src/terms.js, and everybody is asked again
 export const TERMS=1;
@@ -26,7 +26,7 @@ export const FOREVER=8e15;const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',LOGS=400;
 export const okUid=u=>typeof u==='string'&&/^[\w-]{22}$/.test(u);
 const okId=id=>typeof id==='string'&&id.length>=20&&id.length<=80,plain=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');export const until=m=>{m=Math.floor(+m||0);return m>0?Date.now()+Math.min(m,525600)*6e4:FOREVER},left=u=>u>=FOREVER?0:Math.max(1,Math.ceil((u-Date.now())/6e4)),span=m=>!(m>0)?'for good':m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d';
 export class Registry{
-  constructor(store,signer,hash,push=async()=>{}){this.s=store;this.g=signer;this.h=[].concat(hash||[]).flatMap(x=>String(x).split(',')).filter(Boolean);this.k='own:'+this.h.map(x=>x.slice(0,6)).join('');this.push=push;this.tries=new Bucket(.5,20);this.guess=new Bucket(8,300);this.net_=new Map();this.q=Promise.resolve();this.dir=null;this.staff=new Staff(this)}
+  constructor(store,signer,hash,push=async()=>{}){this.s=store;this.g=signer;this.h=[].concat(hash||[]).flatMap(x=>String(x).split(',')).filter(Boolean);this.k='own:'+this.h.map(x=>x.slice(0,6)).join('');this.push=push;this.tries=new Bucket(.5,20);this.guess=new Bucket(8,300);this.net_=new Map();this.q=Promise.resolve();this.dir=null;this.staff=new Staff(this);this.bank=new Bank(this)}
   // one change at a time: two people entering the same code at the same moment are handled one after the other
   one(f){const r=this.q.then(f,f);this.q=r.catch(()=>{});return r}
   slow(net){if(!net)return false;if(this.net_.size>3000)this.net_.clear();let b=this.net_.get(net);if(!b)this.net_.set(net,b=new Bucket(.15,12));return !b.take()}
@@ -75,18 +75,24 @@ export class Registry{
     case'rooms':return{l:(this.dir?.all()||[]).map(({code,pub,lv,host,l,players})=>({code,pub,lv,host,players,l:(l||[]).map(p=>p.n)}))};
     case'bans':return{l:(await this.bans())};
     case'log':return{l:[...(await this.s.list('l:')).values()].sort((a,b)=>b.at-a.at).slice(0,200)};
-    default:return await this.staff.owner({...d,me})??{error:'no'}}}
+    default:return await this.staff.owner({...d,me})??await this.bank.owner(d)??{error:'no'}}}
   async ban({uid,net,n,hours}){return this.punish(uid,'ban',(hours|0)*60,{net,n})}
   async unban(uid){return this.punish(uid,'unban')}
   async bans(){const now=Date.now(),o=[];for(const [k,b] of await this.s.list('ban:'))if(b.until>now)o.push({uid:k.slice(4),n:b.n,left:b.until>=FOREVER?0:Math.ceil((b.until-now)/36e5),at:b.at});return o.sort((a,b)=>b.at-a.at).slice(0,40)}
   async alert(x){return this.staff.alert(x)}
-  async call(op,a){return['alert','enter','isOwner','ban','unban','bans','punish','log'].includes(op)?this[op](...a):null}}
+  // what a lobby asks the bank
+  async settle(uid,id,r){return okUid(uid)?this.one(()=>this.bank.settle(uid,id,r)):null}
+  async hold(uid,h){return okUid(uid)?this.one(()=>this.bank.hold(uid,h)):null}
+  async unhold(uid,id){return okUid(uid)?this.one(()=>this.bank.unhold(uid,id)):null}
+  async looks(uid){return okUid(uid)?this.one(()=>this.bank.looks(uid)):null}
+  async shop(id,d){if(!okId(id))return{error:'no'};const uid=await sha(id),own=await this.isOwner(uid,d.own);if(!own){if(await this.banned(uid,''))return{error:'banned'};if((await this.gate(uid,own)).need)return{error:'gate'}}const x=await this.bank.ask(uid,d);if(x?.ok&&['wear','load','random','buy','refund'].includes(d.op))await this.tell(uid,{op:'looks',l:await this.bank.looks(uid)});return x}
+  async call(op,a){return['alert','enter','isOwner','ban','unban','bans','punish','log','settle','hold','unhold','looks'].includes(op)?this[op](...a):null}}
 // what the owner may change about how a player looks or sounds, and about the level itself: name -> highest value allowed
 const FX={god:1,hide:1,morph:1,big:1,size:3,hat:8,suit:5,pitch:3,glow:1},SELF=['god','hide','morph','size','hat','suit','glow'];
 const WORLD={grav:2,light:4,wx:10,fog:3,mspd:4,msize:2,slow:1,mus:16,mfree:1};
 export const cleanSay=s=>String(s??'').normalize('NFKC').replace(/[^\p{L}\p{N} .,!?'":;()+=\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,80);
 const within=(v,max)=>{v|=0;return v>=0&&v<=max?v:0};
-const NOREG={enter:async()=>({own:false,mute:0}),isOwner:async()=>false,ban:async()=>{},unban:async()=>{},bans:async()=>[],punish:async()=>true,log:async()=>{},alert:async()=>{}};
+const NOREG={enter:async()=>({own:false,mute:0}),isOwner:async()=>false,ban:async()=>{},unban:async()=>{},bans:async()=>[],punish:async()=>true,log:async()=>{},alert:async()=>{},settle:async()=>null,hold:async()=>{},unhold:async()=>null,looks:async()=>null};
 const VLINES=23,DEEDS={lv:'changed the level',solve:'solved the level',fx:'changed a player',heal:'healed',top:'unlocked levels for',host:'changed the host to',pub:'changed who can see it',shut:'opened or closed it',each:'did something to everybody',say:'announced',world:'changed the world',items:'put items back',mon:'used the monsters',mix:'swapped everybody round',moon:'changed gravity',dark:'put the lights out',tr:'played a trick on'};
 export class Bucket{constructor(rate,cap){this.r=rate;this.c=this.v=cap;this.t=Date.now()}take(n=1){const t=Date.now();this.v=Math.min(this.c,this.v+(t-this.t)/1000*this.r);this.t=t;if(this.v<n)return false;this.v-=n;return true}}
 export class Room{
@@ -94,7 +100,7 @@ export class Room{
   get size(){return this.P.size}
   info(){const h=this.P.get(this.host);return{code:this.code,pub:this.pub,hard:this.hard,players:this.P.size,max:MAX,lv:this.lv,host:h?.n||'',l:[...this.P.values()].map(p=>({uid:p.uid,n:p.n}))}}
   // word from the accounts side about somebody who is in here
-  tell(m){for(const p of [...this.P.values()])if(p.uid===m.uid){if(m.op==='out')this.drop(p.slot,String(m.why||'removed by the owner').slice(0,80));else if(m.op==='mute'){p.mute=m.until;this.send(p,{k:'mut',m:m.until?m.until>=FOREVER?-1:left(m.until):0,why:m.why});for(const q of this.P.values())if(q.own||q.st)this.send(q,{k:'mt',slot:p.slot,v:m.until?1:0})}else this.staff(p,m)}
+  tell(m){for(const p of [...this.P.values()])if(p.uid===m.uid){if(m.op==='out')this.drop(p.slot,String(m.why||'removed by the owner').slice(0,80));else if(m.op==='mute'){p.mute=m.until;this.send(p,{k:'mut',m:m.until?m.until>=FOREVER?-1:left(m.until):0,why:m.why});for(const q of this.P.values())if(q.own||q.st)this.send(q,{k:'mt',slot:p.slot,v:m.until?1:0})}else if(m.op==='looks'){p.look=m.l;this.all({k:'look',slot:p.slot,l:m.l})}else this.staff(p,m)}
     if(m.op==='say')this.all({k:'say',t:cleanSay(m.t),one:0});else if(m.op==='clear'){this.items.clear();this.all({k:'items'})}else if(m.op==='close'){this.shut=true;for(const p of [...this.P.values()])if(!p.own)this.drop(p.slot,String(m.why).slice(0,120))}}
   // what the accounts side has already checked and allowed, done to somebody who is in here. Whoever uses a tool in a match earns nothing in it
   staff(p,m){const now=Date.now(),t=m.to?[...this.P.values()].find(q=>q.uid===m.to):null;switch(m.op){
@@ -121,9 +127,9 @@ export class Room{
     let slot=0;while(this.P.has(slot))slot++;const p={slot,uid,sock,net,n:cleanName(hello.n),c:cleanColor(hello.c),b:String(hello.b||'').slice(0,20),top,tok,at:now,pose:null,hp:0,inv:0,score:0,sT:now,why:{},grace:now+9000,ev:new Bucket(8,30),pk:new Bucket(26,90),vo:new Bucket(60,160),votes:new Set(),flags:new Map(),clock:null,downAt:0,own,fx:{},free:0,tr:[],st:gate.st||0,tag:gate.tag||0,mute:gate.mute||0,vb:new Bucket(.4,5),scared:0};
     const h=this.P.get(this.host);if(h&&p.b!==h.b)return this.refuse(sock,'build');
     this.P.set(slot,p);if(!h)this.host=slot;
-    this.send(p,{k:'hi',slot,uid,host:this.host,code:this.code,pub:this.pub,hard:this.hard,lv:this.lv,sd:this.sd,top,tok:p.tok,peers:[...this.P.values()].filter(q=>q!==p).map(q=>this.card(q)),items:[...this.items],own:own?1:0,moon:this.moon?1:0,w:this.w,shut:this.shut?1:0,st:p.st,tag:p.tag});if(p.mute>now)this.send(p,{k:'mut',m:p.mute>=FOREVER?-1:left(p.mute)});this.all({k:'join',p:this.card(p)},p);this.onChange();return p}
-  card(p){return{slot:p.slot,uid:p.uid,n:p.n,c:p.c,top:p.own?DONE:p.top,hp:p.hp,own:p.own?1:0,fx:p.fx,mt:p.mute>Date.now()?1:0,st:p.tag?p.st:0}}
-  drop(slot,why='',ban=0){const p=this.P.get(slot);if(!p)return;this.P.delete(slot);if(ban){const t=Date.now()+ban*36e5;this.bans.set(p.uid,t);if(p.net)this.bans.set('n'+p.net,Math.min(t,Date.now()+36e5))}if(why){this.send(p,{k:'no',why});this.all({k:'kick',slot,why,n:p.n})}else this.all({k:'leave',slot});try{p.sock.close(4001,why||'bye')}catch{}
+    this.send(p,{k:'hi',slot,uid,host:this.host,code:this.code,pub:this.pub,hard:this.hard,lv:this.lv,sd:this.sd,top,tok:p.tok,peers:[...this.P.values()].filter(q=>q!==p).map(q=>this.card(q)),items:[...this.items],own:own?1:0,moon:this.moon?1:0,w:this.w,shut:this.shut?1:0,st:p.st,tag:p.tag});if(p.mute>now)this.send(p,{k:'mut',m:p.mute>=FOREVER?-1:left(p.mute)});this.all({k:'join',p:this.card(p)},p);this.onChange();this.reg.looks?.(uid)?.then?.(l=>{if(l&&this.P.get(slot)===p){p.look=l;this.all({k:'look',slot,l})}}).catch(()=>{});await this.enrol(p);return p}
+  card(p){return{slot:p.slot,uid:p.uid,n:p.n,c:p.c,top:p.own?DONE:p.top,hp:p.hp,own:p.own?1:0,fx:p.fx,mt:p.mute>Date.now()?1:0,st:p.tag?p.st:0,l:p.look||null}}
+  drop(slot,why='',ban=0){const p=this.P.get(slot);if(!p)return;this.P.delete(slot);this.away(p);if(ban){const t=Date.now()+ban*36e5;this.bans.set(p.uid,t);if(p.net)this.bans.set('n'+p.net,Math.min(t,Date.now()+36e5))}if(why){this.send(p,{k:'no',why});this.all({k:'kick',slot,why,n:p.n})}else this.all({k:'leave',slot});try{p.sock.close(4001,why||'bye')}catch{}
     for(const q of this.P.values()){q.votes.delete(p.uid);q.flags.delete(p.uid)}if(this.host===slot){let b=null;for(const q of this.P.values())if(!b||q.at<b.at)b=q;this.host=b?b.slot:-1;if(b)this.all({k:'host',slot:b.slot})}this.onChange()}
   // something that should not be possible. It is taken back where that can be done, and told to the staff with a few seconds of movement.
   // Nobody is banned by this. Only somebody who keeps at it is put out of the lobby, so that the others can go on playing
@@ -134,7 +140,28 @@ export class Room{
   async message(p,data){if(!this.P.has(p.slot)||this.P.get(p.slot)!==p)return;
     if(typeof data==='string'){if(data.length>6000)return this.flag(p,'malformed data',4);if(!p.own&&!p.ev.take())return this.flag(p,'message flood',.6);let d;try{d=JSON.parse(data)}catch{return this.flag(p,'malformed data',4)}if(!d||typeof d!=='object')return this.flag(p,'malformed data',4);return this.control(p,d)}
     this.binary(p,data instanceof Uint8Array?data:new Uint8Array(data))}
-  begin(n,sd,sp=null){const now=Date.now();this.lv=n;/* the last bit of the map number is the mode: the server writes it, whatever the host sends */this.sd=((sd&~1)|(this.hard&&n>=0?1:0))>>>0;this.sp=sp;this.lvAt=now;this.moon=false;this.w={};this.items.clear();this.at=null;for(const q of this.P.values()){if(q.spec==null)q.norew=0;q.ok=null;q.air=null;q.hp=0;q.inv=now+6000;q.grace=now+12000;q.last=null;q.pose=null;q.downAt=0}this.all({k:'lv',n,sd:this.sd});this.onChange()}
+  // ---- what is found in a level, and who takes it home. All of it is counted here
+  async enrol(p){const M=this.M;if(!M||this.lv<0)return;let w=M.who.get(p.uid);if(!w){const h=await this.reg.unhold?.(p.uid,M.id);M.who.set(p.uid,w={at:Date.now(),carry:h?.v||0,safe:h?.safe||0,caught:h?.caught||0,bags:0,rev:0,path:h?.path||0,dark:0,kinds:h?.kinds||{},n:p.n})}w.gone=0;this.send(p,{k:'purse',v:w.carry,s:w.safe,got:[...M.got],bags:this.bags(),out:[...M.who.values()].filter(x=>x.out).length})}
+  away(p){const M=this.M,w=M?.who.get(p.uid);if(!w||w.paid||M.shut)return;w.gone=Date.now();if(w.out){/* already through the door: it is theirs */w.paid=1;this.reg.settle?.(p.uid,M.id+':'+p.uid.slice(0,8),{n:M.n,hard:M.hard,esc:true,loot:w.carry,safe:w.safe,bags:0,revives:w.rev,caught:w.caught,mimic:w.mimic,dark:0,kinds:w.kinds})?.catch?.(()=>{});return this.settleIf()}for(const b of M.bags.values())if(b.by===p.uid){b.by=null;if(p.pose)b.p=[p.pose[4],p.pose[5],p.pose[6]];this.all({k:'bag',...this.bagCard(b)})}if(w.carry||w.safe){const h={id:M.id,n:M.n,v:w.carry,safe:w.safe,caught:w.caught,path:w.path,kinds:w.kinds};M.who.delete(p.uid);this.reg.hold?.(p.uid,h)?.catch?.(()=>{})}this.settleIf()}
+  bagCard(b){return{id:b.id,slot:[...this.P.values()].find(q=>q.uid===b.uid)?.slot??-1,n:b.n,v:b.v,p:b.p,by:b.by?[...this.P.values()].find(q=>q.uid===b.by)?.slot??-1:-1}}
+  bags(){return[...this.M.bags.values()].map(b=>this.bagCard(b))}
+  purse(p,w){this.send(p,{k:'purse',v:w.carry,s:w.safe})}
+  // somebody was caught: half is kept for the end, the other half lies there in a bag
+  spill(p){const M=this.M,w=M?.who.get(p.uid);if(!w)return;w.caught++;for(const b of M.bags.values())if(b.by===p.uid){b.by=null;b.p=p.pose?[p.pose[4],p.pose[5],p.pose[6]]:b.p;this.all({k:'bag',...this.bagCard(b)})}if(w.carry>1){const keep=Math.floor(w.carry*PAY.caughtKeep),v=w.carry-keep;w.safe+=keep;w.carry=0;const b={id:++M.nb,uid:p.uid,n:p.n,v,p:p.pose?[p.pose[4],p.pose[5],p.pose[6]]:this.sp||[0,0,0],by:null};M.bags.set(b.id,b);this.all({k:'bag',...this.bagCard(b)})}this.purse(p,w)}
+  loot(p,d){const M=this.M,w=M?.who.get(p.uid),i=d.i|0,L=M?.plan[i],now=Date.now();if(!w||!L||M.got.has(i)||w.out||this.lv<0||now-this.lvAt<2500)return;if(!p.own&&now-(w.lg||0)<(L.k==='case'?1500:180))return;const at=M.at?.[i],me=p.pose?[p.pose[4],p.pose[5],p.pose[6]]:Array.isArray(d.p)&&d.p.every(Number.isFinite)?d.p:null;if(!me)return;if(at&&Math.hypot(at[0]-me[0],at[1]-me[1],at[2]-me[2])>4.2)return this.flag(p,'picked up from far away',5);w.lg=now;M.got.add(i);const v=L.v*(M.hard?PAY.hard:1);
+    // everybody who is there gets all of it, so that nobody has to quarrel
+    for(const q of this.P.values()){const x=M.who.get(q.uid);if(!x||x.out||q.spec!=null)continue;x.carry+=v;x.kinds[L.k]=(x.kinds[L.k]||0)+1;this.purse(q,x)}this.all({k:'loot',i,slot:p.slot,v})}
+  bag(p,d){const M=this.M,w=M?.who.get(p.uid),b=M?.bags.get(d.id|0);if(!w||!b||b.by||w.out||!p.pose&&this.P.size>1)return;if(p.pose&&Math.hypot(b.p[0]-p.pose[4],b.p[1]-p.pose[5],b.p[2]-p.pose[6])>4.2)return this.flag(p,'picked up from far away',5);if(b.uid===p.uid){/* your own: it simply goes back into the pouch */M.bags.delete(b.id);w.carry+=b.v;this.all({k:'bag',id:b.id,gone:1,slot:p.slot});return this.purse(p,w)}b.by=p.uid;this.all({k:'bag',...this.bagCard(b)})}
+  // through the door. The first one out holds it open for a while
+  out(p,d={}){const M=this.M,w=M?.who.get(p.uid);if(!w||w.out||this.lv<0||!M.open)return;const e=M.exit;if(e&&p.pose&&Math.hypot(e[0]-p.pose[4],e[1]-p.pose[5],e[2]-p.pose[6])>7)return;if(Date.now()-this.lvAt<12000)return;w.out=Date.now();if(!M.first){M.first=Date.now();clearTimeout(M.timer);M.timer=setTimeout(()=>this.close(M),WAIT*1000)}this.all({k:'out',slot:p.slot,left:Math.max(0,WAIT-(Date.now()-M.first)/1000)});this.settleIf()}
+  settleIf(){const M=this.M;if(!M?.first||M.shut)return;for(const q of this.P.values()){const w=M.who.get(q.uid);if(w&&!w.out&&q.spec==null)return}this.close(M)}
+  async close(M=this.M){if(!M||M.shut||M!==this.M)return;M.shut=1;clearTimeout(M.timer);const now=Date.now(),T=now-this.lvAt,here=[...this.P.values()].filter(q=>M.who.has(q.uid)&&q.spec==null),team=here.length,full=here.every(q=>M.who.get(q.uid).out);
+    // bags that made it out go back to whoever lost them
+    const more=new Map();for(const b of M.bags.values()){const c=b.by&&M.who.get(b.by);if(!c?.out)continue;c.bags++;const o=M.who.get(b.uid);if(o)o.safe+=b.v;else more.set(b.uid,(more.get(b.uid)||0)+b.v)}
+    for(const q of here)M.who.get(q.uid).paid=1;await this.pass();for(const q of here){const w=M.who.get(q.uid);/* somebody who only stood about, or who used staff tools, earns nothing */const solo=this.P.size<2;if(q.norew||!q.own&&!solo&&(w.path<IDLE.path&&team>1||now-w.at<T*IDLE.share&&now-w.at<6e4)){this.send(q,{k:'pay',none:q.norew?'staff':'idle'});continue}const o=await this.reg.settle(q.uid,M.id+':'+q.uid.slice(0,8),{n:M.n,hard:M.hard,esc:!!w.out,loot:w.carry,safe:w.safe,bags:w.bags,revives:w.rev,caught:w.caught,full,team,mimic:w.mimic,dark:Math.min(w.dark,(now-w.at)/1000),kinds:w.kinds});if(o)this.send(q,{k:'pay',o})}for(const [u,v] of more)this.reg.settle(u,M.id+':bag:'+u.slice(0,8),{n:M.n,hard:0,esc:false,loot:0,safe:v,bags:0,revives:0,caught:1,kinds:{}})?.catch?.(()=>{});this.lvAt=now;this.all({k:'done',n:this.lv})}
+  // a finished level opens the next one for everybody who was there
+  async pass(){const nx=Math.min(DONE,this.lv+1);for(const q of [...this.P.values()])if(q.top<nx&&q.top===this.lv&&!q.norew){q.top=nx;q.tok=await this.signer.make(q.uid,nx);this.send(q,{k:'tok',tok:q.tok,top:nx})}}
+  begin(n,sd,sp=null){const now=Date.now();if(this.M)clearTimeout(this.M.timer);this.lv=n;/* the last bit of the map number is the mode: the server writes it, whatever the host sends */this.sd=((sd&~1)|(this.hard&&n>=0?1:0))>>>0;this.sp=sp;this.lvAt=now;{const hard=this.hard&&n>=0,o=this.M;if(o&&!o.shut)/* left without finishing: what is in the pouches is lost the way it is when somebody is caught */for(const q of this.P.values()){const w=o.who.get(q.uid);if(w&&!w.paid&&(w.carry||w.safe)){w.paid=1;this.reg.settle?.(q.uid,o.id+':'+q.uid.slice(0,8),{n:o.n,hard:o.hard,esc:false,loot:w.carry,safe:w.safe,bags:0,revives:w.rev,caught:w.caught,kinds:w.kinds})?.then?.(x=>x&&this.send(q,{k:'pay',o:x})).catch?.(()=>{})}}this.M=n>=0?{id:this.code+'-'+now.toString(36)+Math.random().toString(36).slice(2,6),n,hard,plan:lootPlan(n,this.sd),got:new Set(),bags:new Map(),nb:0,who:new Map(),at:null,exit:null,open:0,first:0}:null;if(this.M)for(const q of this.P.values())this.M.who.set(q.uid,{at:now,carry:0,safe:0,caught:0,bags:0,rev:0,path:0,dark:0,kinds:{},n:q.n})}this.moon=false;this.w={};this.items.clear();this.at=null;for(const q of this.P.values()){if(q.spec==null)q.norew=0;q.ok=null;q.air=null;q.hp=0;q.inv=now+6000;q.grace=now+12000;q.last=null;q.pose=null;q.downAt=0}this.all({k:'lv',n,sd:this.sd});this.onChange()}
   // everything the owner panel can do to other people happens here, and only for a connection whose owner pass was checked
   async owner(p,d){const now=Date.now(),t=this.P.get(d.slot|0),on=t&&t!==p&&!t.own;const say=DEEDS[d.c];if(say)this.reg.log('In lobby '+this.code+': '+say,d.slot==null?'':t&&t!==p?t.n:d.slot===-1?'everybody':'',d.c==='say'?cleanSay(d.t):d.c==='lv'?'level '+(d.n|0):d.c==='world'||d.c==='fx'?String(d.key).slice(0,8)+' '+(d.v|0):d.c==='tr'?String(d.t).slice(0,12):'');switch(d.c){
     // m: minutes, 0 for good. Lobby bans, game bans and mutes are kept with the account, not here
@@ -183,11 +210,19 @@ export class Room{
       if(!isHost)return this.flag(p,'fake host',4);const n=d.n|0;if(n<-2||n>LAST)return;const sp=Array.isArray(d.sp)&&d.sp.length===3&&d.sp.every(Number.isFinite)?d.sp:null;
       if(n!==-1){const low=Math.min(...[...this.P.values()].map(q=>q.own?DONE:q.top));if((n===-2?DONE:n)>low)return this.send(p,{k:'locked',n,low})}
       return this.begin(n,d.sd,sp)}
-    case'sp':if(isHost&&Array.isArray(d.v)&&d.v.length===3&&d.v.every(Number.isFinite))this.sp=d.v;return;
-    case'done':{ // the host reports a level finished: everyone in the room earns the next one
-      if(!isHost)return this.flag(p,'fake host',4);if(this.lv<0||now-this.lvAt<12000)return;const nx=Math.min(DONE,this.lv+1);if(now-this.lvAt<40000){const h=this.P.get(this.host);if(h&&!h.own)this.tellStaff(h,'finished a level too fast',now-this.lvAt<22000?8:4,1)}for(const q of [...this.P.values()])if(q.top<nx&&q.top===this.lv&&!q.norew){q.top=nx;q.tok=await this.signer.make(q.uid,nx);this.send(q,{k:'tok',tok:q.tok,top:nx})}this.lvAt=now;return this.all({k:'done',n:this.lv})}
+    case'sp':if(isHost&&Array.isArray(d.v)&&d.v.length===3&&d.v.every(Number.isFinite)){this.sp=d.v;if(this.M&&Array.isArray(d.x)&&d.x.length===3&&d.x.every(Number.isFinite))this.M.exit=d.x}return;
+    // where the loot lies on the host's map; the list itself is the server's own
+    case'lp':if(isHost&&this.M&&Array.isArray(d.v)&&d.v.length<=60)this.M.at=d.v.map(x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite)?x:null);return;
+    case'loot':return this.loot(p,d);case'bag':return this.bag(p,d);case'out':return this.out(p,d);
+    // a hand on a hurt teammate's shoulder: they are well again, and that is worth something
+    case'help':{const q=this.P.get(d.to|0),w=this.M?.who.get(p.uid);if(!q||q===p||!w||q.hp!==1||p.hp===2||!p.pose||!q.pose||now-(p.lh||0)<4000||Math.hypot(p.pose[4]-q.pose[4],p.pose[5]-q.pose[5],p.pose[6]-q.pose[6])>2.6)return;p.lh=now;q.hp=0;q.inv=Math.max(q.inv,now+1500);w.rev++;this.all({k:'hp',slot:q.slot,v:0,by:p.slot});return}
+    case'open':if(isHost&&this.M&&now-this.lvAt>8000){this.M.open=1;}return;
+    case'hunt':{const t=isHost&&this.P.get(d.slot|0),w=t&&this.M?.who.get(t.uid);if(w)w.mimic=1;return}
+    case'st':{const w=this.M?.who.get(p.uid);if(w){if(Number.isFinite(d.dark))w.dark=Math.max(w.dark,Math.min(3600,Math.max(0,d.dark)));if(this.P.size<2&&Number.isFinite(d.path))w.path=Math.max(w.path,Math.min(d.path,(now-w.at)/1000*9))}return}
+    case'done':{ // the host reports a level finished: everybody in the lobby goes through the door together
+      if(!isHost)return this.flag(p,'fake host',4);if(this.lv<0||now-this.lvAt<12000)return;if(now-this.lvAt<40000&&!p.own)this.tellStaff(p,'finished a level too fast',now-this.lvAt<22000?8:4,1);const M=this.M;if(!M)return;M.open=1;for(const q of this.P.values()){const w=M.who.get(q.uid);if(w&&!w.out)w.out=now}return this.close(M)}
     case'hit':{ // wounds are kept here, not on the player's own machine
-      if(!isHost)return this.flag(p,'fake host',4);const t=this.P.get(d.to|0);if(!t||t.fx.god||now<t.inv||now<t.grace-9000)return;t.inv=now+3000;if(t.hp===0){t.hp=1;this.all({k:'hp',slot:t.slot,v:1,m:d.m|0})}else{t.hp=0;t.inv=now+7000;t.downAt=now;t.grace=now+6500;this.all({k:'hp',slot:t.slot,v:2,m:d.m|0})}return}
+      if(!isHost)return this.flag(p,'fake host',4);const t=this.P.get(d.to|0);if(!t||t.fx.god||now<t.inv||now<t.grace-9000)return;t.inv=now+3000;if(t.hp===0){t.hp=1;this.all({k:'hp',slot:t.slot,v:1,m:d.m|0})}else{t.hp=0;t.inv=now+7000;t.downAt=now;t.grace=now+6500;this.all({k:'hp',slot:t.slot,v:2,m:d.m|0});this.spill(t)}return}
     // where the host's level has put the bottles: nobody picks one up from across the room
     case'ip':if(isHost&&Array.isArray(d.v)&&d.v.length<=12)this.at=d.v.map(x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite)?x:null);return;
     case'it':{const i=d.i|0;if(i<0||i>11||this.items.has(i)||!p.pose)return;{const a=this.at?.[i];if(a&&Math.hypot(a[0]-p.pose[4],a[1]-p.pose[5],a[2]-p.pose[6])>4.5)return this.flag(p,'picked up from far away',5)}this.items.add(i);p.hp=0;this.all({k:'it',i,slot:p.slot});return this.all({k:'hp',slot:p.slot,v:0})}
@@ -214,7 +249,7 @@ export class Room{
     if(L){if(f[0]<=L[0])return false;const dt=Math.max(.012,Math.min(1.5,f[1]-L[1])),dx=h[0]-L[4],dy=h[1]-L[5],dz=h[2]-L[6],g=Math.hypot(dx,dz);if(ok){if(g>4.5&&!atSpawn)this.flag(p,'teleport',4)}else{if(g>LIM.tele+LIM.speed*dt){if(!atSpawn){this.flag(p,'teleport',4);p.last=f;this.undo(p);return false}}else{const a=p.score;if(g>LIM.speed*dt+.38)this.flag(p,'speed',.9);if(dy>LIM.rise*dt+.38)this.flag(p,'super jump',.9);if(p.score>a&&p.score>3)this.undo(p);else if(p.score<=a)p.ok=h;
       /* flying: staying up without coming down and without anything to hold on to cannot be seen from here, but never falling for a long time while moving up and about can */const A=p.air??={y:h[1],t:now,up:0};if(dy>.02)A.up+=dy;if(dy<-.05||g<.02*dt){A.up=Math.max(0,A.up-Math.abs(dy)*2-dt*.5)}if(A.up>16){A.up=6;this.flag(p,'flying',2.6)}}}}
     if(p.downAt&&now-p.downAt>5500&&this.lv>=0){if(!atSpawn&&now-p.downAt<9000&&L&&!p.back)this.flag(p,'god mode',5);if(atSpawn)p.back=1;if(now-p.downAt>9000){p.downAt=0;p.back=0}}else if(p.downAt&&atSpawn)p.back=1;
-    {const T=p.tr[p.tr.length-1];if(!T||now-T[0]>190){p.tr.push([now,+h[0].toFixed(2),+h[1].toFixed(2),+h[2].toFixed(2)]);if(p.tr.length>50)p.tr.shift()}}p.last=f;p.pose=f;return true}
+    {const T=p.tr[p.tr.length-1];if(!T||now-T[0]>190){{const w=this.M?.who.get(p.uid);if(w&&T&&now-T[0]<1500)w.path+=Math.min(4,Math.hypot(h[0]-T[1],h[2]-T[3]))}p.tr.push([now,+h[0].toFixed(2),+h[1].toFixed(2),+h[2].toFixed(2)]);if(p.tr.length>50)p.tr.shift()}}p.last=f;p.pose=f;return true}
 }
 function pack(slot,a){let n=0;for(const [,b] of a)n+=4+b.length;const u=new Uint8Array(n);let o=0;for(const [t,b] of a){u[o]=t;u[o+1]=slot;u[o+2]=b.length&255;u[o+3]=b.length>>8;u.set(b,o+4);o+=4+b.length}return u}
 export class Directory{constructor(){this.m=new Map()}all(){const t=Date.now();for(const [k,v] of this.m)if(t-v.at>100000)this.m.delete(k);return[...this.m.values()].sort((a,b)=>b.players-a.players)}put(i){const t=Date.now(),h=this.h??=new Map();let r=h.get(i.code);if(!r){if(h.size>3000)h.clear();h.set(i.code,r=new Map())}for(const p of i.l||[])r.set(p.uid,t);for(const [u,x] of r)if(t-x>9e5)r.delete(u);if(!i.players)this.m.delete(i.code);else this.m.set(i.code,{...i,at:t})}
@@ -224,4 +259,4 @@ export const okCode=c=>/^[A-Z0-9]{1,10}$/.test(c);
 export const okOrigin=(o,list)=>{if(!o)return false;try{const h=new URL(o);return h.hostname==='localhost'||h.hostname==='127.0.0.1'||String(list||'').split(',').map(s=>s.trim()).filter(Boolean).includes(h.origin)}catch{return false}};
 
 // the questions a game may ask about its own account, and the owner about everybody
-export async function ask(reg,path,d,net=''){if(!d||typeof d!=='object')return{error:'bad'};switch(path){case'/owner':return reg.claim(d.id,d.code,d.tok,net);case'/account':return reg.account(d.id,d.own,net);case'/terms':return reg.agree(d.id,d);case'/redeem':return reg.redeem(d.id,d.code,d.n,net);case'/progress':return reg.progress(d.id,d.tok,d.level,d.own);case'/admin':return reg.admin(d.id,d.own,d);case'/staff':return typeof d.id==='string'&&d.id.length>=20&&d.id.length<=80?reg.staff.ask(d.id,d,net):{error:'no'}}return null}
+export async function ask(reg,path,d,net=''){if(!d||typeof d!=='object')return{error:'bad'};switch(path){case'/owner':return reg.claim(d.id,d.code,d.tok,net);case'/account':return reg.account(d.id,d.own,net);case'/terms':return reg.agree(d.id,d);case'/redeem':return reg.redeem(d.id,d.code,d.n,net);case'/progress':return reg.progress(d.id,d.tok,d.level,d.own);case'/admin':return reg.admin(d.id,d.own,d);case'/staff':return typeof d.id==='string'&&d.id.length>=20&&d.id.length<=80?reg.staff.ask(d.id,d,net):{error:'no'};case'/bank':return reg.shop(d.id,d)}return null}
