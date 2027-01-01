@@ -42,6 +42,8 @@ export const CAST=[
 // how long a mimic takes to change from one of you into itself, in seconds: it stands still all that time
 export const CHANGE=1.9;
 export const MIMIC=['stalker','Mimic','mimic',{}];
+// one or two people draw everything that hunts there: they are left alone for longer
+export const few=n=>n<2?3:n<3?1.9:n<4?1.3:1;
 export const TOP=6.3;
 export const GRACE=60,      // seconds before any mimic may show itself
   CHASERS=2,                // how many may run after the same player at once
