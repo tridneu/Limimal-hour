@@ -20,3 +20,5 @@
 
 - **Pocket TTS** by Kyutai, model weights under CC BY 4.0, https://huggingface.co/kyutai/pocket-tts. ONNX export by KevinAHM, int8 packaging by the sherpa-onnx project (Apache-2.0). Changes made here: the encoder was quantised further, the memory length of the language model was made adjustable, and the text part was replaced by a fixed list of lines. Licence text in `assets/voice/LICENSE`.
 - **ONNX Runtime Web** by Microsoft, MIT, in `vendor/ort`.
+
+The player's hazmat suit was made by the owner of this game (Meshy, image to 3D). Skeleton, weights, lighter versions and cuffs: tools/player_mesh.py.

@@ -37,7 +37,7 @@ export class World{
     if(o.t===2){const a=o.hx,b=o.hy,k0=Math.sqrt((x*x+z*z)/(a*a)+y*y/(b*b))||1e-6,k1=Math.sqrt((x*x+z*z)/(a*a*a*a)+y*y/(b*b*b*b))||1e-6;const m=k1;N[0]=x/(a*a)/m;N[1]=y/(b*b)/m;N[2]=z/(a*a)/m;return k0*(k0-1)/k1}
     if(o.t===3){const c=o.c,k=o.k,inn=Math.abs(x)<o.hx&&Math.abs(y)<o.hy&&Math.abs(z)<o.hz,L=inn?Math.max(lim,Math.min(o.hx,o.hy,o.hz)+.05):lim,d=o.G.closest(x/k+c[0],y/k+c[1],z/k+c[2],L/k)*k;N[0]=near.x;N[1]=near.y;N[2]=near.z;return d}
     {const Y=y*o.hx/o.hy,l=Math.sqrt(x*x+Y*Y+z*z)||1e-6,u=(Math.atan2(z,x)/6.283185+1)%1*16,v=Math.acos(Y/l)/3.14159265*8,i=u|0,j=Math.min(7,v|0),p=u-i,q=v-j,f=o.f,i2=(i+1)%16,R=o.hx*((f[j*16+i]*(1-p)+f[j*16+i2]*p)*(1-q)+(f[j*16+16+i]*(1-p)+f[j*16+16+i2]*p)*q),k=R/o.hx,a=o.hx*k,b=o.hy*k,k0=Math.sqrt((x*x+z*z)/(a*a)+y*y/(b*b))||1e-6,k1=Math.sqrt((x*x+z*z)/(a*a*a*a)+y*y/(b*b*b*b))||1e-6;N[0]=x/(a*a)/k1;N[1]=y/(b*b)/k1;N[2]=z/(a*a)/k1;return k0*(k0-1)/k1*.94}}
-  _try(o,px,py,pz,h){const dx=px-o.x,dy=py-o.y,dz=pz-o.z;if(Math.abs(dy)>o.ey+h.d||Math.abs(dx)>o.ex+h.d||Math.abs(dz)>o.ez+h.d)return;const r=o.r,N=L3;let x=dx,y=dy,z=dz;if(r){x=r[0]*dx+r[1]*dy+r[2]*dz;y=r[3]*dx+r[4]*dy+r[5]*dz;z=r[6]*dx+r[7]*dy+r[8]*dz}const d=this._d(o,x,y,z,h.d);if(d>=h.d)return;h.d=d;h.s=o.s;h.o=o;const a=N[0],b=N[1],c=N[2];if(r){h.nx=r[0]*a+r[3]*b+r[6]*c;h.ny=r[1]*a+r[4]*b+r[7]*c;h.nz=r[2]*a+r[5]*b+r[8]*c}else{h.nx=a;h.ny=b;h.nz=c}}
+  _try(o,px,py,pz,h){const dx=px-o.x,dy=py-o.y,dz=pz-o.z;const ay=Math.abs(dy)-o.ey;if(ay>h.d)return;const ax=Math.abs(dx)-o.ex;if(ax>h.d)return;const az=Math.abs(dz)-o.ez;if(az>h.d)return;if(h.d>0&&(ax>0?ax*ax:0)+(ay>0?ay*ay:0)+(az>0?az*az:0)>h.d*h.d)return;const r=o.r,N=L3;let x=dx,y=dy,z=dz;if(r){x=r[0]*dx+r[1]*dy+r[2]*dz;y=r[3]*dx+r[4]*dy+r[5]*dz;z=r[6]*dx+r[7]*dy+r[8]*dz}const d=this._d(o,x,y,z,h.d);if(d>=h.d)return;h.d=d;h.s=o.s;h.o=o;const a=N[0],b=N[1],c=N[2];if(r){h.nx=r[0]*a+r[3]*b+r[6]*c;h.ny=r[1]*a+r[4]*b+r[7]*c;h.nz=r[2]*a+r[5]*b+r[8]*c}else{h.nx=a;h.ny=b;h.nz=c}}
   closest(px,py,pz){const h=this.hit;h.d=MARGIN;h.nx=0;h.ny=1;h.nz=0;h.s=0;h.o=null;const L=this.cells[this._cell(px)*this.n+this._cell(pz)];
     if(L)for(let i=0;i<L.length;i++)this._try(L[i],px,py,pz,h);
     // living things: upright or lying capsules that move, see main.js
@@ -47,7 +47,8 @@ export class World{
     if(this.ceil){const f=this.ceil.f,y=f(px,pz),e=.12,gx=(f(px+e,pz)-f(px-e,pz))/(2*e),gz=(f(px,pz+e)-f(px,pz-e))/(2*e),m=1/Math.sqrt(1+gx*gx+gz*gz),d=(y-py)*m;if(d<h.d){h.d=d;h.s=this.ceil.s;h.nx=gx*m;h.ny=-m;h.nz=gz*m;h.o=null}}
     return h}
   // Sphere cast by conservative advancement. Returns travel distance or -1 when nothing was hit; normal is left in this.hit
-  cast(ox,oy,oz,dx,dy,dz,len,r){let t=0;for(let i=0;i<96;i++){const h=this.closest(ox+dx*t,oy+dy*t,oz+dz*t),d=h.d-r;if(d<.0015){if(h.nx*dx+h.ny*dy+h.nz*dz<0||t===0&&d<-.004)return t;t+=.01;if(t>len)return-1;continue}t+=d;if(t>=len)return-1}return-1}
+  // a ball of radius r moved along a line: how far until it touches. Skimming along a wall it still moves on a tenth of its size
+  cast(ox,oy,oz,dx,dy,dz,len,r){let t=0;const m=r*.1;for(let i=0;i<220;i++){const h=this.closest(ox+dx*t,oy+dy*t,oz+dz*t),d=h.d-r;if(d<.0015){const k=h.nx*dx+h.ny*dy+h.nz*dz;if(k<0||t===0&&d<-.004)return d<-.0005&&t>0?Math.max(0,t+Math.max(-m,d/Math.max(.2,-k))):t;t+=.01;if(t>len)return-1;continue}t+=d>m?d:m;if(t>=len)return-1}return-1}
   los(a,b,r=.02){const D=this.dyn;this.dyn=NONE;try{const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz);if(l<.01)return true;return this.cast(a.x,a.y,a.z,dx/l,dy/l,dz/l,l,r)<0}finally{this.dyn=D}}
   floorY(x,y,z,max=30){const D=this.dyn;this.dyn=NONE;const t=this.cast(x,y,z,0,-1,0,max,.05);this.dyn=D;return t<0?null:y-t-.05}
 }

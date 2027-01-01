@@ -58,3 +58,7 @@ Backup branch: backup-before-hard-mode
 1 hitboxes exact (1 cm small, 2 cm large) | 2 nothing floats | 3 puzzles: level 0 five levers, level 1 five fuses, 2-10 one extra step | 4 everything loaded at any distance | 5 monsters per level, normal and hard, one settings file | 6 Unknown Presences faster | 7 mimics on every level | 8 blobs with arms | 9 hard mode | 10 frame rate | 11 tests, pictures, report
 ## B. Staff system (attachment a1295939)
 Trial Mod, Mod, Admin: codes, panels, cheat alerts with replay, reports, limits, log, owner STAFF tab
+
+## Done on 1 January
+- Solid shapes follow the drawn mesh: all 782 objects within 1 cm (small) or 2 cm (large), tests/hitboxes.mjs
+- New player: the hazmat suit, 15 finger joints a hand, fingers wrap around what they hold, src/fingers.js, tools/player_mesh.py
