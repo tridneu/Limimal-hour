@@ -109,7 +109,7 @@ export const HUNT={
       const a=Math.atan2(m.ed.x-t.head.x,m.ed.z-t.head.z)||0,gx=t.head.x+Math.sin(a)*4.7,gz=t.head.z+Math.cos(a)*4.7,l=swim(gx,w-2.1,gz,m.sp[1]*this.ks);if(l<2.6&&e&&this.mayAttack(m)){m.busy=1;return g('dark',this.hard?.85:1.1)}return}
     if(!t&&m.sh!=='slide')return g('slide',1.6);
     if(m.sh==='dark'){m.pz=1;m.v=0;const a=Math.atan2(t.head.x-m.p.x,t.head.z-m.p.z);m.yaw+=clamp(turn(a,m.yaw),-2.4*dt,2.4*dt);const l=d2(t.head,m.p);if(l<4.2||l>5.4){const k=clamp(l-4.7,-2.2*dt,2.2*dt);m.p.x+=Math.sin(a)*k;m.p.z+=Math.cos(a)*k}m.p.y+=clamp(w-1.7-m.p.y,-1.5*dt,1.5*dt);if(m.tt<0){m.act=1.2;m.bx=t.head.x;m.bz=t.head.z;m.did=0;return g('burst',1.25)}return}
-    if(m.sh==='burst'){m.pz=2;m.hunt=1;m.v=0;this.lastHunt=this.time;if(!m.did&&m.tt<.73){m.did=1;/* the jaws shut where you were when it came up */for(const p of P)if(Math.hypot(p.head.x-m.bx,p.head.z-m.bz)<1.9&&p.head.y<w+3.4&&m.hitNow==null)m.hitNow=p.id}if(m.tt<0)g('slide',1.8);return}
+    if(m.sh==='burst'){m.pz=2;m.hunt=1;m.v=0;this.lastHunt=this.time;/* up to where your face is, however high the walkway */{const e=t?t.head.y-2.05:w-1.2,y=m.tt>.38?clamp(e,w-1.7,w+1.3):w-1.9;m.p.y+=clamp(y-m.p.y,-4.5*dt,5.5*dt)}if(!m.did&&m.tt<.73){m.did=1;/* the jaws shut where you were when it came up */for(const p of P)if(Math.hypot(p.head.x-m.bx,p.head.z-m.bz)<1.9&&p.head.y<w+3.4&&m.hitNow==null)m.hitNow=p.id}if(m.tt<0)g('slide',1.8);return}
     m.pz=3;m.v=1;m.p.x-=Math.sin(m.yaw)*.9*dt;m.p.z-=Math.cos(m.yaw)*.9*dt;m.p.y+=clamp(w-3.2-m.p.y,-1.4*dt,1.4*dt);if(m.tt<0){m.busy=0;const again=m.wasHit;m.wasHit=0;m.a=Math.atan2(m.p.z,m.p.x);g('round',again?1:(this.hard?4:7))}},
   // ---- Level 7, Eldritch Treant: a dead tree in the water like the others. It is only never where it was
   // 1 something in it turns to you, 2 its arms come loose, 3 it sweeps one of them across the walkway
@@ -117,10 +117,10 @@ export const HUNT={
     const spot=(t,lo,hi)=>{const T=this.track.get(t.id)?.v;let b=null,bs=-1e9;for(let i=0;i<60;i++){const a=this.R()*6.283,r=lo+this.R()*(hi-lo),k=N.near(t.head.x+Math.sin(a)*r,t.head.z+Math.cos(a)*r,this.floor(t.head.y),3);if(k<0||!N.ok(k))continue;const q=N.pos(k,t0);if(q.y>W+2.4)continue;const c=this.R()*6.283,x=q.x+Math.sin(c)*2.9,z=q.z+Math.cos(c)*2.9;if(!free(x,z))continue;const s=(T?(q.x-t.head.x)*T.x*.06+(q.z-t.head.z)*T.z*.06:0)+(.7-Math.min(.7,N.c[k]))*2.2/* a walkway rather than a platform */-Math.hypot(x-m.p.x,z-m.p.z)*.06+this.R();if(s>bs){bs=s;b=new V(x,0,z);b.f=c+Math.PI}}return b};
     if(!m.set_){const a={head:new V(m.p.x,W+1.6,m.p.z),id:-1},q=spot(a,2,18);if(q){m.p.x=q.x;m.p.z=q.z;m.yaw=q.f;m.set_=1}return}
     const t=P.find(p=>p.id===m.tgt);m.tt-=dt;
-    if(m.sh==='tree'){m.busy=0;let c=null,cd=4.7;for(const p of P){const d=d2(p.head,m.p);if(d<cd&&p.head.y<W+4.6&&w.los({x:m.p.x,y:W+2.2,z:m.p.z},p.head,.02)){cd=d;c=p}}if(c&&m.tt<0&&this.mayAttack(m)){m.tgt=c.id;m.busy=1;return g('wake',this.hard?1.4:2)}
+    if(m.sh==='tree'){m.busy=0;let c=null,cd=5.3;for(const p of P){const d=d2(p.head,m.p);if(d<cd&&p.head.y<W+4.6&&w.los({x:m.p.x,y:W+2.2,z:m.p.z},p.head,.02)){cd=d;c=p}}if(c&&m.tt<0&&this.mayAttack(m)){m.tgt=c.id;m.busy=1;return g('wake',this.hard?1.4:2)}
       const eye=this.all.some(p=>{const dx=m.p.x-p.head.x,dz=m.p.z-p.head.z,l=Math.hypot(dx,dz)||1;return l<48&&(l<3||(dx*p.dir.x+dz*p.dir.z)/l/Math.max(.2,Math.hypot(p.dir.x,p.dir.z))>.35)&&(w.los(p.head,{x:m.p.x,y:W+2.4,z:m.p.z},.05)||w.los(p.head,{x:m.p.x,y:W+4,z:m.p.z},.05))});
       if(eye||!n){m.seen_=this.time;return}if(m.go){const dx=m.go.x-m.p.x,dz=m.go.z-m.p.z,l=Math.hypot(dx,dz);if(l<.15){m.yaw=m.go.f;m.go=null;m.tt=1}else{const s=Math.min(l,(this.hard?5:4)*dt),x=m.p.x+dx/l*s,z=m.p.z+dz/l*s;/* wades round whatever stands in the water */if(free(x,z)||m.gt>3){m.p.x=x;m.p.z=z}else{m.gt=(m.gt||0)+dt;const px=-dz/l*s*1.5,pz=dx/l*s*1.5;if(free(m.p.x+px,m.p.z+pz)){m.p.x+=px;m.p.z+=pz}else m.go=null}}}
-      else if((m.gn=(m.gn??3)-dt)<0){m.gn=dn<7?7:2.5+this.R()*4;m.gt=0;m.go=spot(n,dn>20?8:4,dn>20?16:11)}return}
+      else if((m.gn=(m.gn??3)-dt)<0){m.gn=dn<7?6:1.5+this.R()*3;m.gt=0;m.go=spot(n,dn>20?8:4,dn>20?16:11)}return}
     if(!t||m.sh!=='sweep'&&d2(t.head,m.p)>7.5){m.pz=m.sh==='sweep'?3:0;if(m.tt<0||m.sh!=='sweep'){m.busy=0;return g('tree',3)}}
     const f=()=>{if(t)m.yaw+=clamp(turn(Math.atan2(t.head.x-m.p.x,t.head.z-m.p.z),m.yaw),-.55*dt,.55*dt)};
     if(m.sh==='wake'){m.pz=1;f();if(m.tt<0)g('loose',.7);return}
@@ -170,6 +170,8 @@ export const HUNT={
   // ---- Level 10, the Worm: feels every step in the soil. Stand still, or stand on something that is not soil
   // 1 the soil bulges
   soil(p){const g=this.lv.gy?.(p.head.x,p.head.z),f=this.lv.world.floorY(p.head.x,p.head.y,p.head.z,3);return g!=null&&f!=null&&Math.abs(f-g)<.14&&!(this.lv.pads_||[]).some(q=>Math.hypot(p.head.x-q[0],p.head.z-q[1])<q[2]&&q[4])},
+  // the nearest place with room for a neck as thick as a barrel: not half inside a rock or a wall
+  open_(x,z){const w=this.lv.world,g=this.lv.gy;for(let i=0;i<9;i++){let k=0;for(const h of [.5,1.3,2.1]){const c=w.closest(x,g(x,z)+h,z),l=Math.hypot(c.nx,c.nz);if(c.d<.69&&l>.3){x+=c.nx/l*(.72-c.d+.25);z+=c.nz/l*(.72-c.d+.25);k=1}}if(!k)break}return{x,z}},
   b_burrow(m,P,n,dn,dt){const g=this.lv.gy,go=(s,t=0)=>{m.sh=s;m.tt=t},S=this.lv.size-3;m.sh??='roam';m.tt??=0;m.pz=0;m.pitch=0;m.may??=()=>m.st==='strike';
     if(m.st==='strike'){m.t-=dt;const up=m.t>1.5?1-(m.t-1.5)/.6:m.t<.5?m.t/.5:1,s=up*up*(3-2*up);m.p.y=g(m.p.x,m.p.z)+lerp(-2.7,2.15,s);m.hunt=1;m.v=1;m.pitch=-1.4+.35*s;if(m.t<0){m.st='wander';m.cool=4;m.pitch=0;m.goal=null;m.busy=0;const again=m.wasHit;m.wasHit=0;go(again?'come':'leave',again?8:this.hard?6:13)}return}
     m.tt-=dt;const feel=p=>p.ground&&p.vel>(this.hard?.6:.9)&&this.soil(p);let t=P.find(p=>p.id===m.tgt);if(t&&feel(t)){m.ft=this.time;(m.tg??=new V()).copy(t.head)}
@@ -179,7 +181,7 @@ export const HUNT={
     if(!t)return go('leave',2);m.hunt=1;this.lastHunt=this.time;const quiet=this.time-m.ft;
     if(m.sh==='come'){const l=dig(m.tg.x,m.tg.z,m.sp[1]*this.ks*1.15,-1.05);if(quiet>4||m.tt<0){return go('leave',5)}if(l<4.4&&this.mayAttack(m)){m.busy=1;m.ca=Math.atan2(m.p.x-m.tg.x,m.p.z-m.tg.z);m.cs=this.R()<.5?1:-1;return go('circle',this.hard?3.2:4.4)}return}
     if(m.sh==='circle'){m.ca+=m.cs*dt*1.9;dig(m.tg.x+Math.sin(m.ca)*3.5,m.tg.z+Math.cos(m.ca)*3.5,6.5,-1.05);/* stand still long enough and it gives up */if(quiet>2.6)return go('leave',7);if(m.tt<0){const T=this.track.get(t.id)?.v;/* where you will be if you just go on walking */const k=T?Math.min(2.2,6/Math.max(.1,Math.hypot(T.x,T.z))):0;m.bx=m.tg.x+(T?T.x*k:0);m.bz=m.tg.z+(T?T.z*k:0);go('hush',.8)}return}
-    if(m.sh==='hush'){dig(m.bx,m.bz,7,-2.3);if(m.tt<.25)m.v=0;if(m.tt<0){m.p.x=clamp(m.bx,-S,S);m.p.z=clamp(m.bz,-S,S);go('bulge',1)}return}
+    if(m.sh==='hush'){dig(m.bx,m.bz,7,-2.3);if(m.tt<.25)m.v=0;if(m.tt<0){const q=this.open_(clamp(m.bx,-S,S),clamp(m.bz,-S,S));m.p.x=q.x;m.p.z=q.z;go('bulge',1)}return}
     if(m.sh==='bulge'){m.pz=1;m.v=0;m.p.y=g(m.p.x,m.p.z)-2.2;if(m.tt<0){m.st='strike';m.t=2.1;m.cool=-.01}}},
   // ---- Level 10, Thornskull Stag: antlers above the wheat. It stares, it scrapes twice, and then it comes, and it cannot turn
   // 1 stalks low, 2 stares, 3 head down, scraping, 4 gallops, 5 skids, 6 has run into something

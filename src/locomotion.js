@@ -13,7 +13,10 @@ export class Locomotion{
   // or rocking on the spot costs nothing, it just does not build anything up. Stop running and the extra fades within a second or two
   stride(i){const f=this.fs;if((i===f.i||f.pair)&&f.t-f.at<.3)return;/* the same hand brushing along something */const gap=f.t-f.at,x=this.head.x-f.x,z=this.head.z-f.z,l=Math.hypot(x,z);if(gap<.1&&i!==f.i){f.pair=1;f.i=-1;return}
     f.dx=f.dx*.6+x;f.dz=f.dz*.6+z;f.sum=f.sum*.6+l;if(f.i>=0&&i!==f.i&&!f.pair&&gap<1&&l>.3&&Math.hypot(f.dx,f.dz)>f.sum*.6){const effort=clamp((f.pull/Math.max(.03,f.pt)-1.7)/1.9,0,1);this.flow+=clamp(effort-this.flow,-.1,.25);f.good=f.t}f.i=i;f.at=f.t;f.x=this.head.x;f.z=this.head.z;f.pair=0;f.pull=f.pt=0} get armLen(){return PHYS.arm*this.pow.arms}
-  setWorld(w,g=9.81){this.world=w;this.g=g}
+  // home(x,y,z): is this inside the map? Whatever a headset may come up with, nobody stays outside it
+  setWorld(w,g=9.81,home=null){this.world=w;this.g=g;this.home=home;this.out=0;this.safeT=0;this.safe=null}
+  guard(dt){if(!this.home||this.pow.fly||this.pow.ghost)return;const h=this.head;if(this.home(h.x,h.y,h.z)){this.out=0;if((this.safeT-=dt)<0&&this.world.closest(h.x,h.y,h.z).d>PHYS.head*.9){this.safeT=.25;(this.safe??=V()).copy(h)}return}
+    if((this.out+=dt)<.1||!this.safe)return;this.out=0;this.rescued=(this.rescued||0)+1;this.rig.position.add(a.copy(this.safe).sub(h));this.vel.set(0,0,0);this.reset()}
   teleport(p,yaw=0){this.rig.position.set(0,0,0);this.rig.rotation.set(0,yaw,0);this.rig.updateMatrixWorld(true);this.headPos(a);this.rig.position.set(p.x-a.x,p.y-a.y,p.z-a.z);this.vel.set(0,0,0);this.reset()}
   reset(){this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);for(const h of this.hands){this.clampHand(h,h.last);h.prevRaw.copy(h.raw);h.touch=h.was=h.mute=false;h.vis.copy(h.last)}this.hist.length=0;this.lastPos.copy(this.rig.position);this.flow=0;this.fs=this.newStride()}
   headPos(o){return o.setFromMatrixPosition(this.cam.matrixWorld)}
@@ -71,7 +74,7 @@ export class Locomotion{
         if(h.hit&&!h.was&&h.cool<0){h.cool=.09;this.stride(h===this.hands[0]?0:1);this.onTouch?.(h,Math.min(1,h.hv.length()/4))}h.was=h.hit;h.touch=h.hit;h.vis.copy(h.last);
         if(under&&moving&&!h.hit){a.copy(h.hv).sub(this.vel);const l=a.length();if(l>.5&&l<9)this.vel.addScaledVector(a,-dt*.42*Math.min(1,l/2))}}
       if(this.swim)this.vel.clampLength(0,5)}
-    if(this.head.y<w.yMin||!Number.isFinite(this.head.y))this.onFall?.()}
+    this.guard(dt);if(this.head.y<w.yMin||!Number.isFinite(this.head.y))this.onFall?.()}
   // the owner's flight: opt.fly is where to go, as a direction in the world
   fly(dt,opt){a.copy(opt.fly||c.set(0,0,0)).multiplyScalar(6*this.pow.speed);this.vel.lerp(a,1-Math.exp(-dt*8));const n=Math.max(1,Math.ceil(this.vel.length()*dt/.09));for(let i=0;i<n;i++){this.rig.position.addScaledVector(this.vel,dt/n);if(!this.pow.ghost)this.collide(dt/n,opt)}this.grounded=false;this.swim=false;this.rig.updateMatrixWorld(true);this.headPos(this.head);const y=Math.max(this.world.yMin+2,Math.min(120,this.head.y));if(y!==this.head.y){this.rig.position.y+=y-this.head.y;this.rig.updateMatrixWorld(true);this.headPos(this.head)}this.lastHead.copy(this.head);this.lastPos.copy(this.rig.position);this.hist.length=0;if(opt.hands!==false){this.rig.updateMatrixWorld(true);for(const h of this.hands){this.clampHand(h,a);h.last.copy(a).addScaledVector(this.vel,dt);h.vis.copy(h.last);h.prevRaw.copy(h.raw);h.hit=h.was=h.touch=false}}}
   capRun(k){const l=Math.hypot(this.vel.x,this.vel.z);if(l>this.run){const q=1-k+k*this.run/l;this.vel.x*=q;this.vel.z*=q}}

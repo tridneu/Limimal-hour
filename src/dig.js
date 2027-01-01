@@ -44,6 +44,7 @@ export class Dig{
   piece(x,y,z,ry,f,o){const [a,c]=this.p(x,z);return tryPiece(this.b,()=>{this.b.at(a,y,c,this.a(ry));f(this.b);this.b.end()},{keep:this.b.keepOut,...o})}
   prop(n,x,y,z,ry=0,o){return this.piece(x,y,z,ry,b=>P[n](b,b.rng),o)}
   // ---- what the level builder wants to know
+  home(x,y,z){const k=this.k(x,z);if(k<0||this.solid[k])return false;return y>this.f[k]-(this.fl[k]===1?.6:.1)&&y<this.c[k]+(this.sets[this.id[k]]?.c===null?14:.3)}
   open_(x,z){const k=this.k(x,z);return k>=0&&!this.solid[k]&&this.fl[k]!==2}
   // a passage no wider than two metres: nothing is left standing in the middle of it
   slim(i,j){const {N,solid:S}=this,o=(a,e)=>a<1||e<1||a>=N-1||e>=N-1||S[e*N+a]?1:0;const w=(dx,dz)=>{let n=1;for(const s of [1,-1])for(let u=1;u<3&&!o(i+dx*u*s,j+dz*u*s);u++)n++;return n};return Math.min(w(1,0),w(0,1))<3}
@@ -55,8 +56,10 @@ export class Dig{
   // ---- and now as walls, floors and ceilings
   build(){const {b,N,S,f,c,solid,fl,id,sets}=this,ws=this.ws=[],R_=v=>Math.round(v*100)/100;
     // floors and ceilings, as few pieces as possible
-    const G=new Map(),C=new Map();for(let k=0;k<N*N;k++){if(solid[k])continue;if(!fl[k]){const q=R_(f[k])+'|'+id[k];(G.get(q)||G.set(q,new Set()).get(q)).add(k)}const q=R_(c[k])+'|'+id[k];(C.get(q)||C.set(q,new Set()).get(q)).add(k)}
+    const G=new Map(),C=new Map();for(let k=0;k<N*N;k++){if(solid[k])continue;/* under a slope as well: nobody who crawls in below it may find nothing there */if(fl[k]!==2){const q=R_(f[k])+'|'+id[k];(G.get(q)||G.set(q,new Set()).get(q)).add(k)}const q=R_(c[k])+'|'+id[k];(C.get(q)||C.set(q,new Set()).get(q)).add(k)}
     for(const [q,T] of G){const [y,s]=q.split('|').map(Number),M=sets[s]||sets[0];for(const [i,j,w,h] of rects(N,(i,j)=>T.has(j*N+i)))b.box(M.f,this.o+(i+w/2)*S,y-.2,this.o+(j+h/2)*S,w*S,.4,h*S,{skip:['-y','+x','-x','+z','-z'],c:M.fc})}
+    // a pit has a bottom as well, so far down that you only learn about it when you land
+    {const B=new Map();for(let k=0;k<N*N;k++)if(!solid[k]&&fl[k]===2){const q=R_(f[k])+'|'+id[k];(B.get(q)||B.set(q,new Set()).get(q)).add(k)}for(const [q,T] of B){const [y,s]=q.split('|').map(Number),M=sets[s]||sets[0];for(const [i,j,w,h] of rects(N,(i,j)=>T.has(j*N+i)))b.box(M.f,this.o+(i+w/2)*S,y-1,this.o+(j+h/2)*S,w*S+.4,2,h*S+.4,{skip:['-y','+x','-x','+z','-z'],c:[.09,.09,.09]})}}
     for(const [q,T] of C){const [y,s]=q.split('|').map(Number),M=sets[s]||sets[0];if(M.c===null)continue;for(const [i,j,w,h] of rects(N,(i,j)=>T.has(j*N+i)))b.box(M.c||M.w,this.o+(i+w/2)*S,y+.15,this.o+(j+h/2)*S,w*S,.3,h*S,{skip:['+y','+x','-x','+z','-z'],c:M.cc})}
     // walls: every edge between two squares, joined up along straight lines
     const face=(d,l,a,e,y0,y1,s,w)=>{const M=sets[s]||sets[0],[dx,dz]=D[d],len=(e-a)*S,mid=this.o+(a+e)/2*S,at=this.o+l*S,cx=dx?at+dx*W_/2:mid,cz=dx?mid:at+dz*W_/2,sk=dx>0?['+x','-z','+z']:dx<0?['-x','-z','+z']:dz>0?['+z','-x','+x']:['-z','-x','+x'],put=(u,v,c_)=>b.box(M.w,cx,(u+v)/2,cz,dx?W_:len,v-u,dx?len:W_,{skip:[...sk,'-y','+y'],c:c_??M.wc});
@@ -67,7 +70,9 @@ export class Dig{
         for(let t=0;t<=N;t++){const i=dx?l:t,j=dx?t:l,k=j*N+i;if(t===N||solid[k]){flush(t);continue}const X=i+dx,Z=j+dz,q=X<0||Z<0||X>=N||Z>=N?-1:Z*N+X,F=[];let sp=0;if(q<0||solid[q]){F.push([f[k]-(fl[k]?0:.02),c[k]+.02,1]);sp=!fl[k]&&c[k]-f[k]>2.25}else{if(f[q]>f[k]+.01)F.push([f[k]-.02,f[q]-.003-(fl[q]===1?0:0),0]);if(c[q]<c[k]-.01)F.push([c[q]+.003,c[k]+.02,0])}
           const key=F.map(v=>v.join()).join(';')+'|'+id[k]+'|'+sp;if(!F.length){flush(t);continue}if(run&&run.key!==key)flush(t);run??={a:t,at:l+(d===0||d===2?1:0),F,s:id[k],key,spot:sp,y:f[k],h:c[k]-f[k]}}}}
     // slopes and stairs
-    for(const q of this.S_){const M=sets[q.s||0]||sets[0],L=q.l,ri=q.y1-q.y0,ang=Math.atan2(ri,L),H=Math.hypot(L,ri);this.at(q.x,q.y0,q.z,Math.atan2(q.dx,q.dz));if(q.steps){const n=Math.max(1,Math.round(Math.abs(ri)/.19)),e=L/n;for(let i=0;i<n;i++){const h=ri>0?ri*(i+1)/n:ri*i/n;b.box(q.m||M.f,0,h-(q.open?.09:Math.abs(h-Math.min(0,ri))/2+.1),(i+.5)*e,q.w,q.open?.18:Math.abs(h-Math.min(0,ri))+.2,e+.01,{skip:['-y']});b.box(q.nose||'steel',0,h-.018,ri>0?i*e+.012:(i+1)*e-.012,q.w,.036,.03,{nc:2,c:q.noseC??0x8a8a84})}}else b.box(q.m||M.f,0,ri/2-.15/Math.cos(ang),L/2,q.w,.3,H,{rx:-ang,local:1,skip:['-y']});if(q.slopeC){const y=q.h;b.box(M.c||M.w,0,ri/2+y+.12/Math.cos(ang),L/2,q.w,.24,H,{rx:-ang,local:1,skip:['+y']})}this.end()}
+    for(const q of this.S_){const M=sets[q.s||0]||sets[0],L=q.l,ri=q.y1-q.y0,ang=Math.atan2(ri,L),H=Math.hypot(L,ri);this.at(q.x,q.y0,q.z,Math.atan2(q.dx,q.dz));if(q.steps){const n=Math.max(1,Math.round(Math.abs(ri)/.19)),e=L/n;for(let i=0;i<n;i++){const h=ri>0?ri*(i+1)/n:ri*i/n;b.box(q.m||M.f,0,h-(q.open?.09:Math.abs(h-Math.min(0,ri))/2+.1),(i+.5)*e,q.w,q.open?.18:Math.abs(h-Math.min(0,ri))+.2,e+.01,{skip:['-y']});b.box(q.nose||'steel',0,h-.018,ri>0?i*e+.012:(i+1)*e-.012,q.w,.036,.03,{nc:2,c:q.noseC??0x8a8a84})}}else b.box(q.m||M.f,0,ri/2-.15/Math.cos(ang),L/2,q.w,.3,H,{rx:-ang,local:1,skip:['-y']});
+      // the slope stands on something: closed below, all the way along
+      if(!q.steps&&!q.open){const lo=Math.min(0,ri),n=Math.max(1,Math.round(L/.5)),e=L/n;for(let i=0;i<n;i++){const t=Math.min(ri*i/n,ri*(i+1)/n)-.03;if(t-lo<.06)continue;b.box(q.side||M.w,0,(t+lo-.04)/2,(i+.5)*e,q.w-.01,t-lo+.04,e+.002,{skip:['-y','+y']})}}if(q.slopeC){const y=q.h;b.box(M.c||M.w,0,ri/2+y+.12/Math.cos(ang),L/2,q.w,.24,H,{rx:-ang,local:1,skip:['+y']})}this.end()}
     // what everybody else has to know
     b.plan=this;b.w.base=null;b.noBase=1;let top=-99,bot=99;for(let k=0;k<N*N;k++)if(!solid[k]){if(c[k]>top)top=c[k];if(fl[k]!==2&&f[k]<bot)bot=f[k]}b.top=top;b.low=Math.max(bot-.3,-14);b.navTop=(x,z)=>{const k=this.k(x,z);return k<0||solid[k]?bot:c[k]-.22};b.navBottom=bot-.4;b.navOk=(x,z)=>this.open_(x,z);b.tile=22;b.storey=6;return this}
   // bare bulbs on a wire
