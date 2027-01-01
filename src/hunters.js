@@ -57,4 +57,21 @@ export const HUNT={
       if(d>m.far+12)return g('back',.5);return}
     if(m.sh==='back'){m.pz=2;this.still(m,dt);{const u=Math.min(m.sl0||0,dt*1.1);if(u>0){m.sl0-=u;this.slip(m,-Math.cos(m.yaw)*m.side_*u,Math.sin(m.yaw)*m.side_*u)}}if((m.tt-=dt)<0){m.pitch=0;g('away',.3+this.R()*(this.hard?1.5:3))}return}
     if(m.sh==='rush'){m.pz=3;m.hunt=1;m.tt-=dt;m.tgt??=t?.id;if(!t)return g('away');if(this.sees(m,t,SIGHT_,-1)){m.ls.copy(t.head);m.sight=1.1}else m.sight-=dt;this.lastHunt=this.time;const d=m.p.distanceTo(t.head),r=this.steer(m,m.sight>0?t.head:m.ls,(d<4.5&&m.sight>.9?6.6:5.6)*this.ks*(this.hard?1.12:1),dt,.3,.3);if(m.wasHit)m.tt=Math.max(m.tt,3);if(m.tt<0||m.sight<-3.5||r&&m.sight<0){m.busy=0;m.wasHit=0;m.far=13;m.way=null;g('away',4+this.R()*4)}}},
+  // ---- Level 5, the Beast: walks after you. It never runs, and it never stops for long
+  // 1 claws along the wall (m.pitch: which side), 2 leans its head round a corner first, 3 the scraping stops and the horns go down, 4 the swing
+  b_stalk(m,P,n,dn,dt){const g=(s,t=0)=>{m.sh=s;m.tt=t};m.sh??='walk';m.tt??=0;m.hunt=0;m.pz=0;m.may??=()=>m.sh==='swing';const w=this.lv.world,N=this.lv.nav;
+    const t=P.find(p=>p.id===m.tgt&&!(m.lostT>9))||n;if(!t){m.busy=0;return this.wander(m,dt,[])}if(m.tgt!==t.id){m.tgt=t.id;m.lostT=0;(m.ls??=new V()).copy(t.head)}m.ls??=t.head.clone();
+    const see=this.sees(m,t,SIGHT_,-.2),d=m.p.distanceTo(t.head),hid=this.hidden(t);
+    // it smells roughly where you are, every few seconds. Not if you sit still in a room or a cabinet: then it goes to where it last had you, and past it
+    if(see){m.ls.copy(t.head);m.lostT=0;m.sm=4}else{m.lostT=(m.lostT||0)+dt;if((m.sm=(m.sm??0)-dt)<0){m.sm=7;if(!hid&&(t.vel>.4||t.lamp||d>14)){const q=this.pick(t.head,0,Math.min(6,1+d*.2),q=>this.R(),6);if(q){m.ls.copy(q);m.ls.y+=1.3}}}}
+    if(m.sh==='swing'){m.pz=4;m.hunt=1;m.tt-=dt;this.lastHunt=this.time;if(m.wasHit)m.tt=Math.max(m.tt,1);if(m.tt<0){m.busy=0;m.wasHit=0;m.cool=Math.max(m.cool,1.8);return g('walk',2.2)}if(see&&d>1.5)this.steer(m,t.head,3.9*this.ks,dt,.25,.3);else{this.still(m,dt);this.face(m,t.head.x,t.head.z,dt,3)}return}
+    if(m.sh==='hush'){m.pz=3;m.hunt=1;this.still(m,dt);this.face(m,t.head.x,t.head.z,dt,2.2);if((m.tt-=dt)<0){m.cool=-.01;return g('swing',1.5)}return}
+    if(m.sh==='lean'){m.pz=2;this.still(m,dt);m.pitch=m.ls_;if((m.tt-=dt)<0){m.pitch=0;m.lc=5+this.R()*4;g('walk')}return}
+    m.tt-=dt;const near=d<4.3&&see&&Math.abs(t.head.y-1.3-m.p.y)<1.2;if(near&&m.tt<0&&this.mayAttack(m)){m.busy=1;m.pitch=0;return g('hush',.95)}
+    // round a corner its head comes first
+    m.lc=(m.lc??3)-dt;if(m.lc<0&&m.way&&m.wi<m.way.length-1&&d<18&&!see){const a=m.way[m.wi],b=m.way[m.wi+1],l=d2(m.p,a),c=turn(Math.atan2(b.x-a.x,b.z-a.z),Math.atan2(a.x-m.p.x,a.z-m.p.z));if(l<.9&&Math.abs(c)>.8){m.ls_=Math.sign(c);return g('lean',1.7)}}
+    // the wall beside it, if there is one: claws along the paper
+    if((m.wt=(m.wt||0)-dt)<0){m.wt=.18;const s=m.pitch||1;let f=0;for(const k of [s,-s]){const c=w.cast(m.p.x,m.p.y+1.15,m.p.z,Math.cos(m.yaw)*k,0,-Math.sin(m.yaw)*k,1.25,.02);if(c>=0&&c>.2){f=k;break}}m.sd=f}
+    const at=this.steer(m,m.ls,(d>26?2.3:d>13?1.9:1.55)*this.ks*(this.hard?1.18:1),dt,.9,1);if(m.v>.5&&m.sd&&d<30){m.pz=1;m.pitch=m.sd}
+    if(at||m.fail>1){m.fail=0;if(!see&&m.lostT>1.5){/* stands there and listens, then tries the next place */this.still(m,dt);if((m.ll=(m.ll||0)+dt)>2.2){m.ll=0;const q=this.pick(m.p,4,12,q=>this.R()-d2(q,t.head)*.03,10);if(q){m.ls.copy(q);m.ls.y+=1.3;m.sm=5}}}}},
 };

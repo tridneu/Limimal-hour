@@ -15,10 +15,12 @@ export class Locomotion{
     f.dx=f.dx*.6+x;f.dz=f.dz*.6+z;f.sum=f.sum*.6+l;if(f.i>=0&&i!==f.i&&!f.pair&&gap<1&&l>.3&&Math.hypot(f.dx,f.dz)>f.sum*.6){const effort=clamp((f.pull/Math.max(.03,f.pt)-1.7)/1.9,0,1);this.flow+=clamp(effort-this.flow,-.1,.25);f.good=f.t}f.i=i;f.at=f.t;f.x=this.head.x;f.z=this.head.z;f.pair=0;f.pull=f.pt=0} get armLen(){return PHYS.arm*this.pow.arms}
   setWorld(w,g=9.81){this.world=w;this.g=g}
   teleport(p,yaw=0){this.rig.position.set(0,0,0);this.rig.rotation.set(0,yaw,0);this.rig.updateMatrixWorld(true);this.headPos(a);this.rig.position.set(p.x-a.x,p.y-a.y,p.z-a.z);this.vel.set(0,0,0);this.reset()}
-  reset(){this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);for(const h of this.hands){this.clampHand(h,h.last);h.prevRaw.copy(h.raw);h.touch=h.was=false;h.vis.copy(h.last)}this.hist.length=0;this.lastPos.copy(this.rig.position);this.flow=0;this.fs=this.newStride()}
+  reset(){this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);for(const h of this.hands){this.clampHand(h,h.last);h.prevRaw.copy(h.raw);h.touch=h.was=h.mute=false;h.vis.copy(h.last)}this.hist.length=0;this.lastPos.copy(this.rig.position);this.flow=0;this.fs=this.newStride()}
   headPos(o){return o.setFromMatrixPosition(this.cam.matrixWorld)}
   clampHand(h,o){o.copy(h.raw).sub(this.head);const l=o.length();if(l>this.armLen)o.multiplyScalar(this.armLen/l);return o.add(this.head)}
-  turn(ang){this.rig.updateMatrixWorld(true);this.headPos(this.head);up.set(0,1,0);const r=v=>v.sub(this.head).applyAxisAngle(up,ang).add(this.head);r(this.rig.position);this.rig.rotation.y+=ang;for(const h of this.hands){r(h.last);r(h.raw);r(h.prevRaw)}this.vel.applyAxisAngle(up,ang);for(const v of this.hist)v.applyAxisAngle(up,ang);this.rig.updateMatrixWorld(true);this.lastPos.copy(this.rig.position)}
+  // turning only turns you, around your own head: where you are and where you are flying stay exactly as they were. A hand that would
+  // be swung into a wall stops in front of it, so that turning can never push or throw you either
+  turn(ang){this.rig.updateMatrixWorld(true);this.headPos(this.head);up.set(0,1,0);const r=v=>v.sub(this.head).applyAxisAngle(up,ang).add(this.head);r(this.rig.position);this.rig.rotation.y+=ang;for(const h of this.hands){r(h.raw);r(h.prevRaw);r(h.last);d.subVectors(h.last,this.head);const l=d.length(),t=l>.05&&this.world?this.world.cast(this.head.x,this.head.y,this.head.z,d.x/l,d.y/l,d.z/l,l,PHYS.hand*.9):-1;if(t>=0&&t<l-.03&&Math.abs(this.world.hit.ny)<.6){h.last.copy(this.head).addScaledVector(d,Math.max(0,t-.005)/l);h.was=h.touch=false;h.mute=true}h.vis.copy(h.last)}this.rig.updateMatrixWorld(true);this.headPos(a);this.rig.position.add(a.subVectors(this.head,a));this.rig.updateMatrixWorld(true);this.lastPos.copy(this.rig.position);this.lastHead.copy(this.head)}
   // sphere cast with slide; mirrors what a palm on a surface should do
   sweep(from,r,move,out,single){const w=this.world,l=move.length();if(l<1e-6){const h=w.closest(from.x,from.y,from.z);if(h.d<r*1.01){out.copy(from);return true}return false}
     const t=w.cast(from.x,from.y,from.z,move.x/l,move.y/l,move.z/l,l,r*.995);
@@ -42,6 +44,7 @@ export class Locomotion{
     this.rig.updateMatrixWorld(true);this.headPos(this.head);
     const mvs=[e.set(0,0,0).clone(),V()];let cnt=0;
     if(opt.hands!==false)for(let i=0;i<2;i++){const h=this.hands[i];this.clampHand(h,a);h.cur=(h.cur||V()).copy(a);/* how hard this arm pulls, whatever the body makes of it */{const x=h.raw.x-this.head.x,z=h.raw.z-this.head.z,l=Math.hypot(x-h.rx,z-h.rz);if(h.was&&l<.3){this.fs.pull+=l;this.fs.pt+=dt}h.rx=x;h.rz=z}mv.copy(a).sub(h.last);mv.y-=2*9.8*dt*dt;h.hit=false;h.gh=this.ghost?.(a);if(h.gh){h.last.copy(a);h.was=false;continue}
+      /* turned into a wall: this hand rests against it, and pushes again once it has been out in the open */if(h.mute){d.subVectors(a,this.head);const l=d.length(),t=l>.05?w.cast(this.head.x,this.head.y,this.head.z,d.x/l,d.y/l,d.z/l,l,PHYS.hand*.9):-1;h.was=false;if(t>=0&&t<l-.01&&Math.abs(w.hit.ny)<.6){h.last.copy(this.head).addScaledVector(d,Math.max(0,t-.005)/l);h.hit=false;continue}h.mute=false;h.last.copy(a);mv.set(0,-2*9.8*dt*dt,0)}
       if(this.sweep(h.last,PHYS.hand,mv,end,true)){if(h.was)mvs[i].copy(h.last).sub(a);else mvs[i].copy(end).sub(a);h.hit=true;h.n.fromArray(this._n);h.surf=this._s;cnt++;this.vel.set(0,0,0)}}
     const both=this.hands.every(h=>h.hit||h.was);mv.copy(mvs[0]).add(mvs[1]);if(both)mv.multiplyScalar(.5);
     if(!moving)mv.set(0,0,0);
@@ -56,7 +59,7 @@ export class Locomotion{
     if(mv.lengthSq()>0)this.rig.position.add(mv);
     if(gx||gz)for(const h of this.hands)if(h.hit){const q=Math.hypot(gx,gz);if(q>1e-5){const u=w.cast(h.last.x,h.last.y+.01,h.last.z,gx/q,0,gz/q,q,PHYS.hand*.9),m=u<0?1:Math.max(0,u-.005)/q;h.last.x+=gx*m;h.last.z+=gz*m}}
     this.collide(dt,opt);this.rig.updateMatrixWorld(true);this.headPos(this.head);this.lastHead.copy(this.head);
-    if(opt.hands!==false)for(let i=0;i<2;i++){const h=this.hands[i];h.raw.add(mv);this.clampHand(h,h.cur);if(h.gh){h.last.copy(h.cur);h.raw.sub(mv);continue}a.copy(h.cur).sub(h.last);
+    if(opt.hands!==false)for(let i=0;i<2;i++){const h=this.hands[i];h.raw.add(mv);this.clampHand(h,h.cur);if(h.gh){h.last.copy(h.cur);h.raw.sub(mv);continue}if(h.mute){h.last.add(mv);h.raw.sub(mv);continue}a.copy(h.cur).sub(h.last);
       if(this.sweep(h.last,PHYS.hand,a,end,!both)){h.last.copy(end);h.hit=true;h.n.fromArray(this._n);h.surf=this._s}else h.last.copy(h.cur);h.raw.sub(mv)}
     // momentum on release
     const vNow=b.copy(this.rig.position).sub(this.lastPos).divideScalar(dt);this.lastPos.copy(this.rig.position);if(vNow.length()<14*this.pow.speed){const v=vNow.clone();v.dt=dt;this.hist.push(v);let T=0;for(const o of this.hist)T+=o.dt;while(T>PHYS.history&&this.hist.length>3)T-=this.hist.shift().dt}
