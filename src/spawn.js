@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.js';import {FAR} from './nav.js';
 const V=THREE.Vector3,q0=new V();
 // ---- furniture and decoration: tried out on the side, then kept or thrown away whole
-export function tryPiece(b,f,{keep=null,deep=.05,free=0}={}){const w=b.w,M=b.mark(),st=w.stage=[];const tag=w.tag;w.tag='prop';try{f()}finally{w.stage=null;w.tag=tag}
+export function tryPiece(b,f,{keep=null,deep=.05,free=0}={}){const w=b.w,M=b.mark(),st=w.stage=[];const tag=w.tag;w.tag='prop';try{f();b.solidify(M.m.tri)}finally{w.stage=null;w.tag=tag}
   let bad='';const S=b.size-.05;for(const o of st){if(o.x-o.ex<-S||o.x+o.ex>S||o.z-o.ez<-S||o.z+o.ez>S){bad='out of bounds';break}if(b.noGo?.some(g=>o.x+o.ex>g[0]&&o.x-o.ex<g[3]&&o.y+o.ey>g[1]&&o.y-o.ey<g[4]&&o.z+o.ez>g[2]&&o.z-o.ez<g[5])){bad='stairs';break}if(clash(w,o,deep)){bad='overlap';break}if(keep)for(const [x,z,r,y] of keep)if(Math.max(0,Math.abs(o.x-x)-o.ex)<r&&Math.max(0,Math.abs(o.z-z)-o.ez)<r&&(y==null||o.y-o.ey<y+2&&o.y+o.ey>y+.15)){bad='doorway';break}if(bad)break}
   if(bad){b.undo(M);return false}for(const o of st)w._put(o);return true}
 // does this shape reach into something that is already there?
