@@ -28,7 +28,7 @@ Usage resets daily. By the published limits it is enough for very roughly 25 hou
 
 ## Owner code
 
-`owner.js` holds the fingerprint of the owner code, never the code. The code works on two devices and is then used up. To replace it, or to cut off every device that used it, choose a new random code of 16 to 40 capital letters and digits and put its fingerprint there: the first 22 characters of the base64url SHA-256 of `owner:` followed by the code.
+`owner.js` holds the fingerprints of the owner codes, never the codes. Each code makes one account an owner, once. To take the powers away from everybody and start again, put in new fingerprints: for each code of 16 to 40 capital letters and digits, the first 22 characters of the base64url SHA-256 of `owner:` followed by the code.
 
 ## Run it on your own machine
 

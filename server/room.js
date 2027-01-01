@@ -17,12 +17,13 @@ export class Signer{constructor(raw){this.raw=raw;this.k=crypto.subtle.importKey
   // solo progress: one level at a time, and never faster than a person could play
   async advance(uid,tok,level){const c=tok?await this.progress(tok,uid):{top:0,at:0};if(!c)return{error:'bad token'};if(!Number.isInteger(level)||level<0||level>LAST||level>c.top)return{error:'locked'};if(level<c.top)return{tok,top:c.top};if(Date.now()-c.at<12000)return{error:'too fast'};const top=Math.min(DONE,level+1);return{tok:await this.make(uid,top),top}}}
 // Who owns the game, and who is banned from it. store: {get,put,delete,list(prefix) -> Map}
-// The owner's code itself is never written down here, only its fingerprint. It works on two devices and is then used up.
-const DEVICES=2,FOREVER=8e15;
-export class Registry{constructor(store,signer,hash){this.s=store;this.g=signer;this.h=hash||'';this.tries=new Bucket(.5,20)}
-  async claim(id,code,tok){if(typeof id!=='string'||id.length<20||id.length>80||!this.h)return{error:'no'};const uid=await sha(id);if(tok)return await this.isOwner(uid,tok)?{tok}:{error:'no'};if(!this.tries.take())return{error:'slow down'};const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<16||c.length>40||await sha('owner:'+c)!==this.h)return{error:'no'};
-    const k='own:'+this.h,l=await this.s.get(k)||[];if(!l.includes(uid)){if(l.length>=DEVICES)return{error:'used'};l.push(uid);await this.s.put(k,l)}return{tok:await this.g.make(uid,k)}}
-  async isOwner(uid,tok){if(!tok||!this.h)return false;const k='own:'+this.h,c=await this.g.read(tok,uid);return c?.top===k&&(await this.s.get(k)||[]).includes(uid)}
+// The owner's code itself is never written down here, only its fingerprint. Each code works once, for one account.
+const FOREVER=8e15;
+export class Registry{constructor(store,signer,hash){this.s=store;this.g=signer;this.h=[].concat(hash||[]).flatMap(x=>String(x).split(',')).filter(Boolean);this.k='own:'+this.h.map(x=>x.slice(0,6)).join('');this.tries=new Bucket(.5,20)}
+  async claim(id,code,tok){if(typeof id!=='string'||id.length<20||id.length>80||!this.h.length)return{error:'no'};const uid=await sha(id);if(tok)return await this.isOwner(uid,tok)?{tok}:{error:'no'};if(!this.tries.take())return{error:'slow down'};const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<16||c.length>40)return{error:'no'};const f=await sha('owner:'+c);if(!this.h.includes(f))return{error:'no'};const t={tok:await this.g.make(uid,this.k)};
+    // one code, one account, once
+    const by=await this.s.get('once:'+f);if(by&&by!==uid)return{error:'used'};const l=await this.s.get(this.k)||[];if(!by)await this.s.put('once:'+f,uid);if(!l.includes(uid)){l.push(uid);await this.s.put(this.k,l)}return t}
+  async isOwner(uid,tok){if(!tok||!this.h.length)return false;const k=this.k,c=await this.g.read(tok,uid);return c?.top===k&&(await this.s.get(k)||[]).includes(uid)}
   // network fingerprints are scrambled again with the server's private key before they are stored, and expire after a day
   async net(n){return n?await sha(b64(this.g.raw)+n):''}
   async banned(uid,net){const now=Date.now(),b=await this.s.get('ban:'+uid);if(b){if(b.until>now)return true;await this.s.delete('ban:'+uid)}const k='bnet:'+await this.net(net),n=net&&await this.s.get(k);if(n){if(n.until>now)return true;await this.s.delete(k)}return false}
