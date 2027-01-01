@@ -4,7 +4,7 @@ const standalone=/OculusBrowser|Quest|Pico|Wolvic|VIVE/i.test(ua),phone=!standal
 const ui=new UI();if(phone){ui.blocked();throw Error('This game needs a VR headset or a computer.')}
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');const fbs=+(localStorage.getItem('bk_scale')||(standalone?.95:1.1));R.xr.setFramebufferScaleFactor(fbs);document.getElementById('view').append(R.domElement);setAniso(standalone?2:6);setLite(standalone);fxLite(standalone);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0);const rig=new THREE.Group(),cam=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,.035,260);rig.add(cam);scene.add(rig);const loco=new Locomotion(rig,cam),snd=new Sound(),save=new Save();
-import {Door} from './door.js';
+import {Door} from './door.js';import {Impostor} from './impostor.js';import {LINES} from './lines.js';
 const hud=new Hud();cam.add(hud.m);const veil=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:1,side:THREE.BackSide,depthTest:false,depthWrite:false,toneMapped:false}));veil.renderOrder=50;cam.add(veil);let veilTo=0,veilC=0;
 // comfort: the edges of the view close in while you move fast in a headset
 const vig=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{uK:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float uK;void main(){float r=length(u);gl_FragColor=vec4(0.,0.,0.,smoothstep(1.02-uK*.55,1.1-uK*.3,r)*min(1.,uK*1.6));}'}));vig.position.z=-1;vig.renderOrder=49;vig.visible=false;cam.add(vig);
@@ -14,8 +14,9 @@ let lv=null,hub=null,quest=null,brain=null,puppets=[],loading=false,mode='boot',
 const mem=new Memory(),others=new Map(),seedOf=()=>(crypto.getRandomValues(new Uint32Array(1))[0])>>>0,pose=new Float32Array(FIELDS),hands=[0,1].map(()=>({p:new V(),q:new Q(),tip:new V(),grip:0,curl:.25,was:false,inside:new Set(),hold:null,cool:0})),head=new V(),hq=new Q(),fwd=new V(),upv=new V(),t1=new V(),t2=new V(),tq=new Q(),noises=[];
 const myId=()=>net.on?net.slot:0,memKey=s=>s===myId()?-1:s,set=()=>save.d.set,inXR=()=>R.xr.isPresenting,inHub=()=>lv?.n===-1;
 // ---- lobby
-const net=new Net({level:()=>lv,join(p){addPeer(p);hub?.draw();hub?.lift();ui.toast(`${p.name} is here`);snd.play('ui',{vol:.4})},me(p){if(p){const o=others.get(p.slot);o?.setColor(p.color);o?.setName(p.name)}hub?.draw()},
-  leave(p,all,why){mem.forget(p.slot);const o0=others.get(p.slot);if(o0){unmorph(o0);o0.dispose()}others.delete(p.slot);p.voice?.stop();if(!all){hub?.draw();hub?.lift();ui.toast(why?`${p.name} was removed (${why})`:`${p.name} left`,5);if(quest&&net.isHost)quest.dropAll(p.slot)}},
+const net=new Net({level:()=>lv,join(p){addPeer(p);copy.hello();hub?.draw();hub?.lift();ui.toast(`${p.name} is here`);snd.play('ui',{vol:.4})},me(p){if(p){const o=others.get(p.slot);o?.setColor(p.color);o?.setName(p.name)}hub?.draw()},
+  copied(b){if(!inHub())copy.take(b)},
+  leave(p,all,why){mem.forget(p.slot);copy.gone(p.slot);const o0=others.get(p.slot);if(o0){unmorph(o0);o0.dispose()}others.delete(p.slot);p.voice?.stop();if(!all){hub?.draw();hub?.lift();ui.toast(why?`${p.name} was removed (${why})`:`${p.name} left`,5);if(quest&&net.isHost)quest.dropAll(p.slot)}},
   gate(){if(mode==='play'&&GATED&&!door.open){passed=false;enter()}},
   lost(why){wipe();if(/accept|beta access|withdrew/i.test(why||''))this.gate();ui.toast(why||'The connection to the lobby was lost.',7);hud.show('Lobby closed',why||'The connection was lost.',5);if(lv&&!inHub())makeBrain();hub?.draw();hub?.lift()},
   host(h){if(h){ui.toast('You are leading this lobby now.');if(lv&&!inHub()){makeBrain();net.send({k:'sp',v:lv.spawn.toArray()})}}hub?.draw()},
@@ -36,13 +37,13 @@ function send2(n){const seed=seedOf();if(n>LAST)n=OUT;if(net.on)net.send(net.own
   // a lobby server that is older than the game does not know the way out: everybody goes back to the break room instead
   if(n===OUT&&net.on)setTimeout(()=>{if(net.on&&net.isHost&&lv?.n===LAST&&!loading){ui.toast('You got out. Well done.',6);send2(-1)}},5000)}
 const near=(p,q,d)=>p.pose&&t1.set(p.pose[4],p.pose[5],p.pose[6]).distanceTo(q)<d;
-function onEvent(d,p){const host=p.slot===net.host;switch(d.k){
+function onEvent(d,p){const host=p.slot===net.host;if(copy.event(d,p,host))return;switch(d.k){
   case'exit':if(net.isHost&&lv&&!inHub()&&near(p,t2.copy(lv.exit).setY(lv.exit.y+1),3.2))finish();break;
   case'n':if(p.pose&&Number.isFinite(d.l)&&brain)brain.hear(t1.set(p.pose[4],p.pose[5],p.pose[6]),clamp(d.l,0,1));break;
   case'pw':if(host)setPower(d.v?1:0);break;
   case'sel':if(host&&hub&&Number.isInteger(d.n))hub.pick(clamp(d.n,0,LAST),true);break;
   case'sk':if(host&&puppets[d.i]?.dis){puppets[d.i].dis.setName(String(d.n).slice(0,16));puppets[d.i].dis.setColor(/^#[0-9a-f]{6}$/i.test(d.c)?d.c:'#c9b23a');puppets[d.i].who=d.s|0}break;
-  case'sv':if(host)speak(d.i|0,mem.find(memKey(d.s|0),d.j|0,d.l|0,d.h>>>0),d.s|0,clamp(+d.r||1,.5,1.2));break;
+  case'sv':if(host&&d.c!=null)speak(d.i|0,mem.of(memKey(d.s|0)).made.get(d.c|0),d.s|0,clamp(+d.r||1,.5,1.5));else if(host)speak(d.i|0,mem.find(memKey(d.s|0),d.j|0,d.l|0,d.h>>>0),d.s|0,clamp(+d.r||1,.5,1.2));break;
   case'q':if(host&&quest)quest.read(d);break;case'qf':if(host&&quest&&Array.isArray(d.p))quest.sound(String(d.x),d.p,d.f,d.j);break;
   case'qr':if(net.isHost&&quest){net.event(quest.state(),p.slot);puppets.forEach((q,i)=>q.id_&&net.event({k:'sk',i,...q.id_},p.slot))}break;
   case'qa':if(net.isHost&&quest){const t=quest.things[d.j|0];if(!t||t.k==='note')break;const q=Array.isArray(d.p)&&d.p.length===3&&d.p.every(Number.isFinite)?new V(...d.p):null;if(p.own||near(p,t.c===p.slot&&q?q:t.pos,3.4)&&(!q||near(p,q,3.4)))quest.apply(d.j|0,d.a==='take'?'take':d.a==='drop'?'drop':'use',p.slot,q)}break}}
@@ -64,7 +65,7 @@ async function go(n,seed){if(loading){loading.next=[n,seed];return}if(n<0)wipe()
 
 function setMe(o){Object.assign(save.d,o);save.put();me?.setColor(save.d.color);if(net.on)net.send({k:'me',n:save.d.name||'Wanderer',c:save.d.color})}
 function setOpt(k,v){const s=set();if(['music','sfx','voice'].includes(k)){s[k]=clamp(+(s[k]+v*.1).toFixed(2),0,1);snd.setVol(k,s[k])}else s[k]=v;if(k==='muted')snd.setMuted(v);save.put()}
-async function joinLobby(code,o){if(!passed){enter();throw Error('First the terms and the beta code.')}const J=await net.join(code,{id:save.d.id,tok:save.d.tok,own:save.d.own,name:save.d.name||'Wanderer',color:save.d.color},o);for(const p of net.peers.values())addPeer(p);if(save.d.own&&!net.own)dropOwner();if(net.own)sendSelf();ui.toast('You are in lobby '+net.code,5);ui.toast('The mimic can copy your voice here, as the terms say.',6);if(J.lv!==lv?.n)go(J.lv,J.sd);else{W=net.w||{};applyWorld()}}
+async function joinLobby(code,o){if(!passed){enter();throw Error('First the terms and the beta code.')}const J=await net.join(code,{id:save.d.id,tok:save.d.tok,own:save.d.own,name:save.d.name||'Wanderer',color:save.d.color},o);for(const p of net.peers.values())addPeer(p);if(save.d.own&&!net.own)dropOwner();if(net.own)sendSelf();copy.hello();ui.toast('You are in lobby '+net.code,5);ui.toast('The mimic can copy your voice here, as the terms say.',6);if(J.lv!==lv?.n)go(J.lv,J.sd);else{W=net.w||{};applyWorld()}}
 // palms on the floor, heard by whoever is near enough
 function slap(q,p,v){const d=p.distanceTo(head);if(d>24||loading)return;snd.touch(lv.world.closest(p.x,p.y+.05,p.z).s,(q.s.flags&16?.32:.75)*v,p.clone())}
 // once it has dropped the act, it still comes at you on its hands
@@ -75,9 +76,13 @@ function disguise(i){let all=[{n:save.d.name||'Wanderer',c:save.d.color,s:myId()
   // not whoever is standing closest, not somebody another one already is, and rather somebody it has watched and heard a lot
   if(all.length>1){all.sort((a,b)=>a.h.distanceToSquared(at)-b.h.distanceToSquared(at));all=all.slice(1);const free=all.filter(a=>!puppets.some((q,j)=>j!==i&&q.id_&&q.who===a.s));if(free.length)all=free}let k=all[0],b=-1;for(const a of all){const w=(3+Math.min(24,mem.knows(memKey(a.s)))+(voiceOf(a.s)&&mem.talks(memKey(a.s))?12:0))*Math.random();if(w>b){b=w;k=a}}
   const q=puppets[i];q.who=k.s;q.id_={n:k.n,c:k.c,s:k.s};q.dis.setName(k.n);q.dis.setColor(k.c);net.event({k:'sk',i,...q.id_})}
-function speak(i,u,s,r=1){const q=puppets[i];if(q?.mouth&&u&&voiceOf(s)&&!q.mouth.busy){q.mouth.s=s;q.mouth.say(u,r)}}
-// the host decides when a skin-stealer opens its mouth; everybody plays the words from their own memory
-function chatter(dt,P){brain.m.forEach((m,i)=>{const q=puppets[i];if(!q?.chat)return;const k=memKey(q.who);m.pace=mem.pace(k);m.sty=mem.style(k);const w=q.chat.think(dt,m,P,q.mouth.busy);if(!w||!voiceOf(q.who))return;const c=mem.choose(k,w==='rage'?'any':w,q.chat.last);if(!c)return;q.chat.last=c.u;const r=w==='rage'?.62+.1*Math.random():.97+.04*Math.random();speak(i,c.u,q.who,r);net.event({k:'sv',i,s:q.who,j:c.j,l:c.n,h:c.h,r:+r.toFixed(2)})})}
+function speak(i,u,s,r=1){const q=puppets[i];if(q?.mouth&&u&&voiceOf(s)&&!q.mouth.busy){q.mouth.s=s;q.mouth.say(u,r);return true}}
+const copy=new Impostor({net,mem,key:memKey,may:s=>voiceOf(s),standalone,frame:()=>frameMs});
+// the host decides when a skin-stealer opens its mouth, and whether it repeats something real or says something that was never said.
+// Everybody else plays the same words from their own memory
+function chatter(dt,P){const who=new Set();brain.m.forEach((m,i)=>{const q=puppets[i];if(!q?.chat)return;who.add(q.who);const k=memKey(q.who);m.pace=mem.pace(k);m.sty=mem.style(k);const w=q.chat.think(dt,m,P,q.mouth.busy);if(!w||!voiceOf(q.who))return;const slow=w==='rage'?.66+.1*Math.random():.97+.05*Math.random(),made=mem.of(k).made,kind=w==='lure'||w==='rage'?w:'near';
+  if(made.size&&(w==='lure'||Math.random()<(w==='rage'?.6:.3))){const l=q.chat.pick(made,kind,LINES);if(l>=0&&speak(i,made.get(l),q.who,w==='rage'?.8:1)){net.event({k:'sv',i,s:q.who,c:l,r:w==='rage'?.8:1});return}}
+  const c=mem.choose(k,w==='rage'||w==='lure'?'any':w,q.chat.last);if(!c)return;q.chat.last=c.u;speak(i,c.u,q.who,slow);net.event({k:'sv',i,s:q.who,j:c.j,l:c.n,h:c.h,r:+slow.toFixed(2)})});copy.tick(dt,who)}
 // the door works once the level has been put right; whoever steps through takes everyone along
 function finish(){if(lv?.n===OUT&&net.isHost&&!finishing){finishing=true;return send2(-1)}if(!net.isHost||finishing||exitCool>0||!quest?.solved)return;finishing=true;exitCool=5;snd.play('noclip',{vol:.8});if(net.on)return net.send({k:'done'});const n=lv.n;if(save.d.top===n){save.d.top=n+1;save.put();syncProgress()}send2(n+1)}
 let syncing=false;async function syncProgress(){if(!online||syncing)return;syncing=true;try{while(save.d.tokTop<save.d.top){const r=await claim(save.d.id,save.d.tok,save.d.tokTop,save.d.own);if(r.tok){save.d.tok=r.tok;save.d.tokTop=r.top;await save.put()}else if(r.error==='too fast')await new Promise(q=>setTimeout(q,13000));else if(r.error==='bad token'){save.d.tok='';save.d.tokTop=0;await new Promise(q=>setTimeout(q,1500))}else break}}catch{}syncing=false}
@@ -112,7 +117,7 @@ const GATED=online&&!(LOCAL&&!qs.get('server')),door=new Door({ask:(p,d)=>ask(p,
   withdrawn(){passed=false;wipe();set().copy=0;save.put();snd.micOff();if(net.on){net.leave();for(const o of others.values())o.dispose();others.clear()}},
   shut(){const s=R.xr.getSession();if(s)s.end();mode='boot';ui.home();ui.sorry('You must accept the terms to play.')}});scene.add(door.m);let passed=!GATED;
 // every trace of anybody's voice, gone: the pieces, the voice prints and the lines made from them
-function wipe(){for(const k of [...mem.m.keys()])mem.hush(k);for(const p of puppets){p.mouth?.hush();if(p.chat)p.chat.last=null}}
+function wipe(){copy.wipe();for(const k of [...mem.m.keys()])mem.hush(k);for(const p of puppets){p.mouth?.hush();if(p.chat)p.chat.last=null}}
 async function enter(){if(passed&&GATED){const r=await ask('/account',{id:save.d.id,own:save.d.own||undefined}).catch(()=>null);if(r&&!r.need&&!r.ban&&!r.error)return door.a.passed(r)}if(!GATED){passed=true;return snd.mic(said)}passed=false;door.st='wait';const t=performance.now();while(!loco.grounded&&performance.now()-t<4000)await new Promise(r=>setTimeout(r,80));loco.frozen=true;loco.vel.set(0,0,0);door.place(head,fwd);await door.start()}
 // pointing: a fingertip on a screen, or a beam from a hand whose trigger is the click
 const beams=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.0016,.0016,1,6),new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.75,toneMapped:false}));m.geometry.translate(0,.5,0);m.geometry.rotateX(-Math.PI/2);m.visible=false;m.renderOrder=52;scene.add(m);return m});
@@ -196,7 +201,7 @@ function ownerTick(dt){confetti.update(dt);{const n=performance.now(),r=Math.min
   if(nightWas!==pow.night){nightWas=pow.night;const v=pow.night?.34:0;G.uAmbient.value.setRGB(v*.85,v,v*.88)}
   marks.g.visible=!!pow.marks;if(pow.marks&&(markA-=dt)<0){markA=.12;marks.begin();for(const p of net.peers.values()){const o=others.get(p.slot);if(o&&p.pose&&p.pose[2]===lv.n)marks.add(t1.copy(o.head).setY(o.head.y+.42),p.name,p.color,head)}if(!inHub()){for(const p of puppets)if(!(p.s.flags&4))marks.add(t1.copy(p.root.position).setY(p.root.position.y+p.height+.25),p.s.flags&16?p.e[1]+' (hidden)':p.e[1],'#ff4a3a',head);marks.add(t1.copy(lv.exit).setY(lv.exit.y+2.4),'EXIT','#4aff8a',head)}marks.end()}
   way.update(dt,!!pow.way&&!inHub(),lv,head)}
-let last=0,slow=0,seen=0;function frame(ms){const raw=(ms-last)/1000,dt=clamp(raw,.001,.05);last=ms;if(inXR()&&!loading){seen++;if(raw>.0178)slow++;if(seen>900){if(slow>400&&fbs>.65){localStorage.setItem('bk_scale',(fbs-.12).toFixed(2));if(!frame.told){frame.told=1;hud.show('Running slowly','Leave VR and re-enter for a lighter picture.',6)}}seen=slow=0}}if(!document.hidden||inXR())tick(dt);R.render(scene,cam)}
+let last=0,slow=0,seen=0,frameMs=12;function frame(ms){const raw=(ms-last)/1000;if(raw<.25)frameMs+=(raw*1000-frameMs)*.03;const dt=clamp(raw,.001,.05);last=ms;if(inXR()&&!loading){seen++;if(raw>.0178)slow++;if(seen>900){if(slow>400&&fbs>.65){localStorage.setItem('bk_scale',(fbs-.12).toFixed(2));if(!frame.told){frame.told=1;hud.show('Running slowly','Leave VR and re-enter for a lighter picture.',6)}}seen=slow=0}}if(!document.hidden||inXR())tick(dt);R.render(scene,cam)}
 function tick(dt){if(W.slow&&mode==='play')dt*=.42;time+=dt;G.uTime.value=time%3600;veilC-=dt;veil.material.opacity=lerp(veil.material.opacity,Math.max(veilTo,dead>0&&dead<1.2?1:0),Math.min(1,dt*(veilTo?9:2.6)));veil.visible=veil.material.opacity>.01;if(veilC<0&&!dead)veil.material.color.setHex(0);hud.update(dt);if(!inXR())hud.m.visible=false;if(!lv){return}
   const xr=inXR();if(mode==='boot'&&!xr){cam.position.set(0,0,0);rig.position.set(1.6,1.5,3.6);rig.rotation.y=.25+Math.sin(time*.07)*.25;cam.rotation.set(-.08+.02*Math.sin(time*.23),0,.008*Math.sin(time*.3));rig.updateMatrixWorld(true)}
   else if(xr){rig.updateMatrixWorld(true);const h=xrInput(dt);if(pow.fly)flyV.copy(stick).applyQuaternion(tq.setFromRotationMatrix(cam.matrixWorld));loco.step(dt,{hands:h,fly:flyV})}
@@ -262,4 +267,4 @@ addEventListener('resize',()=>{if(inXR())return;cam.aspect=innerWidth/innerHeigh
 await save.init();if(save.restored)setTimeout(()=>ui.toast('Your save file had been changed, so the last good one was restored.',7),1500);R.setAnimationLoop(frame);const xrOK=navigator.xr?await navigator.xr.isSessionSupported('immersive-vr').catch(()=>false):false;
 await go(LOCAL&&qs.get('level')?+qs.get('level'):-1,LOCAL&&qs.get('seed')?+qs.get('seed'):seedOf());ui.ready(xrOK);syncProgress();
 if(save.d.own&&online)ownerPass(save.d.id,{tok:save.d.own}).then(r=>{if(r.error==='no')dropOwner()}).catch(()=>{});
-if(LOCAL)window.__bk={view,mem,said,disguise,speak,panel,door,wipe,pow,redeem,trick,get lv(){return lv},get brain(){return brain},get quest(){return quest},get hub(){return hub},net,loco,rig,cam,R,scene,G,save,get puppets(){return puppets},go,begin,others,snd,head,get mode(){return mode},setYaw(y,p=0){yaw=y;pitch=p},tick,respawn,takeHit,joinLobby,send2,finish,THREE,set lamp(v){lamp=v},get lamp(){return lamp},get hurt(){return hurt},get hands(){return hands},click(){useN=1},get target(){return target},get carry(){return carry},get reading(){return reading},set exitCool(v){exitCool=v}};
+if(LOCAL)window.__bk={view,mem,said,disguise,speak,panel,door,wipe,copy,pow,redeem,trick,get lv(){return lv},get brain(){return brain},get quest(){return quest},get hub(){return hub},net,loco,rig,cam,R,scene,G,save,get puppets(){return puppets},go,begin,others,snd,head,get mode(){return mode},setYaw(y,p=0){yaw=y;pitch=p},tick,respawn,takeHit,joinLobby,send2,finish,THREE,set lamp(v){lamp=v},get lamp(){return lamp},get hurt(){return hurt},get hands(){return hands},click(){useN=1},get target(){return target},get carry(){return carry},get reading(){return reading},set exitCool(v){exitCool=v}};

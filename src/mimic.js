@@ -6,12 +6,12 @@ const V=THREE.Vector3,Q=THREE.Quaternion,UP=new V(0,1,0),STEP=.04,N=54,PACKET=40
 const q=new Q(),q2=new Q(),v=new V(),pick=a=>a[Math.floor(Math.random()*a.length)],mark=u=>{let h=5381;for(const b of u)h=(h*33+b)>>>0;return h};
 export class Memory{
   constructor(){this.m=new Map()}
-  of(k){let a=this.m.get(k);if(!a)this.m.set(k,a={said:[],open:null,move:[],idle:[],wave:[],buf:[],t:0,age:0});return a}
+  of(k){let a=this.m.get(k);if(!a)this.m.set(k,a={said:[],made:new Map(),cnt:0,open:null,move:[],idle:[],wave:[],buf:[],t:0,age:0});return a}
   forget(k){this.m.delete(k)}
-  hush(k){const a=this.m.get(k);if(a){a.said=[];a.open=null}}
+  hush(k){const a=this.m.get(k);if(a){a.said=[];a.open=null;a.made.clear();a.cnt=0}}
   // ---- voice: packets are cut into phrases wherever somebody stops talking
   hear(k,u,now=performance.now()){const a=this.of(k);if(a.open&&now-a.open.at>GAP)this.close(a,true);const o=a.open??={u:[],at:now,peak:0};o.u.push(u);o.at=now;if(o.u.length>=LONG)this.close(a,false)}
-  close(a,gap){const o=a.open;a.open=null;if(gap)o.u.length=Math.max(0,o.u.length-TAIL);if(o.u.length<SHORT||o.peak<.07)return;a.said.push(o.u);if(a.said.length>SAID)a.said.shift()}
+  close(a,gap){const o=a.open;a.open=null;if(gap)o.u.length=Math.max(0,o.u.length-TAIL);if(o.u.length<SHORT||o.peak<.07)return;a.said.push(o.u);a.cnt++;if(a.said.length>SAID)a.said.shift()}
   loud(k,l){const o=this.m.get(k)?.open;if(o&&l>o.peak)o.peak=l}
   tick(now=performance.now()){for(const a of this.m.values())if(a.open&&now-a.open.at>GAP)this.close(a,true)}
   // everybody heard the same words, so the host names a phrase by the fingerprint of one packet in it, or else by how recent it is
@@ -147,10 +147,14 @@ export class Mouth{
 }
 // when to speak: it calls out now and then, and answers a moment after you stop talking
 export class Chatter{
-  constructor(){this.t=3+Math.random()*4;this.ans=0;this.heard=0;this.quiet=0;this.last=null;this.was=true}
-  // returns 'short', 'long', 'rage' or null
+  constructor(){this.calls=0;this.used=new Map();this.t=3+Math.random()*4;this.ans=0;this.heard=0;this.quiet=0;this.last=null;this.was=true}
+  // a made-up line of this kind, the least worn one; none of them more than three times
+  pick(made,kind,L){let b=-1,v=1e9;for(const i of made.keys())if(L[i]?.k===kind){const n=(this.used.get(i)||0)+Math.random()*.5;if(n<v&&n<3){v=n;b=i}}if(b>=0)this.used.set(b,(this.used.get(b)||0)+1);return b}
+  // returns 'lure', 'short', 'long', 'any', 'rage' or null
   think(dt,m,P,busy){let near=1e9,talk=0;for(const p of P){const d=Math.hypot(p.head.x-m.p.x,p.head.z-m.p.z);if(d<near)near=d;if(d<13)talk=Math.max(talk,p.talk||0)}
     if(this.was&&!m.dis){this.was=false;this.t=9;this.ans=0;return'rage'}this.was=!!m.dis;this.t-=dt;if(!m.dis){if(m.hunt&&this.t<0&&near<16&&!busy){this.t=7+Math.random()*6;return'rage'}return null}
+    // round a corner, out of sight: the call that is meant to bring somebody over. A few times, then it gives up
+    if(m.call){if(!this.was2){this.was2=1;this.calls=0;this.t=1+Math.random()*1.5}if(this.t<0&&!busy&&this.calls<4&&near<24&&talk<.14){this.calls++;this.t=6+this.calls*1.5+Math.random()*3;return'lure'}return null}this.was2=0;
     if(talk>.14){this.heard=Math.min(3,this.heard+dt);this.quiet=0;this.ans=0;return null}this.quiet+=dt;if(this.heard>.25&&this.quiet>.3){this.heard=0;if(Math.random()<.8)this.ans=.15+Math.random()*.6}
     if(this.ans>0&&(this.ans-=dt)<=0&&!busy){this.t=Math.max(this.t,6+Math.random()*5);return'short'}if(this.t<0&&near<24&&!busy&&this.quiet>1){this.t=near<9?7+Math.random()*8:9+Math.random()*10;return near>9?'long':'any'}return null}
 }

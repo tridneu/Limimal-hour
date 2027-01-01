@@ -40,3 +40,11 @@ Work happens on the `closed-beta` branch. `main` is the live game and is not tou
 
 ## Headset only (done)
 - No keyboard, mouse or computer play. Leaving VR leaves the lobby and goes back to the break room.
+
+## Accounts, codes, terms (server done, screens done)
+- `server/room.js` Registry: accounts, one-time codes, terms with version and time, bans, mutes, lobby bans, every lobby, action log. `tests/accounts.mjs`.
+- `src/door.js` terms and code screens, `src/terms.js` the text. Raise TERMS in both places when the text changes.
+## Copied voice (done)
+- `src/impostor.js` who and when, `src/voiceworker.js` + `src/voicebox.js` the model, `src/lines.js` the only lines there are.
+- After three phrases and four seconds of speech; 1 to 2 seconds a line on a computer. Wiped at the end of the match, on leaving, and on withdrawing.
+- Not measured on a stand-alone headset: it stops by itself when the picture stutters, and real clips are used instead.
