@@ -17,6 +17,11 @@ There are no menus. You wake up in the break room, where a computer handles your
 
 It is played in VR only: a headset's own browser, or a headset connected to a PC. There is no keyboard, mouse or phone mode.
 
+## Money and things to wear
+Every level holds money: coins, notes, wallets, cash, watches, cash boxes, gold bars and locked briefcases. It is only yours once you are through the door. Whoever is caught keeps half, and the other half lies there in a bag that a teammate can carry out. Getting out, getting out together and never being caught pay extra, and there are tasks for the day and the week.
+
+The shop next to the break room sells things that change how you look and nothing else. Try anything on in front of the mirror, buy it by holding the button for a second, and keep up to five outfits in the locker. Some things are never sold and have to be earned. There is no real money anywhere in the game, and no boxes with surprises.
+
 ## Multiplayer
 
 GitHub Pages can only host files, so lobbies need the small relay in [`server/`](server/README.md). It runs on Cloudflare's free plan. Its address is in `src/config.js`; with that left empty the game is single-player.

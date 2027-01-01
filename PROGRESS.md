@@ -63,3 +63,15 @@ Trial Mod, Mod, Admin: codes, panels, cheat alerts with replay, reports, limits,
 - Solid shapes follow the drawn mesh: all 782 objects within 1 cm (small) or 2 cm (large), tests/hitboxes.mjs
 - New player: the hazmat suit, 15 finger joints a hand, fingers wrap around what they hold, src/fingers.js, tools/player_mesh.py
 - The mimic's true form is the Hollow Stalker. It tears out of the suit in 1.25 s (src/main.js torn, CHANGE in src/rules.js), keeps its bent posture (keep in tools/stalker_joints.json) and runs on the tips of its claws
+- Staff system: server/staff.js, src/staff.js. tests/staff.mjs, tests/cheats.mjs
+- Everything drawn at any distance, all pictures uploaded behind the loading screen
+
+## Money, levels, things to wear, shop (done)
+- `src/economy.js`: every price, reward, drop and XP number, shared by game and server. `server/bank.js`: the ledger. Every reward and purchase has a number and counts once. `tests/bank.mjs` (live server), `tests/economy.mjs` (careers against the targets)
+- `src/loot.js`: placing, models, drawers, cabinets, ducts, chests, briefcase with two locks. `tests/loot.mjs`. `src/pay.js`: the card at the end
+- The way out: the first one through the door starts 25 seconds for the others. Playing alone runs in a lobby of its own (code SOLO...) so that the server can count
+- A broken line: the game goes back by itself, what was carried waits for five minutes
+- `src/wear.js`: 20 things, hanging parts, glass, flames, screens. Models and pictures from exact shapes: `python3 tools/wear.py [name]` (tools/wear.py, tools/wear2.py, tools/wear_bake.py). `tests/wear.html` shows them
+- `src/shop.js`: the room, stands, price cards (buying is a press of one second), locker, outfits, mirror, clerk
+- Owner panel, PEOPLE, MONEY: give, take, history, start afresh, switch a thing off for everybody
+- Hard: the team shares `chances` (src/rules.js); who is caught after that stays behind. All lost: back to the break room

@@ -77,12 +77,12 @@ def face2():
     q=V;T=[]
     for f in F: T.append([f[0],f[1],f[2]]);len(f)==4 and T.append([f[0],f[2],f[3]])
     T=np.array(T);hd=V[:,1].max();ey=V[np.unique(np.where(np.abs(clo).sum(1)>.03)[0])];yc=ey[:,1].mean();zc=ey[:,2].max();lip=V[np.unique(np.where(np.abs(smi).sum(1)>.05)[0])]
-    c=np.array([0,yc-.32,zc-.55]);d=(V-c)/np.array([.8,1.16,1.25]);inn=(L(d)<1)&(V[:,2]>zc-.95);fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]);fn/=np.maximum(L(fn),1e-9)[:,None];T=T[inn[T].all(1)&(fn[:,2]>-.35)]
+    c=np.array([0,yc-.32,zc-.55]);d=(V-c)/np.array([.77,1.16,1.25]);inn=(L(d)<1)&(V[:,2]>zc-.95);fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]);fn/=np.maximum(L(fn),1e-9)[:,None];T=T[inn[T].all(1)&(fn[:,2]>-.02)]
     # the biggest connected sheet only
     import scipy.sparse as sp;from scipy.sparse.csgraph import connected_components as cc
     G=sp.coo_matrix((np.ones(len(T)*3),(np.r_[T[:,0],T[:,1],T[:,2]],np.r_[T[:,1],T[:,2],T[:,0]])),(len(V),len(V)));_,lb=cc(G,False);big=np.bincount(lb[T[:,0]]).argmax();T=T[lb[T[:,0]]==big]
     u,i=np.unique(T,return_inverse=True);T=i.reshape(-1,3);P=V[u];cl=clo[u];sm=smi[u];S=.088;print('face',len(P),len(T),'eyes at',yc,zc)
-    o=np.array([0,yc-.36,zc-.62]);P=(P-o)*S;rim=L((V[u]-c)/np.array([.8,1.16,1.25]));P[:,2]-=.085*np.clip((rim-.72)/.28,0,1)**2;cl=cl*S;sm=sm*S
+    o=np.array([0,yc-.36,zc-.62]);P=(P-o)*S;rim=L((V[u]-c)/np.array([.77,1.16,1.25]));P[:,2]-=.085*np.clip((rim-.72)/.28,0,1)**2;cl=cl*S;sm=sm*S
     # smaller triangles twice, rounded
     def sub(P,T,X):
         E=np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1);e,inv=np.unique(E,axis=0,return_inverse=True);n=len(T);m=len(P)+inv.reshape(3,n).T;A=[np.r_[Q,(Q[e[:,0]]+Q[e[:,1]])/2] for Q in [P]+X];T2=np.r_[np.c_[T[:,0],m[:,0],m[:,2]],np.c_[T[:,1],m[:,1],m[:,0]],np.c_[T[:,2],m[:,2],m[:,1]],np.c_[m[:,0],m[:,1],m[:,2]]];return A[0],T2,A[1:]
