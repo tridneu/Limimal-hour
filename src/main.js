@@ -30,7 +30,9 @@ const said=u=>{net.chunk(3,u);if(set().copy)mem.hear(-1,u)};
 function unmorph(o){o.mw=null;if(o.mp){o.mp.root.removeFromParent();o.mp.mat.dispose();o.mp=null}o.body.root.visible=true}
 function morph(p,o,dt){if(!p.fx.morph){if(o.mp||o.mw)unmorph(o);return}const name=lv.L.e[0]||'skinstealer';if(o.mw!==name){unmorph(o);o.mw=name;loadModel(name).then(H=>{if(o.mw!==name||!o.root.parent)return;const op=lv.L.e[3]||{};o.mp=new Puppet(H,{tint:op.tint,scale:Math.min(1.4,op.scale||1),shells:4});scene.add(o.mp.root)}).catch(()=>{})}const m=o.mp;if(!m)return;o.body.root.visible=false;m.root.visible=o.root.visible;const a=(o._mf??=new V()).set(0,0,-1).applyQuaternion(o.hq);m.root.rotation.y=Math.atan2(a.x,a.z);m.root.position.copy(o.head).setY(lv.world.floorY(o.head.x,o.head.y,o.head.z,2.4)??o.head.y-1);const v=o._v||0;m.update(dt,{speed:v>.3?v:0,hunt:v>2.4,act:(o.curl[0]+o.curl[1])>1.5,near:9})}
 async function addPeer(p){const a=await Avatar.make(p.color,false,p.name);if(net.peers.get(p.slot)!==p||others.has(p.slot))return a.dispose();others.set(p.slot,a);a.setBig(p.fx.big);a.root.visible=false;scene.add(a.root)}
-function send2(n){const seed=seedOf();if(n>LAST)n=OUT;if(net.on)net.send(net.own?{k:'own',c:'lv',n,sd:seed}:{k:'lv',n,sd:seed});else go(n,seed)}
+function send2(n){const seed=seedOf();if(n>LAST)n=OUT;if(net.on)net.send(net.own?{k:'own',c:'lv',n,sd:seed}:{k:'lv',n,sd:seed});else go(n,seed);
+  // a lobby server that is older than the game does not know the way out: everybody goes back to the break room instead
+  if(n===OUT&&net.on)setTimeout(()=>{if(net.on&&net.isHost&&lv?.n===LAST&&!loading){ui.toast('You got out. Well done.',6);send2(-1)}},5000)}
 const near=(p,q,d)=>p.pose&&t1.set(p.pose[4],p.pose[5],p.pose[6]).distanceTo(q)<d;
 function onEvent(d,p){const host=p.slot===net.host;switch(d.k){
   case'exit':if(net.isHost&&lv&&!inHub()&&near(p,t2.copy(lv.exit).setY(lv.exit.y+1),3.2))finish();break;
