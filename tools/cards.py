@@ -59,15 +59,15 @@ def fir():
                 strip(np.stack([x+np.cos(v)*l*np.array((0,.6,1)),y+np.sin(v)*l*np.array((0,.6,1))+l*.10*np.array((0,.3,1))],1),W*np.array((.0011,.0010,.0004)),col*.72,col*1.15,zb+K*(2 if s else 5)+R.uniform(0,3),1,1)
     def way(x,y,a,l,droop,n=14):
         u=np.linspace(0,1,n);return np.stack([x+np.cos(a)*l*u,y+np.sin(a)*l*u+droop*l*u*u],1)
-    M=way(W*.5,W*1.0,-np.pi/2,W*.93,0,24);M[:,0]+=np.sin(np.linspace(0,2.4,24))*W*.012;strip(M,np.linspace(W*.0062,W*.0016,24),(66,48,34),(92,74,44),60,2,.9);N=21
+    M=way(W*.5,W*1.0,-np.pi/2,W*.93,0,24);M[:,0]+=np.sin(np.linspace(0,2.4,24))*W*.012;strip(M,np.linspace(W*.0062,W*.0016,24),(66,48,34),(92,74,44),60,2,.9);N=12
     for i in range(N):
         t=(i+.5)/N;k=t*23;x=np.interp(k,np.arange(24),M[:,0]);y=np.interp(k,np.arange(24),M[:,1]);l=W*(.43*np.sin(np.pi*min(1,.28+t*.72))**.9*(1-.25*t)+.03)
         for s in(-1,1):
-            a=-np.pi/2+s*(1.12-.42*t+R.uniform(-.08,.08));ll=l*R.uniform(.85,1.08);P=way(x,y+R.uniform(-1,1)*W*.008,a,ll,.10);zb=R.uniform(0,40);dark=R.uniform(.82,1.1);c=np.array((54,82,44))*dark;twig(P,W*.0022,zb,W*.020,c)
-            m=int(3+6*ll/(W*.4))
+            a=-np.pi/2+s*(1.12-.42*t+R.uniform(-.08,.08));ll=l*R.uniform(.72,1.16);P=way(x,y+R.uniform(-1,1)*W*.008,a,ll,.10);zb=R.uniform(0,40);dark=R.uniform(.82,1.1);c=np.array((54,82,44))*dark;twig(P,W*.0022,zb,W*.020,c)
+            m=int(2+4*ll/(W*.4))
             for j in range(m):
                 u=(j+1)/(m+1.2);p=P[int(u*13)]
-                for q in(-1,1):twig(way(p[0],p[1],a+q*R.uniform(.55,.8),ll*.40*(1-.55*u)*R.uniform(.8,1.1),.12,8),W*.0014,zb+R.uniform(-12,14),W*.017,c*R.uniform(.9,1.12),1.15)
+                for q in(-1,1):twig(way(p[0],p[1],a+q*R.uniform(.55,.8),ll*.24*(1-.6*u)*R.uniform(.8,1.1),.12,8),W*.0014,zb+R.uniform(-12,14),W*.017,c*R.uniform(.9,1.12),1.15)
     twig(M[19:],W*.0018,70,W*.02,(70,98,52))
 for name,draw in(('wheat',wheat),('fir',fir)):
     if len(sys.argv)>1 and name not in sys.argv[1:]:continue
@@ -79,5 +79,5 @@ for name,draw in(('wheat',wheat),('fir',fir)):
         b=nd.gaussian_filter(np.where(A>0,bg,0),s)/(nd.gaussian_filter(A,s)+1e-3);ao*=1-k*np.clip((b-bg)/(s*1.6),0,1)*(A>0)
     yy=np.linspace(0,1,W)[:,None];C*=(ao*(1.08-.36*np.clip((yy-.45)/.55,0,1)**1.4 if name=='wheat' else 1.+0*yy))[...,None]
     n=nd.gaussian_filter(A,60)+1e-4;bl=np.stack([nd.gaussian_filter(C[...,i]*A,60)/n for i in range(3)],-1);C=C*A[...,None]+bl*(1-A[...,None])
-    c=Image.fromarray(np.dstack([np.clip(C,0,255),A*255]).astype('uint8'),'RGBA').resize((S,S),Image.LANCZOS);aa=np.asarray(c).copy();aa[...,3]=np.clip(aa[...,3].astype(float)*1.35,0,255);Image.fromarray(aa,'RGBA').save(f'{OUT}/lf_{name}_c.webp',quality=92,method=6)
+    c=Image.fromarray(np.dstack([np.clip(C,0,255),A*255]).astype('uint8'),'RGBA').resize((S,S),Image.LANCZOS);aa=np.asarray(c).copy();aa[...,3]=np.clip(aa[...,3].astype(float)*(1.35 if name=='wheat' else 1.05),0,255);Image.fromarray(aa,'RGBA').save(f'{OUT}/lf_{name}_c.webp',quality=92,method=6)
     H=nd.gaussian_filter(np.where(A>0,bg,np.nan_to_num(nd.gaussian_filter(np.where(A>0,bg,0),12)/(nd.gaussian_filter(A,12)+1e-3))),1.6);gx=(np.roll(H,1,1)-np.roll(H,-1,1))/2;gx=np.asarray(Image.fromarray(np.clip(gx,-3,3).astype(np.float32)).resize((S,S),Image.BOX));N=np.dstack([np.clip(.5+gx*.3,0,1),np.full_like(gx,.5),np.full_like(gx,.72)]);Image.fromarray((N*255).astype('uint8')).save(f'{OUT}/lf_{name}_n.webp',quality=88,method=6)

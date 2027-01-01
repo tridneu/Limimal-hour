@@ -1,7 +1,7 @@
 // Every number that decides how hard the game is, for Normal and Hard, in one place.
 // The mode of a match is the last bit of its seed: everybody who knows the map knows the mode, and nobody can change it half way.
 export const isHard=seed=>(seed&1)===1,withMode=(seed,hard)=>((seed&~1)|(hard?1:0))>>>0;
-const CHANCES=[[11,3,9,9,11,7,6,2,4,8,6],[8,1,9,7,6,8,9,1,2,9,6],[3,0,5,0,6,3,4,0,0,5,1],[1,0,3,0,1,2,3,0,0,3,0]];
+const CHANCES=[[11,3,9,9,11,7,6,2,4,8,6],[8,1,9,7,6,8,9,1,2,9,6],[3,0,5,0,5,2,2,0,0,4,1],[1,0,3,0,1,2,3,0,0,3,0]];
 export const MODES={
   normal:{name:'NORMAL',mimics:[1,3,1,1,1,1,1,1,1,1,1],others:1,
     notice:1,      // how far away monsters notice you
@@ -9,7 +9,7 @@ export const MODES={
     presence:1,    // extra speed of the Unknown Presences
     speed:1,       // extra speed of everything else, but never past TOP (what is faster already only gets a twentieth)
     quick:1,       // how sharply they turn and how fast they get going
-    rest:1.4,      // how long they leave you alone after a catch or a long chase, times `rest` below
+    rest:2.3,      // how long they leave you alone after a catch or a long chase, times `rest` below
     leap:0,        // seconds between the leaps a mimic makes once it is close (0: never)
     wind:.42,lunge:1.12, // how long a mimic's arm is on its way, and how much faster it moves meanwhile
     mimicTemper:1, // how quickly a mimic dares to show itself. On Hard also eager: more of that on the levels where little else lives, and pack: how many may have shown themselves at once
