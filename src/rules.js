@@ -28,7 +28,7 @@ export const BIG=6;
 export const seizes=(hard,n,i,team=1)=>!!hard&&i<MODES.hard.mimics[n]&&(team>=BIG||!!MODES.hard.seize[n]);
 export const mode=h=>h?MODES.hard:MODES.normal;
 // walking and running speed of each creature, metres a second. Before 1 January 2027: Unknown Presence 1.1 / 4.5, clump 0 / 4.4
-export const SPEED={stalker:[1.5,5.6],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1,3.2],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};
+export const SPEED={stalker:[1.5,5.6],nightwalker:[1.54,6.75],faceling:[1.15,3.9],duller:[1.2,5.6],wretch:[.7,5],silhouette:[0,4.2],beast5:[1.1,4.2],hound:[1.5,5.4],aranea:[1,4.6],worm:[1.6,4.6],smiler:[.8,4.8],clump:[1.35,6.6],thing7:[2.6,6]};
 // how far off everything that lives here sees you, in metres, as long as nothing is in the way
 export const FAR=60;
 // what lives where besides the mimics: [model, name, behaviour, options, how many in Normal]
@@ -37,9 +37,9 @@ const PRESENCE={range:FAR,stalk:.25,cut:.45,ramp:1,quick:1.6,apart:1,rest:26},CL
 export const CAST=[
   [['nightwalker','Unknown Presence','gaze',PRESENCE,1]],
   [],
-  [['clump','Clump','hunt',CLUMP,1]],
-  [['wretch','Wretch','blind',{},1]],
-  [['duller','Duller','wall',{rest:34},1]],
+  [['clump','Clump','drop',CLUMP,1]],
+  [['wretch','Wretch','listen',{},1]],
+  [['duller','Duller','peek',{rest:34,quick:1.5},1]],
   [['beast5','The Beast of Level 5','hunt',{stalk:.5,cut:.3,lumber:.85},1]],
   [['smiler','Smiler','dark',{rest:28},1]],
   [['thing7','The Thing on Level 7','swim',{},1]],

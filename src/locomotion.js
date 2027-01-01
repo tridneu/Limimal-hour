@@ -3,13 +3,13 @@
 import * as THREE from '../vendor/three.module.js';
 import {clamp} from './util.js';
 const V=()=>new THREE.Vector3();
-export const PHYS=Object.freeze({hand:.05,head:.14,body:.13,chest:.155,bodyDrop:.54,bodyLow:.28,arm:1.4,unstick:1,slip:.03,velLimit:.4,maxJump:6.6,maxRun:7.6,rush:3.4,jumpMul:1.14,glide:1.18,drive:.7,history:.11,maxFall:30,walk:3.9});
+export const PHYS=Object.freeze({hand:.05,head:.14,body:.13,chest:.155,bodyDrop:.54,bodyLow:.28,arm:1.4,unstick:1,slip:.03,velLimit:.4,maxJump:6.6,maxRun:7,rush:.7,jumpMul:1.14,drive:.1,history:.11,maxFall:30,walk:3.9});
 const a=V(),b=V(),c=V(),d=V(),e=V(),mv=V(),end=V(),first=V(),up=V();
 export class Locomotion{
   constructor(rig,cam){this.rig=rig;this.cam=cam;this.vel=V();this.hands=[0,1].map(()=>({raw:V(),last:V(),touch:false,was:false,off:V(),vis:V(),n:V(),surf:0,hv:V(),prevRaw:V(),cool:0}));this.lastHead=V();this.head=V();this.hist=[];this.ht=0;this.g=9.81;this.world=null;this.lastPos=V();this.grounded=false;this.onTouch=null;this.swim=false;this.frozen=false;this.drop=PHYS.bodyDrop;this.still=0;this.pow={fly:0,ghost:0,speed:1,arms:1,jump:1};this.slick=false;this.flow=0;this.fs=this.newStride()}
   get run(){return(PHYS.maxRun+PHYS.rush*this.flow)*this.pow.speed}
   newStride(){return{t:0,i:-1,at:-9,good:-9,x:0,z:0,dx:0,dz:0,sum:0,pair:0,pull:0,pt:0}}
-  // proper running builds speed: one hand after the other, pulling hard, each one landing further along than the last. Hopping with both hands, strolling
+  // proper running builds up a tenth more speed, no more than that: one hand after the other, pulling hard, each one landing further along than the last. Hopping with both hands, strolling
   // or rocking on the spot costs nothing, it just does not build anything up. Stop running and the extra fades within a second or two
   stride(i){const f=this.fs;if((i===f.i||f.pair)&&f.t-f.at<.3)return;/* the same hand brushing along something */const gap=f.t-f.at,x=this.head.x-f.x,z=this.head.z-f.z,l=Math.hypot(x,z);if(gap<.1&&i!==f.i){f.pair=1;f.i=-1;return}
     f.dx=f.dx*.6+x;f.dz=f.dz*.6+z;f.sum=f.sum*.6+l;if(f.i>=0&&i!==f.i&&!f.pair&&gap<1&&l>.3&&Math.hypot(f.dx,f.dz)>f.sum*.6){const effort=clamp((f.pull/Math.max(.03,f.pt)-1.7)/1.9,0,1);this.flow+=clamp(effort-this.flow,-.1,.25);f.good=f.t}f.i=i;f.at=f.t;f.x=this.head.x;f.z=this.head.z;f.pair=0;f.pull=f.pt=0} get armLen(){return PHYS.arm*this.pow.arms}
@@ -60,7 +60,7 @@ export class Locomotion{
       if(this.sweep(h.last,PHYS.hand,a,end,!both)){h.last.copy(end);h.hit=true;h.n.fromArray(this._n);h.surf=this._s}else h.last.copy(h.cur);h.raw.sub(mv)}
     // momentum on release
     const vNow=b.copy(this.rig.position).sub(this.lastPos).divideScalar(dt);this.lastPos.copy(this.rig.position);if(vNow.length()<14*this.pow.speed){const v=vNow.clone();v.dt=dt;this.hist.push(v);let T=0;for(const o of this.hist)T+=o.dt;while(T>PHYS.history&&this.hist.length>3)T-=this.hist.shift().dt}
-    if(opt.hands!==false){const any=this.hands[0].hit||this.hands[1].hit;if(any&&moving){c.set(0,0,0);let T=0;for(const v of this.hist){c.addScaledVector(v,v.dt);T+=v.dt}c.divideScalar(T||1);const l=c.length();if(l>PHYS.velLimit)this.vel.copy(c).multiplyScalar(Math.min(PHYS.jumpMul*(1+.35*(this.pow.speed-1))*this.pow.jump,PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump*(1+.7*this.flow)/l));this.vel.y=Math.min(this.vel.y,PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump);{const k=PHYS.glide;if(l>PHYS.velLimit){this.vel.x*=k;this.vel.z*=k}}this.capRun(1)}
+    if(opt.hands!==false){const any=this.hands[0].hit||this.hands[1].hit;if(any&&moving){c.set(0,0,0);let T=0;for(const v of this.hist){c.addScaledVector(v,v.dt);T+=v.dt}c.divideScalar(T||1);const l=c.length();if(l>PHYS.velLimit)this.vel.copy(c).multiplyScalar(Math.min(PHYS.jumpMul*(1+.35*(this.pow.speed-1))*this.pow.jump,PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump*(1+PHYS.drive*this.flow)/l));this.vel.y=Math.min(this.vel.y,PHYS.maxJump*(1+.3*(this.pow.speed-1))*this.pow.jump);this.capRun(1)}
       for(const h of this.hands){if(h.hit){a.copy(h.cur).sub(h.last);if(a.length()>PHYS.unstick&&w.los(this.head,h.cur,.04)){h.last.copy(h.cur);h.hit=false}}
         h.hv.copy(h.raw).sub(h.prevRaw).divideScalar(dt);h.prevRaw.copy(h.raw);h.cool-=dt;
         if(h.hit&&!h.was&&h.cool<0){h.cool=.09;this.stride(h===this.hands[0]?0:1);this.onTouch?.(h,Math.min(1,h.hv.length()/4))}h.was=h.hit;h.touch=h.hit;h.vis.copy(h.last);

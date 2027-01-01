@@ -27,10 +27,10 @@ export class Beast{
   point(u,f,d1,d2,k=1){const R=this.r,i=R.I[u],j=R.I[f],ch=R.h.bones.findIndex(x=>x[1]===j),od=(ch>=0&&!this.h.ends[f]?R.off[ch]:k0.fromArray(this.h.ends[f]).sub(R.p0[j])).clone().normalize();for(const [z,o,t] of [[i,R.off[j].clone().normalize(),d1],[j,od,d2]]){const w=R.W[z],g=q2.copy(w).clone();a.copy(o).applyQuaternion(g);b.set(...t).normalize();g.premultiply(q0.setFromUnitVectors(a,b));w.slerp(g,k);(this.arms??=new Set()).add(z);R.set[z]=1;R.solve(z+1)}}
   // hair, rags and chains: a line of joints that hangs from its first one, swings late, and lies on the floor where it reaches it
   rope(n,names,o={}){const R=this.r,key=names[0],D=this.ropes??={},sc=this.s,I=names.map(x=>R.I[x]),last=names.at(-1),len=I.map((i,k)=>k<I.length-1?R.off[I[k+1]].length():k0.fromArray(this.h.ends[last]).sub(R.p0[i]).length()),rest=I.map((i,k)=>(k<I.length-1?R.off[I[k+1]].clone():new V().fromArray(this.h.ends[last]).sub(R.p0[i])).normalize());
-    const top=this.W(R.P[I[0]],new V()),par=R.W[R.par[I[0]]],cy=Math.cos(this.yw),sy=Math.sin(this.yw),toW=v=>v.set(v.x*cy+v.z*sy,v.y,-v.x*sy+v.z*cy);let q=D[key];if(!q||q.p[0].distanceTo(top)>2.5*sc){const p=[top.clone()];len.forEach((l,k)=>p.push(p[k].clone().addScaledVector(toW(rest[k].clone().applyQuaternion(par)),l*sc)));q=D[key]={p,o:p.map(v=>v.clone()),t:0}}
+    const top=this.W(R.P[I[0]],new V()),par=R.W[R.par[I[0]]],toW=v=>v.applyQuaternion(this.QR);let q=D[key];if(!q||q.p[0].distanceTo(top)>2.5*sc){const p=[top.clone()];len.forEach((l,k)=>p.push(p[k].clone().addScaledVector(toW(rest[k].clone().applyQuaternion(par)),l*sc)));q=D[key]={p,o:p.map(v=>v.clone()),t:0}}
     q.t=Math.min(q.t+this.x.dt,.05);const h=1/90,from=q.p[0].clone(),N=Math.floor(q.t/h);for(let z=0;z<N;z++){q.t-=h;q.p[0].lerpVectors(from,top,(z+1)/N);for(let k=1;k<q.p.length;k++){const P=q.p[k],O=q.o[k];d.subVectors(P,O).multiplyScalar(o.damp??.985);O.copy(P);P.add(d);P.y-=(o.g??9)*h*h;if(o.wave){const f=o.wave*h*h*k;P.x+=f*S(this.T*2.3+n*1.9-k*.9);P.z+=f*C(this.T*1.9+n*2.7-k*.9)}const want=toW(a.copy(rest[k-1]).applyQuaternion(par)).multiplyScalar(len[k-1]*sc).add(q.p[k-1]);P.lerp(want,(o.stiff??.02)*(1-(k-1)/q.p.length))}
-      for(let j=0;j<3;j++)for(let k=1;k<q.p.length;k++){d.subVectors(q.p[k],q.p[k-1]);const l=d.length()||1e-5;q.p[k].copy(q.p[k-1]).addScaledVector(d,len[k-1]*sc/l);const fl=this.ry+(o.r??.02);if(q.p[k].y<fl){q.p[k].y=fl;q.o[k].lerp(q.p[k],.5)}}}
-    if(!N)q.p[0].copy(top);for(let k=0;k<I.length;k++){const i=I[k];R.W[i].copy(k?R.W[I[k-1]]:par);a.subVectors(q.p[k+1],q.p[k]);d.set(a.x*cy-a.z*sy,a.y,a.x*sy+a.z*cy);aim(R.W[i],rest[k],d.clone());R.set[i]=1}}
+      for(let j=0;j<3;j++)for(let k=1;k<q.p.length;k++){d.subVectors(q.p[k],q.p[k-1]);const l=d.length()||1e-5;q.p[k].copy(q.p[k-1]).addScaledVector(d,len[k-1]*sc/l);const fl=this.ry+(o.r??.02)-(this.flip>.01?99:0);if(q.p[k].y<fl){q.p[k].y=fl;q.o[k].lerp(q.p[k],.5)}}}
+    if(!N)q.p[0].copy(top);for(let k=0;k<I.length;k++){const i=I[k];R.W[i].copy(k?R.W[I[k-1]]:par);a.subVectors(q.p[k+1],q.p[k]);d.copy(a).applyQuaternion(this.QI);aim(R.W[i],rest[k],d.clone());R.set[i]=1}}
   // a long body: every piece turns to where the one before it was pointing a moment ago
   follow(names,len,lim=.5){const Y=this.ys??=names.map(()=>this.yw),v=Math.max(this.sp/this.s,.35);Y[0]=this.yw;const o=[0];for(let i=1;i<names.length;i++){let e=Y[i-1]-Y[i];e=Math.atan2(S(e),C(e));Y[i]+=e*(1-Math.exp(-this.x.dt*v/len));e=Y[i]-Y[i-1];o.push(clamp(Math.atan2(S(e),C(e)),-lim,lim))}return o}
   at3(n,x,y,z,s=1,sy=s){const b=this.r.B[n],o=this.r.off[this.r.I[n]];if(!b)return;b.position.set(o.x+x,o.y+y,o.z+z);b.scale.set(s,sy,s)}
@@ -40,16 +40,16 @@ export class Beast{
     const sp=s.speed||0;this.sp=lerp(this.sp,sp,1-Math.exp(-dt*12));const tow=(x,y,t)=>x+clamp(y-x,-dt/t,dt/t);this.mv=tow(this.mv,sp>.12?1:0,.2);this.hu=tow(this.hu,s.hunt?1:0,.2);this.an+=dt;this.at+=dt;this.ar+=dt;this.cd-=dt;
     if(s.hunt&&!this.wh){if(this.cd<=0){this.an=0;this.cd=6}}if(!s.hunt&&this.wh)this.ar=0;this.wh=s.hunt;if(s.act&&!this.wa)this.at=0;this.wa=s.act;if(s.hold)this.at=Math.min(this.at,D.scare??.44);
     const lk=s.look||[0,0],kl=1-Math.exp(-dt*(this.an<NOTICE?16:s.hunt?8:3));this.lk[0]=lerp(this.lk[0],clamp(lk[0],-1.3,1.3),kl);this.lk[1]=lerp(this.lk[1],clamp(lk[1],-.7,.7),kl);this.tr=lerp(this.tr,clamp(s.turn||0,-4,4),1-Math.exp(-dt*6));
-    const x=this.x={t:this.T,dt,m:ease(this.mv),h:ease(this.hu),sp:this.sp/sc,n:this.an<NOTICE?this.an:9,a:this.at<SWING?this.at:9,r:this.ar<1?this.ar:9,y:this.lk[0],p:this.lk[1],ph:this.ph,near:s.near??9,turn:this.tr};
+    if((s.code||0)!==this.code){this.code=s.code||0;this.ct=0}this.ct=(this.ct||0)+dt;this.arg=lerp(this.arg||0,s.arg||0,1-Math.exp(-dt*9));const x=this.x={arg:s.arg||0,ag:this.arg,code:this.code,ct:this.ct,t:this.T,dt,m:ease(this.mv),h:ease(this.hu),sp:this.sp/sc,n:this.an<NOTICE?this.an:9,a:this.at<SWING?this.at:9,r:this.ar<1?this.ar:9,y:this.lk[0],p:this.lk[1],ph:this.ph,near:s.near??9,turn:this.tr};
     // the wave every creature shares: up to the blow, the blow, and back
     x.up=x.a<9?ease(x.a,0,.3)*(1-into(x.a,WIND-.07,WIND+.03)):0;x.hit=x.a<9?into(x.a,WIND-.07,WIND+.03)*(1-ease(x.a,.78,SWING)):0;x.al=x.n<9?out(x.n,0,.12)*(1-ease(x.n,.72,NOTICE)):0;x.calm=x.r<9?ease(x.r,0,.3)*(1-ease(x.r,.4,1)):0;
-    this.yw=yaw;this.ry=root.y;if(s.out!=null)this.out=s.out;R.clear();const cy=C(yaw),sy=S(yaw),W=(p,o)=>o.set(root.x+(p.x*cy+p.z*sy)*sc,root.y+p.y*sc,root.z+(-p.x*sy+p.z*cy)*sc),I=(p,o)=>{const X=(p.x-root.x)/sc,Z=(p.z-root.z)/sc;return o.set(X*cy-Z*sy,(p.y-root.y)/sc,X*sy+Z*cy)};this.I=I;this.W=W;
+    this.yw=yaw;this.ry=root.y;if(s.out!=null)this.out=s.out;R.clear();/* upside down on a ceiling, or anything between */const fl=this.flip=D.flip?clamp(D.flip.call(this,x),0,1):0,QR=this.QR??=new Q(),QI=this.QI??=new Q();QR.setFromAxisAngle(d.set(0,1,0),yaw).multiply(q0.setFromAxisAngle(d.set(0,0,1),PI*fl));QI.copy(QR).invert();const firm=fl<.001||fl>.999;if(!firm||fl>.5)ground=null;const W=(p,o)=>o.copy(p).multiplyScalar(sc).applyQuaternion(QR).add(root),I=(p,o)=>o.copy(p).sub(root).applyQuaternion(QI).divideScalar(sc);this.I=I;this.W=W;
     if(this.was){this.v.lerp(d.subVectors(root,this.was).divideScalar(dt).setY(0),1-Math.exp(-dt*14));if(this.v.length()>16||d.length()>40){this.v.set(0,0,0);for(const l of this.legs)l.pos=null}}this.was=(this.was||new V()).copy(root);
     const g=D.gait?D.gait(x):null;if(g){this.g=g;this.ph+=this.sp/sc*dt/g.stride}x.ph=this.ph;
     const i0=0;R.P[i0].copy(R.p0[i0]);D.pose.call(this,x,R);R.P[i0].y-=this.drop;R.solve();D.free?.call(this,x,R);if(this.arms){this.calm(...this.arms);R.solve()}
     // ---- feet
     if(g){const cyc=g.stride/Math.max(.05,this.sp/sc),Ts=clamp((1-g.duty)*cyc,g.min||.11,g.max||.42),moving=this.sp>.12;let up=0;for(const l of this.legs)if(l.k<1)up++;
-      for(const l of this.legs){const hm=k0.copy(l.home);if(D.home)D.home.call(this,l,hm,x);const h=W(hm,k1).clone();if(ground){const y=ground(h.x,h.z);h.y=(y==null||Math.abs(y-root.y)>1.4*sc?root.y:y)}else h.y=root.y;
+      for(const l of this.legs){if(!firm&&!l.want){l.want=1;D.air?.call(this,l,x)||l.ft.set(l.home.x*1.2,.06,l.home.z*1.1)}const hm=k0.copy(l.home);if(D.home)D.home.call(this,l,hm,x);const h=W(hm,k1).clone();if(ground){const y=ground(h.x,h.z);h.y=(y==null||Math.abs(y-root.y)>1.4*sc?root.y:y)}else h.y=root.y;
         if(!l.pos||l.pos.distanceTo(h)>3.2*sc){l.pos=h.clone();l.k=1}
         const u=((this.ph+(g.off?g.off[l.i]:l.off))%1+1)%1,due=moving&&u>=g.duty&&l.u0<g.duty;l.u0=u;const far=l.pos.distanceTo(h)/sc,lim=(g.reach||.5)*(moving?1.25:.35);
         if(l.k>=1&&l.free<.5&&(due||!moving&&far>lim&&!up||moving&&far>lim*1.6||l.over)){l.k=0;l.T=moving?Ts*(l.slow||1):.26+.1*hash(l.i+Math.floor(x.t));l.from.copy(l.pos);l.big=moving?1:.5;up++;l.hop=0}
@@ -75,19 +75,22 @@ clump(h){const P=[0,-.25,.1];return{
     {b:['mL','nL','gL'],arm:1,home:[.35,.02],off:.7,palm:[-.8,-.1,-.5],out:.7,dip:.6,grip:.88,pad:.015,pole:[1,.9,-.4]},{b:['mR','nR','gR'],arm:1,home:[-.35,.04],off:.2,palm:[.8,-.1,-.5],out:-.7,dip:.6,grip:.88,pad:.015,pole:[-1,.9,-.4]},
     {b:['tL','kL','oL'],home:[.33,-.62],off:.5,light:1,pole:[1,.7,.3],fix:0,lh:.07,toe:1},{b:['tR','kR','oR'],home:[-.33,-.6],off:.95,light:1,pole:[-1,.7,.3],lh:.07,toe:1}],
   gait:x=>({stride:lerp(.62,1.15,clamp(x.sp/4,0,1)),duty:lerp(.55,.24,clamp(x.sp/4,0,1)),reach:.14,lift:.17,slap:1,sink:.13,min:.1}),
-  pose(x,R){const t=x.t,br=S(t*1.5)+.35*S(t*3.1+1),p=x.ph*2*PI,still=1-x.al,up=x.up,hit=x.hit,cr=1-up,P=R.P[0];
+  // 1 on the ceiling, 2 letting go, 3 falling, 4 landed, 5 climbing back up
+  flip:x=>x.code===1||x.code===2?1:x.code===3?1-ease(x.ct,.04,.34):x.code===5?ease(x.ct,.36,.82):0,
+  air(l,x){const g=l.home.x>0?1:-1;l.ft.set(g*(l.arm?.5:.4),x.code===5?.5:-.04,l.home.z*1.15);if(l.arm){l.fd=(l.fd||new V()).set(g*.5,-.3,.8);l.fn=(l.fn||new V()).set(0,-1,0);l.fp=[g,.6,-.5]}return true},
+  pose(x,R){const t=x.t,hg=this.flip,br=S(t*(hg>.5?.95:1.5))+.35*S(t*3.1+1)*(1-hg),p=x.ph*2*PI,still=1-x.al,reach=x.code===5?ease(x.ct,0,.3)*(1-ease(x.ct,.42,.7)):0,up=Math.max(x.up,reach*.9),hit=x.hit,cr=1-up,P=R.P[0],sag=x.code===2?ease(x.ct,0,.6):0,land=x.code===4?(1-ease(x.ct,.05,.42)):0;
     // dragged along in heaves, more to one side than the other
     const hv=x.m*(.6*Math.max(0,S(p*2))+.4*S(p)),sw=x.m*S(p+.6);
-    P.set(.03*sw,lerp(.315+.012*br*still+.03*hv,.72,up)+.03*hit-.03*x.calm,lerp(-.44+.07*hv,-.34,up)+.42*hit);
+    P.set(.03*sw,lerp(.315+.012*br*still+.03*hv+.16*sag-.09*land,.72,up)+.03*hit-.03*x.calm,lerp(-.44+.07*hv,-.34,up)+.42*hit);
     this.set('hips',lerp(1.4-.05*hv,.14,up)+.22*hit,.10*sw,.1*sw);this.set('s1',.05+.02*br*still-.06*hit,.07*sw,0);this.set('s2',-.04-.03*br*still+.05*hv-.12*up+.08*hit,-.06*sw,.05*sw);this.set('chest',-.1+.03*br*still-.14*up-.05*hit,.1*sw+x.y*.16*(1-up),-.08*sw);
     const tw=jolt(t,1,5.5,.5)*(1-x.m)*still,look=x.al>0?ease(x.n,.22,.34):1;
-    this.set('neck',-.42*cr-.16*up-.1*hit+.04*tw,x.y*.3*look,.1*tw);this.set('head',-.6*cr-.25*up-.12*hit-x.p*.5+.05*S(t*1.1)*still,x.y*.42*look+.16*tw+.1*S(t*.43)*(1-x.h)*still,.22*pose(t,2,7)*(1-x.h)+.1*sw);
-    const o=.06+.05*br*still+.25*x.h+.2*x.al*ease(x.n,.25,.4)+.85*up+.7*hit+.12*Math.max(0,S(t*9))*x.h*x.m;this.set('jaw',.62*o,0,0);this.set('lipL',0,.42*o,0);this.set('lipR',0,-.42*o,0);
+    this.set('neck',-.35*hg-.42*cr-.16*up-.1*hit+.04*tw,x.y*.3*look,.1*tw);this.set('head',-.6*hg+.25*land-.6*cr-.25*up-.12*hit-x.p*.5+.05*S(t*1.1)*still,x.y*.42*look+.16*tw+.1*S(t*.43)*(1-x.h)*still,.22*pose(t,2,7)*(1-x.h)+.1*sw);
+    const o=.06+.05*br*still+.25*x.h+.2*x.al*ease(x.n,.25,.4)+.85*up+.7*hit+.12*Math.max(0,S(t*9))*x.h*x.m+.8*sag+.5*land+(x.code===3?.9:0);this.set('jaw',.62*o,0,0);this.set('lipL',0,.42*o,0);this.set('lipR',0,-.42*o,0);
     const hv0=this.hv0??hv;this.hv0=hv;for(const [n,g,i] of [['L',1,0],['R',-1,2]])this.set('st'+n,-.75*cr+.08*S(t*1.2+i)*still-.35*up+.5*hit,g*.1*hv,g*(-.22*cr+.3*up));
     this.set('tail',.1*br*still+.42*cr+.1*S(p*2)*x.m,.15*S(t*1.3)*still,0);
     // fingers: mostly still, then one hand at once
     [['fL',3,1],['fR',4,-1],['eL',5,1],['eR',6,-1]].forEach(([n,k,g])=>{const f=jolt(t,k,2.6+k*.35,.32)*(1-x.m)*still*still;this.set(n,.12*S(t*1.1+k)*still+.55*f-.3*up,0,g*(.1+.35*f))})},
-  free(x){const up=x.up,hit=x.hit;this.legs.forEach((l,i)=>{if(!l.arm)return;const g=i%2?-1:1,hi=i<2;if(x.a<.47){l.want=1;const w=S(x.t*17+i*2)*.03;l.ft.set(g*(hi?.62:.66),(hi?1.5:.95)+w,hi?-.02:.12);l.fd=(l.fd||new V()).set(g*.7,.6,.45);l.fn=(l.fn||new V()).set(0,-.2,1);l.fp=[g*.4,-1,-.6]}})},
+  free(x){const up=x.up,hit=x.hit;if(x.code===2)[2,1,3,0,5,4].forEach((i,k)=>{if(x.ct<.02+.105*k)return;const l=this.legs[i],g=l.home.x>0?1:-1;l.want=1;const sw=.05*S((x.ct-.1*k)*13);l.ft.set(g*(l.arm?.3:.24),l.arm?.78:.62,l.home.z*.8+sw);l.fd=(l.fd||new V()).set(g*.1,1,.15);l.fn=(l.fn||new V()).set(0,-.1,1);l.fp=[g*.8,.3,-.6]});this.legs.forEach((l,i)=>{if(!l.arm)return;const g=i%2?-1:1,hi=i<2;if(x.a<.47||x.code===5&&x.ct<.36){l.want=1;const w=S(x.t*17+i*2)*.03;l.ft.set(g*(hi?.62:.66),(hi?1.5:.95)+w,hi?-.02:.12);l.fd=(l.fd||new V()).set(g*.7,.6,.45);l.fn=(l.fn||new V()).set(0,-.2,1);l.fp=[g*.4,-1,-.6]}})},
   after(x){this.rope(0,['cL0','cL1','cL2'],{stiff:.004});this.rope(1,['cR0','cR1','cR2'],{stiff:.004})},
   home(l,o,x){if(l.arm)o.z+=.5*x.hit;if(x.h&&l.arm)o.z+=.04},
 }},
@@ -97,12 +100,14 @@ wretch(h){return{
   gait:x=>{const k=clamp((x.sp-.8)/3.5,0,1);return{stride:lerp(.85,2.35,k),duty:lerp(.62,.32,k),reach:lerp(.3,.42,k),lift:lerp(.1,.26,k),sink:.35,min:.2,roll:lerp(.5,1,k)}},
   pose(x,R){const t=x.t,k=clamp((x.sp-.8)/3.5,0,1)*x.m,w=x.m*(1-k),du=this.g.duty,c1=C(2*PI*(x.ph-du/2)),c2=C(4*PI*(x.ph-du/2)),sw=C(2*PI*x.ph),br=S(t*(x.h?3.6:2.1)),still=1-x.al,up=x.up,hit=x.hit,P=R.P[0];
     const s1=x.a<9?into(x.a,WIND-.08,WIND+.02)*(1-ease(x.a,.62,.8)):0,s2=x.a<9?into(x.a,.72,.84)*(1-ease(x.a,.95,SWING)):0;this.s1=s1;this.s2=s2;
+    // 1 heard you: stone still, and then its head is round. 2 smells the air. 3 swipes twice at where it thinks you are
+    const fz=x.code===1?1:0,snap=fz*out(x.ct,.16,.26),sniff=x.code===2?ease(x.ct,.1,.4):0,hu=sniff*(.5+.5*S(t*9))*(S(t*1.7)>-.2?1:.15);this.sniff=sniff;
     // the bad side drops every time it has to carry it
-    P.set(-.04+.05*c1*w+.03*c1*k,1.2+(.03*c2-.05*Math.max(0,c1))*w-.05*c2*k-.05*(1-x.m)+.05*up-.1*hit,-.16-.05*k-.1*up+.16*hit);
+    P.set(-.04+.05*c1*w+.03*c1*k,1.2+(.03*c2-.05*Math.max(0,c1))*w-.05*c2*k-.05*(1-x.m)+.05*up-.1*hit,-.16-.05*k-.1*up+.16*hit+.06*sniff);
     const tw=(n,e=3.6,l=.34)=>jolt(t,n,e,l)*still*(1-x.m*.6);
     this.set('hips',.1*w+.22*k-.1*up+.16*hit,-.14*sw*x.m,.09*c1*w);this.set('spine',.03*br*still+.06*k-.28*up+.25*hit,.1*sw*x.m+.35*(s2-s1),-.06*c1*w);this.set('chest',.05*br*still-.02+.05*k-.3*up+.2*hit,.1*sw*x.m+x.y*.15+.4*(s2-s1),.05*tw(1));
     // its head hangs. When it hears you it is up, at once
-    const hang=(1-x.h)*(x.al>0?0:1),sn=x.al>0?-.34*x.al+.05*S(x.n*75)*x.al*(x.n<.25?1:0):0;this.set('neck',.2*hang-.1*x.h+sn*.5+.06*br*still-.2*up,x.y*.35+.15*tw(2),.14*tw(3));this.set('head',.34*hang-.12*x.h+sn-x.p*.6-.25*up+.25*hit+.05*S(t*22)*Math.abs(tw(4,5.2,.6)),x.y*.5+.4*tw(5,4.4,.28)+.12*pose(t,6,5)*(1-x.h),.35*tw(7,3.1,.25)+.18*pose(t,8,6)*still+.1*S(t*13)*k);
+    const hang=(x.code===1?(1-snap):x.code===2?0:1-x.h)*(x.al>0&&!fz?0:1),sn=x.al>0?-.34*x.al+.05*S(x.n*75)*x.al*(x.n<.25?1:0):0;this.set('neck',.2*hang-.1*x.h+sn*.5+.06*br*still-.2*up,x.y*.35*(1-sniff)+.3*snap*Math.sign(x.y||1)*(1-ease(x.ct,.4,.6))+.15*tw(2)+.5*sniff*S(t*.9),.14*tw(3));this.add('neck',-.22*sniff-.05*hu,0,.1*sniff*S(t*1.3));this.set('head',.34*hang-.3*sniff-.1*hu-.12*x.h+sn-x.p*.6-.25*up+.25*hit+.05*S(t*22)*Math.abs(tw(4,5.2,.6)),x.y*.5*(1-sniff)+.45*sniff*S(t*1.15+.5)+.4*tw(5,4.4,.28)+.12*pose(t,6,5)*(1-x.h),.35*tw(7,3.1,.25)+.18*pose(t,8,6)*still+.1*S(t*13)*k);
     this.set('jaw',.06+.06*br*still+.16*x.h+.3*x.al+.5*up+.55*Math.max(s1,s2)+.1*S(t*17)*k,0,0)},
   free(x,R){const k=clamp((x.sp-.8)/3.5,0,1)*x.m,w=x.m*(1-k),sw=C(2*PI*x.ph),t=x.t,br=S(t*2.1-.6);
     for(const [n,g] of [['L',1],['R',-1]]){const f=-g*sw,z=g>0?this.s2:this.s1,u=x.up;
@@ -118,15 +123,21 @@ duller(h){return{
   legs:[{b:['tL','kL','oL'],knee:1,home:[.26,.02],off:0,pole:[.35,0,1],yaw:-.98,sole:.85},{b:['tR','kR','oR'],knee:1,home:[-.26,.02],off:.5,pole:[-.35,0,1],yaw:-.05,sole:.85}],
   gait:x=>{const k=clamp(x.sp/3.2,0,1);return{stride:lerp(1.7,2.7,k),duty:lerp(.64,.52,k),reach:lerp(.45,.66,k),lift:.13,sink:.6,max:.6,min:.25,roll:.7}},
   pose(x,R){const t=x.t,du=this.g.duty,c1=C(2*PI*(x.ph-du/2)),c2=C(4*PI*(x.ph-du/2)),sw=C(2*PI*x.ph),up=x.up,hit=x.hit,P=R.P[0];
+    // 1 looks round a corner: first the fingers, then the head, sideways. 2 pulls back. 3 down on all fours
+    if(x.code===1){if(x.ct<=x.dt*1.5)this.sd=Math.sign(x.arg||1);this.pk=Math.min(1,(this.pk||0)+x.dt/1.7)}else this.pk=Math.max(0,(this.pk||0)-x.dt/(x.code===3?.18:.5));this.q4=clamp((this.q4||0)+(x.code===3?1:-1)*x.dt/.24,0,1);
+    const pk=ease(this.pk,.3,1),g1=this.sd||1,q4=ease(this.q4),gp=q4*Math.min(1,x.sp/2),G1=S(2*PI*x.ph*1+.4),G2=C(2*PI*x.ph+.4),hv=q4*(1-.5*up);this.qq=q4;
     // the head first, the body only follows half a second later
     const body=x.al>0?ease(x.n,.45,.85):1;
-    P.set(.05*c1*x.m,1.62+.018*c2*x.m-.07*x.h*x.m+.06*x.al-.14*hit,-.42-.12*up+.3*hit);
-    this.set('hips',-.28+.08*x.m+.04*up+.2*hit,-.12*sw*x.m,.015*c1*x.m);this.set('spine',-.2-.1*x.al-.12*up+.14*hit,.06*sw*x.m+x.y*.08*body,0);this.set('mid',-.12-.06*up+.1*hit,.06*sw*x.m+x.y*.1*body,0);this.set('chest',-.02-.1*up+.1*hit,.04*sw*x.m+x.y*.14*body,0);
-    const tilt=.5*S(t*.16)*S(t*.057+1)*(1-x.h);this.set('neck',.2-.12*up-.1*hit,x.y*.32,tilt*.4);this.set('head',.3-x.p*.6-.1*x.h-.1*up-.15*hit,x.y*(.5+.12*(1-body)),tilt+.22*x.al*Math.sign(x.y||1));this.set('jaw',-.38*(1-x.h)+.1*x.al+.12*up+.25*hit,0,0)},
+    P.set(.05*c1*x.m+.36*pk*g1,lerp(1.62+.018*c2*x.m-.07*x.h*x.m*(1-q4)+.06*x.al-.14*hit-.09*pk,1.16+.07*G1*gp+.25*up-.1*hit,hv),lerp(-.42-.12*up+.3*hit,-.62+.1*G2*gp-.1*up+.5*hit,hv));
+    this.set('hips',-.28+.08*x.m+.04*up+.2*hit+hv*(.86+.16*G2*gp),-.12*sw*x.m*(1-q4),.015*c1*x.m-.2*pk*g1);this.set('spine',-.2-.1*x.al-.12*up+.14*hit+hv*(.22-.2*G2*gp),.06*sw*x.m+x.y*.08*body,-.2*pk*g1);this.set('mid',-.12-.06*up+.1*hit+hv*(.12-.14*G2*gp),.06*sw*x.m+x.y*.1*body,-.2*pk*g1);this.set('chest',-.02-.1*up+.1*hit,.04*sw*x.m+x.y*.14*body,-.18*pk*g1);
+    const tilt=.5*S(t*.16)*S(t*.057+1)*(1-x.h)*(1-pk);this.set('neck',.2-.12*up-.1*hit-.75*hv,x.y*.32,tilt*.4-.1*pk*g1);this.set('head',.3-x.p*.6-.1*x.h-.1*up-.15*hit-.72*hv-.2*pk,x.y*(.5+.12*(1-body)),tilt+.22*x.al*Math.sign(x.y||1)+(.42*pk+.05*S(t*.7)*pk)*g1);this.set('jaw',-.38*(1-x.h)+.1*x.al+.12*up+.25*hit,0,0)},
   free(x){const t=x.t,sw=C(2*PI*x.ph);for(const [n,g] of [['L',1],['R',-1]]){const f=-g*sw*.06*x.m,u=x.a<9?ease(x.a,0,WIND-.06)*(1-into(x.a,WIND-.06,WIND+.02)):0,z=x.hit;
       this.point('a'+n,'b'+n,[g*.2,-1,.02+f],[g*.07,-1,.14+f],1);if(x.h>.01)this.point('a'+n,'b'+n,[g*.2,-1,.25],[g*.05,-.95,.5],x.h*.8*(1-x.al));
+      // long fingers round the edge of the wall, and that arm carries it when it runs
+      const pe=ease(this.pk||0,0,.35),hold=g===(this.sd||1)?pe:0;if(hold>.01)this.point('a'+n,'b'+n,[g*.05,-.95,.55],[g*-.55,.3,.9],hold);
+      const q4=this.qq||0;if(q4>.01&&u<.99){const w=2*PI*x.ph+(g>0?0:.9),k=Math.min(1,x.sp/2);this.point('a'+n,'b'+n,[g*.22,-1,.12+.75*S(w)*k],[g*.04,-1+.5*Math.max(0,C(w))*k,.2+.7*S(w-.5)*k],q4*(1-z))}
       if(u>.01)this.point('a'+n,'b'+n,[g*.5,.1,.75],[g*.25,.55,.75],u);if(z>.01)this.point('a'+n,'b'+n,[g*.28,-.05,1],[-g*.12,-.12,1],z);
-      this.set('h'+n,-.35*u+.1*z,0,0);this.set('f'+n,-.5*u+.75*ease(x.a<9?x.a:0,WIND,WIND+.1)*z,0,0)}}}},
+      const tc=hold*(.55+.35*ease(x.ct,.2,.7)+.12*S(t*2.2+g)*(S(t*.8)>.3?1:0));this.set('h'+n,-.35*u+.1*z-.2*hold-.9*q4*(1-u),0,0);this.set('f'+n,-.5*u+tc+.5*q4*(1-u)+.75*ease(x.a<9?x.a:0,WIND,WIND+.1)*z,0,0)}}}},
 // Level 5. Takes its time, because it can
 beast5(h){return{
   legs:[{b:['tL','kL','qL','oL'],knee:1,home:[.27,.04],off:0,pole:[.3,0,1],yaw:-.1,sole:.5,sw:.45,tilt:.25},{b:['tR','kR','qR','oR'],knee:1,home:[-.27,.04],off:.5,pole:[-.3,0,1],yaw:.45,sole:.5,sw:.45,tilt:.25}],
