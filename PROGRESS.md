@@ -88,3 +88,10 @@ Trial Mod, Mod, Admin: codes, panels, cheat alerts with replay, reports, limits,
 
 ## Waiting for a real headset
 Frame rate, comfort of the new speeds, catching money with real hands, loading time with the packed pictures. Everything else on the lists is built and tested by script.
+
+## Full quality models, quiet Level 0, dark maps
+- Houses and cars: `tools/hero_props.py` keeps their picture files byte for byte (`_hc` colour, `_hn` relief, `_hm` shine and metal) and up to 800,000 triangles, with two lighter versions for further away. Monsters: `tools/hero_beasts.py` puts the fine body on the old skeleton
+- `src/gloom.js`: how dim every level is, and how many parts of it are dark
+- Level 0: `b_gaze` in `src/ai.js`. Two to five minutes of nothing, then it stands there and runs. No mimic
+- `tests/leaks.mjs`, `tests/escape.mjs`: nobody may get out of a map
+- Not tried yet: a real headset. Player suit and mimic still have the lighter body (their pictures are at full size)
