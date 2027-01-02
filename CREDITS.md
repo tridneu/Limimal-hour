@@ -2,6 +2,8 @@
 
 **The Backrooms** is collaborative fiction. Level names come from the [Backrooms Wikidot level list](https://backrooms-wiki.wikidot.com/normal-levels-i) and entity names and habitats from the [Backrooms Fandom entity list](https://backrooms.fandom.com/wiki/Entity_List), both shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The descriptions in `src/levels.js` and the stories in `src/stories.js` were written for this game and are released under the same licence. Not affiliated with either wiki.
 
+**Motion**, the build-and-survive mode, is inspired by [Level 94, "Motion"](https://backrooms-wiki.wikidot.com/level-94) of the Backrooms Wikidot, which is shared under [Creative Commons Attribution-ShareAlike 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The houses, furniture, rules and texts of the mode were made for this game.
+
 **How faithful is each level?** Entries marked `src:'D'` in `src/levels.js` follow a description of that level. Entries marked `src:'T'` are interpreted from the level's wiki title, paired with an entity whose listed habitat suits it. The stories and tasks are this game's own and are not wiki canon.
 
 **Bodies** are built from the [MakeHuman](http://www.makehumancommunity.org) base mesh and targets (CC0), then reshaped, dressed and painted by `tools/human.py`. The other creatures are original sculpts.

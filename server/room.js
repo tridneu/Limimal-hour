@@ -181,7 +181,7 @@ export class Room{
     case'unmute':if(on){t.mute=0;this.send(t,{k:'mut',m:0});this.send(p,{k:'mt',slot:t.slot,v:0});await this.reg.punish(t.uid,'unmute',0,{n:t.n})}return;
     case'bans':return this.send(p,{k:'bans',l:await this.reg.bans()});
     case'unban':await this.reg.unban(String(d.uid).slice(0,40));return this.send(p,{k:'bans',l:await this.reg.bans()});
-    case'lv':{const n=d.n|0;if(n>=-2&&n<=LAST)this.begin(n,d.sd);return}
+    case'lv':{const n=d.n|0;if(n>=-3&&n<=LAST)this.begin(n,d.sd);return}
     case'solve':if(this.lv>=0){const h=this.P.get(this.host);if(h)this.send(h,{k:'tr',c:'solve'})}return;
     case'self':for(const k of SELF)if(k in d)p.fx[k]=within(d[k],FX[k]);return this.all({k:'fx',slot:p.slot,fx:p.fx});
     // looks, voice and protection of somebody else, or of everybody
@@ -226,8 +226,8 @@ export class Room{
     // Mods and Admins may vanish: nobody sees or hears them, nothing can hurt them, they fly and pass through walls. Meanwhile they can touch nothing and earn nothing
     case'van':{if(!p.own&&!(p.st>=2))return this.flag(p,'fake staff',6);if(p.spec!=null)return;return this.vanish(p,!!d.v)}
     case'lv':{ // the host starts a level; everybody present must have unlocked it
-      if(!isHost)return this.flag(p,'fake host',4);const n=d.n|0;if(n<-2||n>LAST)return;const sp=Array.isArray(d.sp)&&d.sp.length===3&&d.sp.every(Number.isFinite)?d.sp:null;
-      if(n!==-1){const low=Math.min(...[...this.P.values()].map(q=>q.own?DONE:q.top));if((n===-2?DONE:n)>low)return this.send(p,{k:'locked',n,low})}
+      if(!isHost)return this.flag(p,'fake host',4);const n=d.n|0;if(n<-3||n>LAST)return;const sp=Array.isArray(d.sp)&&d.sp.length===3&&d.sp.every(Number.isFinite)?d.sp:null;
+      if(n!==-1&&n!==-3/* Motion is open to everybody */){const low=Math.min(...[...this.P.values()].map(q=>q.own?DONE:q.top));if((n===-2?DONE:n)>low)return this.send(p,{k:'locked',n,low})}
       return this.begin(n,d.sd,sp)}
     case'sp':if(isHost&&Array.isArray(d.v)&&d.v.length===3&&d.v.every(Number.isFinite)){this.sp=d.v;if(this.M&&Array.isArray(d.x)&&d.x.length===3&&d.x.every(Number.isFinite))this.M.exit=d.x}return;
     // where the loot lies on the host's map; the list itself is the server's own
@@ -260,7 +260,7 @@ export class Room{
       else if(t===3){if(l<=700&&p.vo.take()&&!(p.mute>Date.now()))vo.push([3,body])}
       else if(t===4){const w=this.P.get(body[0]);if(p.slot!==this.host&&p.slot!==this.mk)return this.flag(p,'fake host',3);if(l>60&&l<7000&&body[1]<VLINES&&w&&!(w.mute>Date.now())&&p.vb.take())out.push([4,body])}else return this.flag(p,'malformed data',2);o+=3+l}
     if(!out.length&&!vo.length)return;const A=pack(p.slot,out),B=vo.length?pack(p.slot,[...out,...vo]):A;for(const q of this.P.values()){if(q===p)continue;/* the owner's word in one ear: only that one gets it */const hear=vo.length&&!p.van&&(p.ear!=null?p.ear===q.slot:this.lv<0||p.pose&&q.pose&&p.pose[2]===q.pose[2]&&Math.hypot(p.pose[4]-q.pose[4],p.pose[5]-q.pose[5],p.pose[6]-q.pose[6])<26);const m=hear?B:A;if(m.length)this.send(q,m)}}
-  pose(p,f){const now=Date.now();p.gap=p.lastAt?Math.max((now-p.lastAt)/1000,(p.gap||0)*.97):0;p.lastAt=now;for(let i=0;i<FIELDS;i++)if(!Number.isFinite(f[i])||Math.abs(f[i])>1e7){this.flag(p,'malformed data',3);return false}if(f[2]!==this.lv)return false;const h=[f[4],f[5],f[6]];if(p.own||now<p.free){p.last=p.pose=f;p.clock=null;return true}
+  pose(p,f){const now=Date.now();p.gap=p.lastAt?Math.max((now-p.lastAt)/1000,(p.gap||0)*.97):0;p.lastAt=now;for(let i=0;i<FIELDS;i++)if(!Number.isFinite(f[i])||Math.abs(f[i])>1e7){this.flag(p,'malformed data',3);return false}if(f[2]!==this.lv)return false;const h=[f[4],f[5],f[6]];if(p.own||this.lv===-3/* nothing to win there, and the streets are not known here */||now<p.free){p.last=p.pose=f;p.clock=null;return true}
     if(p.ice){if(now>p.ice.until)p.ice=null;else if(Math.hypot(h[0]-p.ice.at[0],h[1]-p.ice.at[1],h[2]-p.ice.at[2])>1.2){p.pose=p.last=f;if(now>(p.iu||0)){p.iu=now+700;this.all({k:'tr',c:'bring',slot:p.slot,v:p.ice.at,soft:1})}return false}}
     const ql=Math.hypot(f[7],f[8],f[9],f[10]);if(ql<.9||ql>1.1){this.flag(p,'malformed data',2);return false}for(const o of [11,18]){const d=Math.hypot(f[o]-h[0],f[o+1]-h[1],f[o+2]-h[2]);if(d>LIM.reach){this.flag(p,'long arms',d>LIM.reach+.6?2:.7);return false}}
     const L=p.last,ok=now<p.grace,atSpawn=!this.sp||Math.hypot(h[0]-this.sp[0],h[1]-this.sp[1],h[2]-this.sp[2])<8;
