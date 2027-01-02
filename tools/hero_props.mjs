@@ -5,7 +5,7 @@ const [,,D,out,n1,n2]=process.argv,rd=(f,T)=>{const b=fs.readFileSync(D+'/'+f);r
 for(let i=0;i<V;i++){A.set(N.subarray(i*3,i*3+3),i*5);A[i*5+3]=U[i*2];A[i*5+4]=U[i*2+1]}
 let size=0;{const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<P.length;i++){lo[i%3]=Math.min(lo[i%3],P[i]);hi[i%3]=Math.max(hi[i%3],P[i])}size=Math.max(...hi.map((v,i)=>v-lo[i]))}
 const cut=(L,n,w,f=[])=>{let [J,e]=L.length/3>n?S.simplifyWithAttributes(L,P,3,A,5,w,null,n*3,1,f):[L,0];console.log((L.length/3)+' -> '+(J.length/3)+' triangles, off by at most '+(e*size*1000).toFixed(2)+' mm');return[J,e*size]};
-const [a]=cut(I,+n1,[.35,.35,.35,6,6]);let [b,be]=cut(a,+n2,[.2,.2,.2,4,4]);/* made of loose pieces: seams may move a little, or nothing would give */if(be>.05)[b,be]=cut(a,+n2,[.1,.1,.1,1,1],['Permissive']);if(be>.05)b=a;
+let [a,ae]=cut(I,+n1,[.35,.35,.35,6,6]);if(ae>.05)[a]=cut(I,+n1,[.15,.15,.15,2,2],['Permissive']);let [b,be]=cut(a,+n2,[.2,.2,.2,4,4]);/* made of loose pieces: seams may move a little, or nothing would give */if(be>.05)[b,be]=cut(a,+n2,[.1,.1,.1,1,1],['Permissive']);if(be>.05)b=a;
 let [c3,ce]=cut(b,Math.round(b.length/3/6),[.1,.1,.1,1,1]);if(ce>.25)[c3]=cut(b,Math.round(b.length/3/6),[.1,.1,.1,.5,.5],['Permissive']);
 const all=new Uint32Array(a.length+b.length);all.set(a);all.set(b,a.length);const [map,count]=E.reorderMesh(new Uint32Array(a),true,false);/* b uses only points that a uses */const a2=new Uint32Array(a.length),inv=map;for(let i=0;i<a.length;i++)a2[i]=inv[a[i]];const b2=new Uint32Array(b.length);for(let i=0;i<b.length;i++)b2[i]=inv[b[i]];const d2=new Uint32Array(c3.length);for(let i=0;i<c3.length;i++)d2[i]=inv[c3[i]];
 // the order of the triangles as well

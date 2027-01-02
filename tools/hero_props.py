@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Models that were made for this game, kept the way they came: their own picture files, byte for byte, and as many triangles as the eye can tell apart.
+"""Models that were made for this game, close to the way they came: sharp pictures (2048) and as many triangles as a headset can carry.
   python3 tools/hero_props.py name model.glb length-in-metres front(-x,+z) triangles [triangles from further away]
 Needs NODE_DEPS=<folder with meshoptimizer>. Writes assets/props/<name>.hbin, <name>_hc / _hn / _hm .jpg or .png and the entry in index.js"""
-import sys,struct,json,os,subprocess,numpy as np
+import sys,struct,json,os,io,subprocess,numpy as np
+from PIL import Image
+Image.MAX_IMAGE_PIXELS=None
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));OUT=ROOT+'/assets/props'
 def glb(src):
     b=open(src,'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);bo=28+n
@@ -23,6 +25,6 @@ def one(name,src,long,front,tris,mid):
     for q,(b,e) in pics.items():
         for x in('jpg','png'):
             if os.path.exists(f'{OUT}/{name}_h{q}.{x}'):os.remove(f'{OUT}/{name}_h{q}.{x}')
-        open(f'{OUT}/{name}_h{q}.{e}','wb').write(b);H[q]=e
+        im=Image.open(io.BytesIO(b)).convert('RGB');R=min(im.size[0],1024 if q=='m' else 2048);im=im if im.size[0]==R else im.resize((R,R),Image.LANCZOS);im.save(f'{OUT}/{name}_h{q}.jpg',quality=92,subsampling=0 if q=='n' else 2,optimize=True);H[q]='jpg'
     f=OUT+'/index.js';s=open(f).read();a,e=s.index('{'),s.rindex('}');M=json.loads(s[a:e+1]);M[name]['h']=H;t=json.dumps(M,separators=(',',':'));open(f,'w').write(s[:a]+t+s[e+1:]);open(OUT+'/index.json','w').write(t);print(name,H,os.path.getsize(f'{OUT}/{name}.hbin')//1024,'KB')
 if __name__=='__main__':a=sys.argv;one(a[1],a[2],float(a[3]),a[4],int(a[5]),int(a[6]) if len(a)>6 else 60000)

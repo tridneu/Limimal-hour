@@ -41,11 +41,14 @@ def main(name,src,tris):
     M[M<.012]=0;M/=M.sum(1,keepdims=True).clip(1e-9);order=np.argsort(-M,1)[:,:4];w4=np.take_along_axis(M,order,1);w4/=w4.sum(1,keepdims=True);w8=np.floor(w4*255).astype(int);w8[:,0]+=255-w8.sum(1)
     c=np.zeros((m,4))
     for k in range(24):c+=QC[ii[:,k]]*w[:,k:k+1]
+    # fewer of the same triangles for when it is further away
+    for f,a,t in (('p.f32',P,np.float32),('n.f32',N,np.float32),('u.f32',U,np.float32),('i.u32',I,np.uint32)):np.ascontiguousarray(a).astype(t).tofile(f'{D}/{f}')
+    subprocess.run(['node',ROOT+'/tools/reduce.mjs',D,str(max(14000,tris//5))],check=True,capture_output=True);I2=np.fromfile(D+'/j.u32',np.uint32).reshape(-1,3)
     # its own pictures, at the size they have
     def im(q):return Image.open(io.BytesIO(pics[q][0])).convert('RGB')
     col=im('c');col=col if col.size[0]<=4096 else col.resize((4096,4096),Image.LANCZOS);k=C.get('shade',1)
     if k!=1:col=col.point([min(255,round(i*k)) for i in range(256)]*3)
-    col.save(f'{ROOT}/assets/tex/{name}_c.webp',quality=97,method=6);nm=im('n');R=nm.size[0];nm=np.asarray(nm).copy();nm[...,2]=np.asarray(im('m').resize((R,R),Image.LANCZOS))[...,1];Image.fromarray(nm).save(f'{ROOT}/assets/tex/{name}_n.webp',quality=97,method=6)
-    nv=len(P);h.update(ix=4,nv=nv,nf=len(I),lo=P.min(0).tolist(),hi=P.max(0).tolist());hb=json.dumps(h).encode();hb+=b' '*((4-len(hb)%4)%4);q=lambda a,t:np.asarray(a).astype(t).tobytes();n8=np.zeros((nv,4),np.int8);n8[:,:3]=np.round(N*127);uv=U.copy();uv[:,1]=1-uv[:,1]
-    open(now,'wb').write(struct.pack('<I',len(hb))+hb+q(P,np.float32)+n8.tobytes()+q(c.clip(0,255)[inv],np.uint8)+q(order[inv],np.uint8)+q(w8[inv],np.uint8)+bytes(nv*4)+q(uv,np.float32)+q(I,np.uint32));print(nv,'points',len(I),'triangles',os.path.getsize(now)//1024,'KB, pictures',col.size,R)
+    col.save(f'{ROOT}/assets/tex/{name}_c.webp',quality=97,method=6);nm=im('n');nm=nm if nm.size[0]<=2048 else nm.resize((2048,2048),Image.LANCZOS);R=nm.size[0];nm=np.asarray(nm).copy();nm[...,2]=np.asarray(im('m').resize((R,R),Image.LANCZOS))[...,1];Image.fromarray(nm).save(f'{ROOT}/assets/tex/{name}_n.webp',quality=97,method=6)
+    nv=len(P);h.update(ix=4,nv=nv,nf=len(I),nl=len(I2),lo=P.min(0).tolist(),hi=P.max(0).tolist());hb=json.dumps(h).encode();hb+=b' '*((4-len(hb)%4)%4);q=lambda a,t:np.asarray(a).astype(t).tobytes();n8=np.zeros((nv,4),np.int8);n8[:,:3]=np.round(N*127);uv=U.copy();uv[:,1]=1-uv[:,1]
+    open(now,'wb').write(struct.pack('<I',len(hb))+hb+q(P,np.float32)+n8.tobytes()+q(c.clip(0,255)[inv],np.uint8)+q(order[inv],np.uint8)+q(w8[inv],np.uint8)+bytes(nv*4)+q(uv,np.float32)+q(I,np.uint32)+q(I2,np.uint32));print('further away',len(I2));print(nv,'points',len(I),'triangles',os.path.getsize(now)//1024,'KB, pictures',col.size,R)
 main(sys.argv[1],sys.argv[2],int(sys.argv[3]))

@@ -49,7 +49,7 @@ export class Beast{
     const i0=0;R.P[i0].copy(R.p0[i0]);D.pose.call(this,x,R);R.P[i0].y-=this.drop;R.solve();D.free?.call(this,x,R);if(this.arms){this.calm(...this.arms);R.solve()}
     // ---- feet
     if(g){const cyc=g.stride/Math.max(.05,this.sp/sc),Ts=clamp((1-g.duty)*cyc,g.min||.11,g.max||.42),moving=this.sp>.12;let up=0;for(const l of this.legs)if(l.k<1)up++;
-      for(const l of this.legs){if(!firm&&!l.want){l.want=1;D.air?.call(this,l,x)||l.ft.set(l.home.x*1.2,.06,l.home.z*1.1)}const hm=k0.copy(l.home);if(D.home)D.home.call(this,l,hm,x);const h=W(hm,k1).clone();if(ground){const y=ground(h.x,h.z);h.y=(y==null||Math.abs(y-root.y)>1.4*sc?root.y:y)}else h.y=root.y;
+      for(const l of this.legs){if((!firm||s.air)&&!l.want){l.want=1;s.air?l.ft.set(l.home.x*1.15,(l.l1+l.l2)*(l.home.z>.1?.42:.24),l.home.z*1.1+(l.l1+l.l2)*(l.home.z>.1?.3:-.22)):D.air?.call(this,l,x)||l.ft.set(l.home.x*1.2,.06,l.home.z*1.1)}const hm=k0.copy(l.home);if(D.home)D.home.call(this,l,hm,x);const h=W(hm,k1).clone();if(ground){const y=ground(h.x,h.z);h.y=(y==null||Math.abs(y-root.y)>1.4*sc?root.y:y)}else h.y=root.y;
         if(!l.pos||l.pos.distanceTo(h)>3.2*sc){l.pos=h.clone();l.k=1}
         const u=((this.ph+(g.off?g.off[l.i]:l.off))%1+1)%1,due=moving&&u>=g.duty&&l.u0<g.duty;l.u0=u;const far=l.pos.distanceTo(h)/sc,lim=(g.reach||.5)*(moving?1.25:.35);
         if(l.k>=1&&l.free<.5&&(due||!moving&&far>lim&&!up||moving&&far>lim*1.6||l.over)){l.k=0;l.T=moving?Ts*(l.slow||1):.26+.1*hash(l.i+Math.floor(x.t));l.from.copy(l.pos);l.big=moving?1:.5;up++;l.hop=0}
