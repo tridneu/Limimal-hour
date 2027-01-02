@@ -7,15 +7,15 @@ function plate(){const cv=document.createElement('canvas');cv.width=512;cv.heigh
 // the same body without its head (1), or without the part above the mask (2): nothing is bent, the triangles are left out
 const less=new WeakMap();function headless(g,h,v){let c=less.get(g);if(!c)less.set(g,c={});if(c[v])return c[v];const i=h.bones.findIndex(b=>b[0]==='head'),y0=h.bones[i][2][1]+(v===2?.075:-9),P=g.attributes.position,S=g.attributes.skinIndex,W=g.attributes.skinWeight,n=P.count,out=new Uint8Array(n);for(let k=0;k<n;k++){let w=0;for(let j=0;j<4;j++)if(S.getComponent(k,j)===i)w+=W.getComponent(k,j);const y=P.getY(k)-h.bones[i][2][1];out[k]=w>.55&&P.getY(k)>y0||v===1&&y>(P.getZ(k)-h.bones[i][2][2]>-.06?-.06:.004)&&Math.abs(P.getX(k))<.19&&P.getZ(k)-h.bones[i][2][2]>-.215&&(w>.02||Math.abs(P.getX(k))<.118&&P.getZ(k)-h.bones[i][2][2]>-.06)?1:0}const I=g.index.array,L=[];for(let k=0;k<I.length;k+=3)if(!(out[I[k]]&&out[I[k+1]]&&out[I[k+2]]))L.push(I[k],I[k+1],I[k+2]);const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(new THREE.BufferAttribute(new I.constructor(L),1));o.boundingSphere=g.boundingSphere;return c[v]=o}
 export class Avatar{
-  static async make(color,self=false,name=''){return new Avatar(await loadModel('avatar'),color,self,name,self?null:await loadModel('avatar_far'))}
-  constructor(h,color,self,name,far){this.root=new THREE.Group();this.self=self;const I=this.body=instance(h,{tint:color,bald:1});this.root.add(I.root);
+  static async make(color,self=false,name='',kind='avatar'){const own=kind!=='avatar';return new Avatar(await loadModel(kind),color,self,name,self||own?null:await loadModel('avatar_far'),own)}
+  constructor(h,color,self,name,far,own){this.root=new THREE.Group();this.self=self;const I=this.body=instance(h,own?{shells:12}:{tint:color,bald:1});this.root.add(I.root);
     // the same body in a fifth of the triangles, for anyone more than a few steps away
     if(far){const m=this.far=new THREE.SkinnedMesh(far.geo,I.mat);m.bind(I.mesh.skeleton,I.mesh.bindMatrix);m.frustumCulled=false;m.visible=false;I.mesh.parent.add(m)}this.r=new Rig(h,I.B);const R=this.r;this.eye=new V(...h.eye).sub(R.p0[R.I.head]);this.yaw=0;this.first=1;this.sway=new V();this.clear=9;this.lean=0;this.last=new V();this.head=new V();this.hq=new Q();this.L=new V();this.R=new V();this.lq=new Q();this.rq=new Q();this.curl=[.3,.3];this.n=0;this.tw=[0,0];this.po=[0,0];
     // where each index finger really ends
     this.end=['L','R'].map(S=>new V(...h.tips['f2c'+S]).sub(R.p0[R.I['f2c'+S]]));this.tipO=[new V(0,-.01,-.1),new V(0,-.01,-.1)];
     this.fing=[null,null];this.want=[[],[]];this.near=null;
     this.hand=['L','R'].map((S,i)=>{const f=palm(R,S),s=i?-1:1;const bind=basis(f.f,f.n,new Q()).clone(),to=basis(new V(0,0,-1),new V(s,0,0),new Q()).clone();return{f,S,s,fix:to.multiply(bind.conjugate()),F:new Fingers(R,S,f,h.tips),mid:R.p0[R.I['f3a'+S]].distanceTo(R.p0[R.I['hand'+S]])}});
-    if(self){this.hide=['neck'].map(n=>I.B[n])}else{this.tag=plate();const p=h.plate||[0,1.34,.2],o=R.p0[R.I.chest];this.tag.position.set(p[0]-o.x,p[1]-o.y,p[2]-o.z);this.tag.rotation.x=-.12;I.B.chest.add(this.tag);this.setName(name)}}
+    if(self){this.hide=['neck'].map(n=>I.B[n])}else{this.tag=plate();const p=h.plate||[0,1.34,.2],o=R.p0[R.I.chest];this.tag.position.set(p[0]-o.x,p[1]-o.y,p[2]-o.z);this.tag.rotation.x=-.12;I.B.chest.add(this.tag);if(own)this.tag.scale.setScalar(0);this.setName(name)}}
   // some of the owner's tricks change how a body looks
   setBig(v){this.big=v?2.4:1;this.hideHead(this.hid)}
   // some things are worn instead of a head
