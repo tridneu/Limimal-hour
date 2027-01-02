@@ -2,7 +2,9 @@
 // there you have your torch and nothing else. Where that is follows from the seed, never where you arrive and never at the way out.
 import {RNG} from './util.js';
 //        dim: what is left of every lamp. n: how many dark parts, r: how wide they are (m). exp: the whole picture, for levels with a sky
-export const GLOOM={0:{dim:.27,n:10,r:[11,18]},1:{dim:.34,n:8,r:[12,18]},2:{dim:.46,n:9,r:[8,14]},3:{dim:.36,n:8,r:[10,17]},4:{dim:.32,n:9,r:[10,17]},5:{dim:.55,n:7,r:[9,15]},6:{dim:1,n:0,r:[1,1]},7:{dim:.45,n:6,r:[13,21]},8:{dim:.4,n:7,r:[10,16]},9:{dim:.65,n:7,r:[11,18],exp:.78},10:{dim:.7,n:4,r:[10,16],exp:.42}};
+export const GLOOM={0:{dim:.22,n:10,r:[11,18]},1:{dim:.26,n:8,r:[12,18]},2:{dim:.35,n:9,r:[8,14]},3:{dim:.27,n:8,r:[10,17]},4:{dim:.24,n:9,r:[10,17]},5:{dim:.42,n:7,r:[9,15]},6:{dim:1,n:0,r:[1,1]},7:{dim:.35,n:6,r:[13,21]},8:{dim:.32,n:7,r:[10,16]},9:{dim:.52,n:7,r:[11,18],exp:.66},10:{dim:.55,n:4,r:[10,16],exp:.36}};
+// how thick the fog is, and how much of its colour is left
+export const FOG=[[.05,.9],[.054,1],[.084,.9],[.07,1],[.05,.85],[.066,.9],[.12,1],[.05,1],[.06,1],[.055,.95],[.036,.3]];
 export function gloom(b,n,spawn){const G=GLOOM[n];if(!G||b.air)return;const r=RNG((Math.imul(b.seed^0x6d1,1597334677)^n)>>>0),L=b.lights,Z=[];
   // somewhere that has lamps to lose
   for(let t=0;t<400&&Z.length<G.n&&L.length;t++){const l=L[r()*L.length|0],R=r.range(...G.r),d=Math.hypot(l.x-spawn[0],l.z-spawn[2]);if(d<R+6||Z.some(z=>Math.hypot(z.x-l.x,z.z-l.z)<(z.r+R)*.72&&Math.abs(z.y-l.y)<4))continue;Z.push({x:l.x,y:l.y,z:l.z,r:R})}
