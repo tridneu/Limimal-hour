@@ -23,6 +23,8 @@ export class Signer{constructor(raw){this.raw=raw;this.k=crypto.subtle.importKey
 // and when, who is banned or muted, and what the owner has done. store: {get,put,delete,list(prefix) -> Map}
 // An account is the scrambled form of a secret that only the player's own save holds, so a new name or a new lobby changes nothing.
 export const FOREVER=8e15;const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',LOGS=400;
+// beta codes that can be read out loud and remembered: a word and four figures, like MOTH 4821. With 9000 figures to each word, and a limit on tries, nobody guesses one
+const WORDS='MOTH LAMP DOOR HALL RAIN DUST FOG BONE CROW WOLF FERN MOON STAR ROOK TIDE WELL GATE KEY BELL CLAY COAL CORD DEEP DUSK ECHO EMBER FANG FROST GHOST GLOW GRIM HAZE HOLLOW HUM IRON IVY LAKE LEAF MAZE MIST MOSS NIGHT OWL PINE PIPE POND RAVEN ROAD ROOT RUST SALT SAND SHADE SHED SILK SMOKE SNOW STAIR STONE STORM THORN TOWER TREE VINE VOID WAVE WAX WIND WIRE WOOD YARN ATTIC BRASS CABIN CANDLE CARPET CEILING CHAIR CLOCK CLOUD CORNER CRYPT DRAIN FENCE FLOOR FOREST HOTEL HOUSE LADDER LANTERN LEVEL METAL MIRROR MUSHROOM OCEAN OFFICE PAPER RIVER SHELF SIGNAL SPIDER TUNNEL VELVET WALL WHEAT WINDOW YELLOW'.split(' ').filter(w=>w.length>2&&w.length<7),rnd=n=>{const m=Math.floor(4294967296/n)*n;for(;;){const x=crypto.getRandomValues(new Uint32Array(1))[0];if(x<m)return x%n}},easy=()=>WORDS[rnd(WORDS.length)]+(1000+rnd(9000));
 export const okUid=u=>typeof u==='string'&&/^[\w-]{22}$/.test(u);
 const okId=id=>typeof id==='string'&&id.length>=20&&id.length<=80,plain=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');export const until=m=>{m=Math.floor(+m||0);return m>0?Date.now()+Math.min(m,525600)*6e4:FOREVER},left=u=>u>=FOREVER?0:Math.max(1,Math.ceil((u-Date.now())/6e4)),span=m=>!(m>0)?'for good':m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d';
 export class Registry{
@@ -49,7 +51,7 @@ export class Registry{
   async agree(id,d){if(!okId(id))return{error:'no'};const uid=await sha(id);return this.one(async()=>{const a=await this.acct(uid,d?.n);
       if(d?.off){delete a.terms;(a.past??=[]).push({off:1,at:Date.now()});a.past=a.past.slice(-12);await this.put(uid,a);await this.tell(uid,{op:'out',why:'You withdrew from the terms.'});return{ok:1,terms:0}}
       if(d?.v!==TERMS||d.read!==true||d.voice!==true)return{error:'You must accept the terms to play'};a.terms={v:TERMS,at:Date.now(),voice:1};(a.past??=[]).push({v:TERMS,at:a.terms.at});a.past=a.past.slice(-12);await this.put(uid,a);return{ok:1,terms:TERMS,at:a.terms.at}})}
-  async redeem(id,code,n,net=''){if(!okId(id))return{error:'no'};if(this.slow(net)||!this.guess.take())return{error:'slow down'};const c=plain(code),uid=await sha(id);if(!/^[A-Z0-9]{10}$/.test(c))return{error:'bad'};
+  async redeem(id,code,n,net=''){if(!okId(id))return{error:'no'};if(this.slow(net)||!this.guess.take())return{error:'slow down'};const c=plain(code),uid=await sha(id);if(!/^[A-Z0-9]{7,10}$/.test(c))return{error:'bad'};
     return this.one(async()=>{const a=await this.acct(uid,n),k=await this.s.get('c:'+c);if(a.code&&!a.rev)return{ok:1,had:1};if(!k)return{error:'bad'};if(k.rev)return{error:'revoked'};if(k.uid)return{error:'used'};if(await this.banned(uid,''))return{error:'banned'};k.uid=uid;k.n=a.n;k.used=Date.now();await this.s.put('c:'+c,k);a.code=c;a.rev=false;await this.put(uid,a);return{ok:1}})}
   // a lobby asks this before it lets anybody in
   async enter(uid,tok,net,code,n){const own=await this.isOwner(uid,tok);if(!own){const b=await this.banned(uid,net);if(b)return{no:'banned',left:left(b)};const h=await this.here(uid,code);if(h)return{no:'server ban',left:left(h)}}const g=await this.gate(uid,own);if(g.need)return{no:g.need};const a=await this.acct(uid,n),k=(await this.net(net)).slice(0,16);/* which accounts come from the same place: a scrambled mark that cannot be turned back into an address */if(k&&!(a.nh||[]).includes(k))a.nh=[...(a.nh||[]),k].slice(-4);await this.put(uid,a);const m=own?null:await this.staff.rec(uid);return{own,mute:g.mute,mwhy:a.mwhy||'',st:m&&!m.sus?m.r:0,tag:m?.tag?1:0}}
@@ -66,7 +68,7 @@ export class Registry{
     else if(what==='revoke'){if(!a.code)return false;a.rev=true;await this.put(uid,a);await this.tell(uid,{op:'out',why:'Your beta access was taken back.'});await this.log('Took back beta access',N)}
     else if(what==='restore'){if(!a.code)return false;a.rev=false;await this.put(uid,a);await this.log('Gave beta access back',N)}else return false;return true}
   async admin(id,tok,d){if(!okId(id))return{error:'no'};const me=await sha(id);if(!await this.isOwner(me,tok))return{error:'no'};const now=Date.now();switch(d?.op){
-    case'make':return this.one(async()=>{const n=Math.max(1,Math.min(100,d.n|0)),out=[];while(out.length<n){const c=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>ABC[x%32]).join('');if(await this.s.get('c:'+c))continue;await this.s.put('c:'+c,{at:now+out.length});out.push(c)}await this.log('Made '+n+' beta code'+(n>1?'s':''));return{made:out}});
+    case'make':return this.one(async()=>{const n=Math.max(1,Math.min(100,d.n|0)),out=[];while(out.length<n){const c=easy();if(await this.s.get('c:'+c))continue;await this.s.put('c:'+c,{at:now+out.length});out.push(c)}await this.log('Made '+n+' beta code'+(n>1?'s':''));return{made:out}});
     case'codes':{const l=[];for(const [k,c] of await this.s.list('c:')){const a=c.uid?await this.s.get('a:'+c.uid):null;l.push({c:k.slice(2),at:c.at,s:c.rev?'revoked':c.uid?'used':'unused',n:a?.n||c.n||'',uid:c.uid||'',used:c.used||0,out:!!a?.rev})}return{l:l.sort((a,b)=>b.at-a.at).slice(0,1000)}}
     // taking back an unused code kills it; taking back a used one also ends that person's access
     case'revoke':return this.one(async()=>{const k='c:'+plain(d.code),c=await this.s.get(k);if(!c)return{error:'bad'};c.rev=now;await this.s.put(k,c);await this.log('Revoked a beta code',c.n||'',plain(d.code));if(c.uid)await this.punish(c.uid,'revoke');return{ok:1}});
@@ -88,8 +90,10 @@ export class Registry{
   async shop(id,d){if(!okId(id))return{error:'no'};const uid=await sha(id),own=await this.isOwner(uid,d.own);if(!own){if(await this.banned(uid,''))return{error:'banned'};if((await this.gate(uid,own)).need)return{error:'gate'}}const x=await this.bank.ask(uid,d);if(x?.ok&&['wear','load','random','buy','refund'].includes(d.op))await this.tell(uid,{op:'looks',l:await this.bank.looks(uid)});return x}
   async call(op,a){return['alert','enter','isOwner','ban','unban','bans','punish','log','settle','hold','unhold','looks'].includes(op)?this[op](...a):null}}
 // what the owner may change about how a player looks or sounds, and about the level itself: name -> highest value allowed
-const FX={god:1,hide:1,morph:1,big:1,size:3,hat:8,suit:5,pitch:3,glow:1},SELF=['god','hide','morph','size','hat','suit','glow'];
-const WORLD={grav:2,light:4,wx:10,fog:3,mspd:4,msize:2,slow:1,mus:16,mfree:1};
+const FX={god:1,hide:1,morph:1,big:1,size:3,hat:8,suit:5,pitch:3,glow:1,wee:1,paw:3,prop:6,face:1,badge:1},SELF=['god','hide','morph','size','hat','suit','glow','prop','face','badge'];
+const WORLD={grav:2,light:4,wx:10,fog:3,mspd:4,msize:2,slow:1,mus:16,mfree:1,dance:1};
+// pranks that only the one they are played on gets to see, and those that go to everybody
+const PRANK1=['stalker','hall','doors','butter','mate'],PRANKS=['gate','ducks','down10','lava'],nums=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<1e5);
 export const cleanSay=s=>String(s??'').normalize('NFKC').replace(/[^\p{L}\p{N} .,!?'":;()+=\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,80);
 const within=(v,max)=>{v|=0;return v>=0&&v<=max?v:0};
 const NOREG={enter:async()=>({own:false,mute:0}),isOwner:async()=>false,ban:async()=>{},unban:async()=>{},bans:async()=>[],punish:async()=>true,log:async()=>{},alert:async()=>{},settle:async()=>null,hold:async()=>{},unhold:async()=>null,looks:async()=>null};
@@ -104,7 +108,7 @@ export class Room{
     if(m.op==='say')this.all({k:'say',t:cleanSay(m.t),one:0});else if(m.op==='clear'){this.items.clear();this.all({k:'items'})}else if(m.op==='close'){this.shut=true;for(const p of [...this.P.values()])if(!p.own)this.drop(p.slot,String(m.why).slice(0,120))}}
   // what the accounts side has already checked and allowed, done to somebody who is in here. Whoever uses a tool in a match earns nothing in it
   staff(p,m){const now=Date.now(),t=m.to?[...this.P.values()].find(q=>q.uid===m.to):null;switch(m.op){
-    case'rank':{const was=p.st;p.st=m.r|0;p.tag=m.tag?1:0;this.send(p,{k:'rank',r:p.st,tag:p.tag,pause:m.pause?1:0});if(!p.st&&p.spec!=null)this.spec(p,null);this.all({k:'tag',slot:p.slot,st:p.tag?p.st:0},p);return was}
+    case'rank':{const was=p.st;p.st=m.r|0;p.tag=m.tag?1:0;this.send(p,{k:'rank',r:p.st,tag:p.tag,pause:m.pause?1:0});if(!p.st&&p.spec!=null)this.spec(p,null);if(p.st<2&&p.van)this.vanish(p,false);this.all({k:'tag',slot:p.slot,st:p.tag?p.st:0},p);return was}
     case'note':return this.send(p,{k:'note',m:{k:m.k,t:String(m.t).slice(0,200)}});
     case'kick':this.bans.set(p.uid,now+3e5);return this.drop(p.slot,String(m.why).slice(0,120));
     case'freeze':p.ice=m.v&&p.pose?{at:[p.pose[4],p.pose[5],p.pose[6]],until:now+3e5}:null;for(const q of this.P.values())if(q.uid===m.by)q.norew=1;return this.all({k:'tr',c:'hold',slot:p.slot,v:m.v?1:0});
@@ -113,7 +117,8 @@ export class Room{
     case'spec':return this.spec(p,t);
     case'move':return this.send(p,{k:'go',code:m.code})}}
   // watching somebody: the watcher cannot be seen, heard or hurt, and earns nothing
-  spec(p,t){p.norew=1;p.spec=t?t.slot:null;p.free=t?FOREVER:Date.now()+5000;p.fx={...p.fx,hide:t?1:0,god:t?1:0};if(t&&p.home==null&&p.pose)p.home=[p.pose[4],p.pose[5],p.pose[6]];this.all({k:'fx',slot:p.slot,fx:p.fx});this.send(p,{k:'spec',slot:t?t.slot:-1})}
+  spec(p,t){p.van=false;p.norew=1;p.spec=t?t.slot:null;p.free=t?FOREVER:Date.now()+5000;p.fx={...p.fx,hide:t?1:0,god:t?1:0};if(t&&p.home==null&&p.pose)p.home=[p.pose[4],p.pose[5],p.pose[6]];this.all({k:'fx',slot:p.slot,fx:p.fx});this.send(p,{k:'spec',slot:t?t.slot:-1})}
+  vanish(p,v){if(!!p.van===v)return;p.van=v;p.norew=1;if(v)p.ear=null;p.free=v?FOREVER:Date.now()+6000;p.fx={...p.fx,hide:v?1:0,god:v?1:0};this.all({k:'fx',slot:p.slot,fx:p.fx});this.send(p,{k:'van',v:v?1:0});if(v&&!p.own)this.reg.log('Vanished in lobby '+this.code,p.n)}
   send(p,o){try{p.sock.send(typeof o==='string'?o:o instanceof Uint8Array?o:JSON.stringify(o))}catch{}}
   all(o,but=null){const s=JSON.stringify(o);for(const p of this.P.values())if(p!==but)this.send(p,s)}
   refuse(sock,why,x={}){try{sock.send(JSON.stringify({k:'no',why,...x}));sock.close(4000,why)}catch{}}
@@ -133,7 +138,7 @@ export class Room{
     for(const q of this.P.values()){q.votes.delete(p.uid);q.flags.delete(p.uid)}if(this.host===slot){let b=null;for(const q of this.P.values())if(!b||q.at<b.at)b=q;this.host=b?b.slot:-1;if(b)this.all({k:'host',slot:b.slot})}this.onChange()}
   // something that should not be possible. It is taken back where that can be done, and told to the staff with a few seconds of movement.
   // Nobody is banned by this. Only somebody who keeps at it is put out of the lobby, so that the others can go on playing
-  flag(p,why,w){if(p.own||p.spec!=null)return;const now=Date.now();p.score=Math.max(0,p.score-(now-p.sT)/1000*LIM.decay)+w;p.sT=now;p.why[why]=(p.why[why]||0)+1;if(w>=.6)this.tellStaff(p,why,w);if(p.score>=LIM.kick){const y=Object.entries(p.why).sort((a,b)=>b[1]-a[1])[0][0];this.tellStaff(p,y,w,1);this.bans.set(p.uid,now+6e4);this.drop(p.slot,'cheating: '+y)}}
+  flag(p,why,w){if(p.own||p.spec!=null||p.van)return;const now=Date.now();p.score=Math.max(0,p.score-(now-p.sT)/1000*LIM.decay)+w;p.sT=now;p.why[why]=(p.why[why]||0)+1;if(w>=.6)this.tellStaff(p,why,w);if(p.score>=LIM.kick){const y=Object.entries(p.why).sort((a,b)=>b[1]-a[1])[0][0];this.tellStaff(p,y,w,1);this.bans.set(p.uid,now+6e4);this.drop(p.slot,'cheating: '+y)}}
   tellStaff(p,why,w,end=0){const now=Date.now(),o=(p.say??={})[why]??={w:0,t:0,n:0};o.w=o.w*Math.exp(-(now-(o.l||now))/6e4)+w;o.l=now;o.n++;if(!end&&(now-o.t<6000||o.w<2.4))return;o.t=now;const lag=p.gap>.45;this.reg.alert({uid:p.uid,n:p.n,why,lv:this.lv,room:this.code,conf:Math.round(Math.max(end?70:0,100*(1-Math.exp(-o.w/(w>=4?6:7)))*(lag?.55:1))),lag,path:p.tr.slice(-45),done:end?'put out of the lobby':/teleport|speed|jump/.test(why)?'sent back':'refused'})?.catch?.(()=>{})}
   // back to the last place that was fine
   undo(p){const now=Date.now();if(!p.ok||now<(p.un||0))return;p.un=now+900;p.free=now+700;this.all({k:'tr',c:'bring',slot:p.slot,v:p.ok,soft:1})}
@@ -195,6 +200,14 @@ export class Room{
     case'mix':{const l=this.aim(-1,p,true).filter(q=>q.pose);if(l.length<2)return;const at=l.map(q=>[q.pose[4],q.pose[5],q.pose[6]]);l.forEach((q,i)=>{q.free=now+4000;this.all({k:'tr',c:'bring',slot:q.slot,v:at[(i+1)%l.length]})});return}
     case'moon':this.moon=!!d.v;if(this.moon)this.w.grav=1;else delete this.w.grav;return this.all({k:'tr',c:'moon',v:this.moon?1:0});
     case'dark':return this.all({k:'tr',c:'dark'});
+    // ---- pranks. Nobody is hurt by one: who is in a false ban cannot be touched until it is over
+    case'prank':{const T=String(d.t);if(T!=='carry')this.reg.log('In lobby '+this.code+': prank '+T.slice(0,12),t&&t!==p?t.n:'');if(PRANKS.includes(T)){const v=T==='gate'?d.v:null;if(T==='gate'&&!nums(v,4))return;if(T==='lava')for(const q of this.P.values())q.free=Math.max(q.free,now+45e3);return this.all({k:'tr',c:T,slot:p.slot,...(v?{v}:{})})}
+      if(T==='monsters'){const on=![...this.P.values()].some(q=>q.fx.morph);for(const q of this.P.values()){q.fx.morph=on?1:0;this.all({k:'fx',slot:q.slot,fx:q.fx})}return}
+      if(T==='ear'){const q=t&&t!==p?t:null;p.ear=q&&p.ear!==q.slot?q.slot:null;for(const o of this.P.values())if(o!==p)this.send(o,{k:'tr',c:'ear',slot:p.slot,v:p.ear===o.slot?1:0});return this.send(p,{k:'tr',c:'earon',slot:p.ear??-1})}
+      // picking somebody up: where the hand is, several times a second, and at last a soft landing
+      if(T==='carry'){if(!on||!nums(d.v,3))return;t.free=now+6000;t.inv=Math.max(t.inv,now+5000);return this.all({k:'tr',c:'carry',slot:t.slot,v:d.v.map(x=>+x.toFixed(2)),end:d.end?1:0})}
+      for(const q of this.aim(d.slot,p)){if(q===p)continue;if(T==='fban'){if(now<(q.fban||0))continue;q.fban=now+4e4;q.free=Math.max(q.free,now+35e3);q.inv=Math.max(q.inv,now+35e3);q.fx.god=1;this.all({k:'fx',slot:q.slot,fx:q.fx});setTimeout(()=>{q.fx.god=0;if(this.P.get(q.slot)===q)this.all({k:'fx',slot:q.slot,fx:q.fx})},3e4);this.send(q,{k:'tr',c:'fban',slot:q.slot,v:d.v?1:0,by:p.n})}
+        else if(T==='wee'||T==='paw'){const m=FX[T];q.free=Math.max(q.free,now+5000);q.fx[T]=T==='paw'?within(d.v,m):q.fx.wee?0:1;if(T==='wee')q.fx.size=q.fx.wee?1:0;this.all({k:'fx',slot:q.slot,fx:q.fx})}else if(PRANK1.includes(T)){q.free=Math.max(q.free,now+3000);this.send(q,{k:'tr',c:T,slot:q.slot})}}return}
     case'tr':{const all=d.slot===-1?[...this.P.values()].filter(q=>q!==p&&!q.own):t?[t]:[];for(const q of all){
       if(d.t==='big'){q.fx.big=q.fx.big?0:1;this.all({k:'fx',slot:q.slot,fx:q.fx});continue}if(q===p)continue;
       if(d.t==='fling'){q.free=now+7000;this.all({k:'tr',c:'fling',slot:q.slot})}else if(d.t==='bring'){if(!p.pose)return;q.free=now+4000;this.all({k:'tr',c:'bring',slot:q.slot,v:[p.pose[4],p.pose[5],p.pose[6]]})}
@@ -204,12 +217,14 @@ export class Room{
       else if(d.t==='turn'||d.t==='blind'||d.t==='ghost'||d.t==='steps'||d.t==='whisper'||d.t==='knock')this.send(q,{k:'tr',c:d.t,slot:q.slot});else if(d.t==='scare'){if(now<q.scared)continue;q.scared=now+8000;this.send(q,{k:'tr',c:'scare',slot:q.slot})}else if(d.t==='hunt'){const h=this.P.get(this.host);if(h)this.send(h,{k:'tr',c:'hunt',slot:q.slot})}}return}}}
   aim(slot,p,self=false){if(slot===-1)return[...this.P.values()].filter(q=>self||q!==p&&!q.own);const t=this.P.get(slot|0);return t&&(t===p||!t.own)?[t]:[]}
   stat(p){const now=Date.now();this.send(p,{k:'stat',shut:this.shut?1:0,pub:this.pub?1:0,l:[...this.P.values()].map(q=>({slot:q.slot,top:q.own?DONE:q.top,min:Math.floor((now-q.at)/6e4),warn:+Math.max(0,q.score-(now-q.sT)/1000*LIM.decay).toFixed(1),why:Object.entries(q.why).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(', '),mute:q.mute>=FOREVER?-1:q.mute>now?Math.ceil((q.mute-now)/6e4):0}))})}
-  async control(p,d){const isHost=p.slot===this.host,now=Date.now();switch(d.k){
+  async control(p,d){const isHost=p.slot===this.host,now=Date.now();if(p.van&&['grab','let','loot','bag','out','it','help'].includes(d.k))return;switch(d.k){
     case'ping':return this.send(p,{k:'pong',t:d.t});
     case'me':p.n=cleanName(d.n);p.c=cleanColor(d.c);this.all({k:'me',slot:p.slot,n:p.n,c:p.c});return this.onChange();
     case'mode':if(!isHost)return this.flag(p,'fake host',4);if(this.lv!==-1)return;this.hard=!!d.h;this.all({k:'mode',h:this.hard});return this.onChange();
     case'pub':if(isHost){this.pub=!!d.v;this.all({k:'pub',v:this.pub});this.onChange()}return;
     case'own':return p.own?this.owner(p,d):this.flag(p,'fake owner',6);
+    // Mods and Admins may vanish: nobody sees or hears them, nothing can hurt them, they fly and pass through walls. Meanwhile they can touch nothing and earn nothing
+    case'van':{if(!p.own&&!(p.st>=2))return this.flag(p,'fake staff',6);if(p.spec!=null)return;return this.vanish(p,!!d.v)}
     case'lv':{ // the host starts a level; everybody present must have unlocked it
       if(!isHost)return this.flag(p,'fake host',4);const n=d.n|0;if(n<-2||n>LAST)return;const sp=Array.isArray(d.sp)&&d.sp.length===3&&d.sp.every(Number.isFinite)?d.sp:null;
       if(n!==-1){const low=Math.min(...[...this.P.values()].map(q=>q.own?DONE:q.top));if((n===-2?DONE:n)>low)return this.send(p,{k:'locked',n,low})}
@@ -244,7 +259,7 @@ export class Room{
       else if(t===2){if(p.slot!==this.host)return this.flag(p,'fake host',3);if(l<=4*(4+12*8))out.push([2,body])}
       else if(t===3){if(l<=700&&p.vo.take()&&!(p.mute>Date.now()))vo.push([3,body])}
       else if(t===4){const w=this.P.get(body[0]);if(p.slot!==this.host&&p.slot!==this.mk)return this.flag(p,'fake host',3);if(l>60&&l<7000&&body[1]<VLINES&&w&&!(w.mute>Date.now())&&p.vb.take())out.push([4,body])}else return this.flag(p,'malformed data',2);o+=3+l}
-    if(!out.length&&!vo.length)return;const A=pack(p.slot,out),B=vo.length?pack(p.slot,[...out,...vo]):A;for(const q of this.P.values()){if(q===p)continue;const hear=vo.length&&(this.lv<0||p.pose&&q.pose&&p.pose[2]===q.pose[2]&&Math.hypot(p.pose[4]-q.pose[4],p.pose[5]-q.pose[5],p.pose[6]-q.pose[6])<26);const m=hear?B:A;if(m.length)this.send(q,m)}}
+    if(!out.length&&!vo.length)return;const A=pack(p.slot,out),B=vo.length?pack(p.slot,[...out,...vo]):A;for(const q of this.P.values()){if(q===p)continue;/* the owner's word in one ear: only that one gets it */const hear=vo.length&&!p.van&&(p.ear!=null?p.ear===q.slot:this.lv<0||p.pose&&q.pose&&p.pose[2]===q.pose[2]&&Math.hypot(p.pose[4]-q.pose[4],p.pose[5]-q.pose[5],p.pose[6]-q.pose[6])<26);const m=hear?B:A;if(m.length)this.send(q,m)}}
   pose(p,f){const now=Date.now();p.gap=p.lastAt?Math.max((now-p.lastAt)/1000,(p.gap||0)*.97):0;p.lastAt=now;for(let i=0;i<FIELDS;i++)if(!Number.isFinite(f[i])||Math.abs(f[i])>1e7){this.flag(p,'malformed data',3);return false}if(f[2]!==this.lv)return false;const h=[f[4],f[5],f[6]];if(p.own||now<p.free){p.last=p.pose=f;p.clock=null;return true}
     if(p.ice){if(now>p.ice.until)p.ice=null;else if(Math.hypot(h[0]-p.ice.at[0],h[1]-p.ice.at[1],h[2]-p.ice.at[2])>1.2){p.pose=p.last=f;if(now>(p.iu||0)){p.iu=now+700;this.all({k:'tr',c:'bring',slot:p.slot,v:p.ice.at,soft:1})}return false}}
     const ql=Math.hypot(f[7],f[8],f[9],f[10]);if(ql<.9||ql>1.1){this.flag(p,'malformed data',2);return false}for(const o of [11,18]){const d=Math.hypot(f[o]-h[0],f[o+1]-h[1],f[o+2]-h[2]);if(d>LIM.reach){this.flag(p,'long arms',d>LIM.reach+.6?2:.7);return false}}

@@ -11,3 +11,14 @@ export class Tag{
   hit(o,d,p,up=.25){if(!this.m.visible)return 0;const v=this._v??=new THREE.Vector3();for(const [q,r] of [[this.m.position,Math.max(.12,this.m.scale.x*.13)],[p,.22]]){v.copy(q).sub(o);const t=v.dot(d);if(t<.1)continue;const X=v.addScaledVector(d,-t),w=q===this.m.position?this.m.scale.x*this.w*.5+.04:r;if(Math.hypot(X.x,X.z)<w&&Math.abs(X.y)<r)return t}return 0}
   dispose(){this.m.removeFromParent();this.t.dispose();this.m.material.dispose();this.m.geometry.dispose()}
 }
+
+// ---- what somebody is, for everybody to see, if they want it seen: a big sign over the head of Admins, Mods and the owner, and a pin on the
+// chest of Trial Mods. 1 Trial Mod, 2 Mod, 3 Admin, 4 Owner
+const LOOKS=[null,['TRIAL MOD','#1f8a7a','#0d3a34'],['MOD','#3f78f0','#12265c'],['ADMIN','#b04ad8','#3c1452'],['OWNER','#f0b020','#5a3a04']];
+export class Badge{
+  constructor(){this.m=null;this.r=0;this.pin=null;this.a=0}
+  plate(r,pin){const [t,col,dk]=LOOKS[r],c=document.createElement('canvas');c.width=768;c.height=224;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,224);g.addColorStop(0,col);g.addColorStop(1,dk);x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.roundRect(8,14,752,204,pin?40:100);x.fill();x.fillStyle=g;x.beginPath();x.roundRect(14,10,740,196,pin?36:96);x.fill();x.lineWidth=9;x.strokeStyle='rgba(255,255,255,.85)';x.stroke();x.fillStyle='#ffffff';x.textAlign='center';x.textBaseline='middle';x.font=`900 ${pin?118:136}px ${FONT}`;x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=12;x.fillText(t,384,114,660);const T=new THREE.CanvasTexture(c);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=8;const m=new THREE.Mesh(new THREE.PlaneGeometry(1,.2917),new THREE.MeshBasicMaterial({map:T,transparent:true,depthWrite:false,toneMapped:false,side:pin?THREE.DoubleSide:THREE.FrontSide}));m.renderOrder=pin?4:31;return m}
+  // av: whose body, r: which one or 0, show: is there anything to be seen of them
+  update(dt,scene,av,r,show,eye,q,o={}){if(r!==this.r){this.r=r;this.drop();if(r===1){const P=this.pin=this.plate(1,true),p0=av.r.p0[av.r.I.chest],pl=av.body.h.plate||[0,1.16,.17];P.scale.setScalar(.2);P.position.set(pl[0]-p0.x,pl[1]-p0.y+.075,pl[2]-p0.z+.004);P.rotation.x=-.12;av.body.B.chest.add(P)}else if(r>1)scene.add(this.m=this.plate(r,false))}const m=this.m;if(!m)return;const d=av.head.distanceTo(eye);if((this.sc=(this.sc||0)-dt)<0){this.sc=.25;this.see=!o.los||o.los(eye,av.head)}this.a=lerp(this.a,show&&this.see&&d<30?1:0,1-Math.exp(-dt*8));m.visible=this.a>.02;if(!m.visible)return;const s=clamp(.5+d*.11,.62,2.6);m.scale.setScalar(s);m.position.copy(av.head);m.position.y+=(o.up||.25)+clamp(d*.34,.62,4.2)*.2+s*.17+.02*Math.sin(performance.now()/600);m.quaternion.copy(q);m.material.opacity=this.a}
+  drop(){for(const m of [this.m,this.pin])if(m){m.removeFromParent();m.material.map.dispose();m.material.dispose();m.geometry.dispose()}this.m=this.pin=null}
+}
